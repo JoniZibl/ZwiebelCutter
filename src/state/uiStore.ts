@@ -39,6 +39,10 @@ interface UiState {
   compare: number;
   /** Farbe: bearbeitete Node (0 = erste) */
   colorNode: number;
+  /** Medien für den Mehrkamera-Dialog */
+  mcMedia: string[];
+  /** Viewer zeigt alle Kamerawinkel */
+  multicamView: boolean;
   /** Qualifier-Maske einer Node im Viewer zeigen */
   qualView: { clipId: string; node: number } | null;
   /** Pipette: Klick in den Viewer liefert die Farbe (0..1) */
@@ -48,7 +52,7 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join' | 'multicam';
   /** Medium, dessen Format beim ersten Einfügen angeboten wird */
   matchMediaId: ID | null;
   /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */
@@ -93,6 +97,8 @@ export const useUiStore = create<UiState>((set) => ({
   uiSize: 'auto',
   compare: 0,
   colorNode: 0,
+  mcMedia: [],
+  multicamView: false,
   qualView: null,
   colorPick: null,
   theme: 'zwiebel',

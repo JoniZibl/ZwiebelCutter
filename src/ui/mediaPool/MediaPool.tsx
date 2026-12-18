@@ -394,6 +394,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
       {item(t('media.appendToTimeline'), () => A.appendMedia(sel))}
       {item(t('media.openSource'), () => ui().set({ sourceMediaId: id, showSourceMonitor: true }))}
       {item(m.favorite ? t('media.unfavorite') : t('media.favorite'), () => A.toggleFavorite(id))}
+      {sel.filter((s) => media[s]?.hasVideo).length >= 2 && item(t('mc.create'), () => ui().set({ dialog: 'multicam', mcMedia: sel.filter((s) => media[s]?.hasVideo) }))}
       {item(t('media.relink'), () => A.relinkMedia(id))}
       {!mediaSources.has(id) && peerWith(id) && item(t('collab.loadOne'), () => void requestMedia(id))}
       {m.kind === 'video' &&

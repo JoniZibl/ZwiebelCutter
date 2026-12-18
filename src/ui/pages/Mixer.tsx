@@ -1,4 +1,5 @@
 /** Audiomixer: Kanalzüge pro Audiospur + Master, Pegelanzeigen in dBFS (echte Analyser-Werte) */
+import { GROUP_COLORS } from '../../core/trackGroups';
 import { useEffect, useRef, useState } from 'react';
 import { dbToGain, gainToDb } from '../../core/time';
 import { AudioEngine } from '../../engine/audioEngine';
@@ -105,8 +106,10 @@ export function Mixer() {
       ) : (
         <div className="flex min-h-0 flex-1 gap-1 overflow-x-auto p-2">
           {tracks.map((tr) => (
-            <div key={tr.id} className="flex w-[5.92rem] shrink-0 flex-col items-center gap-1 rounded-md border border-line bg-bg2 p-1.5">
-              <span className="font-semibold text-ok">{tr.name}</span>
+            <div key={tr.id} className="flex w-[5.92rem] shrink-0 flex-col items-center gap-1 rounded-md border border-line bg-bg2 p-1.5" style={tr.group ? { borderTop: `3px solid ${GROUP_COLORS[(tr.group - 1) % GROUP_COLORS.length]}` } : undefined}>
+              <span className="font-semibold text-ok" title={tr.group ? t('track.groupTip', { n: tr.group }) : undefined}>
+                {tr.name}
+              </span>
               {fxBtn(tr.id, fxActive(tr.fx))}
               <input
                 type="range"

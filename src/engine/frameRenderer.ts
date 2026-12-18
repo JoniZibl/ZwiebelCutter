@@ -4,6 +4,7 @@
  */
 import { activeNodes } from '../core/color';
 import { stabAt } from '../core/motion';
+import { angleView } from '../core/multicam';
 import type { Project, Timeline } from '../core/types';
 import type { MediaSources } from '../media/mediaSources';
 import type { VideoSample } from 'mediabunny';
@@ -188,9 +189,12 @@ async function collect(project: Project, tl: Timeline, frame: number, pool: Stre
         };
       }
       if (l.clip.kind === 'compound') {
-        const ntl = l.clip.timelineId ? project.timelines[l.clip.timelineId] : undefined;
-        if (!ntl || depth >= MAX_DEPTH) return null;
-        const nested = await collect(project, ntl, l.sourceTime * fps, pool, sources, active, stats, depth + 1, l.key + '/');
+        const src = l.clip.timelineId ? project.timelines[l.clip.timelineId] : undefined;
+        if (!src || depth >= MAX_DEPTH) return null;
+        // Mehrkamera: nur den gewählten Winkel; Dekoder über Schnitte hinweg weiterverwenden
+        const ntl = src.multicam ? angleView(src, l.clip.angle ?? 0, l.clip.audioAngle ?? 0) : src;
+        const prefix = src.multicam ? `mc:${src.id}/` : l.key + '/';
+        const nested = await collect(project, ntl, l.sourceTime * fps, pool, sources, active, stats, depth + 1, prefix);
         nested.key = l.key;
         return {
           ...base,

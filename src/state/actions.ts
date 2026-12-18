@@ -2,6 +2,7 @@
  * Editor-Befehle. Bündeln Store-Änderungen (mit Undo) und Seiteneffekte
  * (Import, Engine). UI-Komponenten und Tastaturkürzel rufen nur diese Funktionen auf.
  */
+import { applyTrackPatch } from '../core/trackGroups';
 import { DEFAULT_PROPS, DEFAULT_TEXT, makeClip, makeTrack, MARKER_COLORS, uid } from '../core/defaults';
 import { upsertKeyframe } from '../core/keyframes';
 import {
@@ -692,9 +693,14 @@ export function removeTrack(id: ID) {
 }
 
 export function updateTrack(id: ID, patch: Partial<Timeline['tracks'][number]>, live = false) {
-  const fn = (tl: Timeline) => ({ ...tl, tracks: tl.tracks.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const fn = (tl: Timeline) => ({ ...tl, tracks: applyTrackPatch(tl.tracks, id, patch) });
   if (live) store().liveTimeline(fn);
   else store().commitTimeline(t('undo.track'), fn);
+}
+
+/** Spurgruppe setzen (0 = keine) */
+export function setTrackGroup(id: ID, group: number) {
+  store().commitTimeline(t('undo.trackGroup'), (tl) => ({ ...tl, tracks: tl.tracks.map((x) => (x.id === id ? { ...x, group: group || undefined } : x)) }));
 }
 
 // ------------------------------------------------------------------ Projekt

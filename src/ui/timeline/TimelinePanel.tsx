@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { expandSelection } from '../../core/timelineOps';
+import { GROUP_COLORS } from '../../core/trackGroups';
 import type { ID, Track, TransitionType } from '../../core/types';
 import { useT } from '../../i18n';
 import * as A from '../../state/actions';
@@ -238,8 +239,42 @@ function TrackHeader({ row }: { row: RowLayout }) {
   const t = useT();
   const tr: Track = row.track;
   const isAudio = tr.kind === 'audio';
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const h = () => setMenu(null);
+    window.addEventListener('pointerdown', h);
+    return () => window.removeEventListener('pointerdown', h);
+  }, [menu]);
   return (
-    <div className="group relative flex flex-col justify-center border-b border-line px-1.5" style={{ position: 'absolute', top: rem(row.y), height: rem(row.h), left: 0, right: 0 }}>
+    <div
+      className="group relative flex flex-col justify-center border-b border-line px-1.5"
+      style={{ position: 'absolute', top: rem(row.y), height: rem(row.h), left: 0, right: 0 }}
+      data-testid={`track-${tr.id}`}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
+      {tr.group ? <div className="absolute inset-y-0 left-0 w-[3px]" style={{ background: GROUP_COLORS[(tr.group - 1) % GROUP_COLORS.length] }} title={t('track.groupTip', { n: tr.group })} /> : null}
+      {menu && (
+        <div className="fixed z-50 min-w-40 rounded-lg border border-line2 bg-bg2 py-1 shadow-2xl shadow-black/60" style={{ left: menu.x, top: Math.min(menu.y, window.innerHeight - 200) }} onPointerDown={(e) => e.stopPropagation()}>
+          <div className="px-3 pb-1 text-[0.85rem] text-fg3">{t('track.group')}</div>
+          {[0, 1, 2, 3, 4].map((g) => (
+            <button
+              key={g}
+              className={`flex h-6 w-full items-center gap-2 px-3 text-left hover:bg-accent hover:text-white ${(tr.group ?? 0) === g ? 'font-semibold' : ''}`}
+              onClick={() => {
+                A.setTrackGroup(tr.id, g);
+                setMenu(null);
+              }}
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: g ? GROUP_COLORS[g - 1] : 'transparent', border: g ? 'none' : '1px solid currentColor' }} />
+              {g ? t('track.groupN', { n: g }) : t('track.groupNone')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-center gap-0.5">
         <span className={`w-6 truncate text-[0.88rem] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accenthi'}`} title={tr.name}>
           {tr.subtitle ? t('sub.short') : tr.name}

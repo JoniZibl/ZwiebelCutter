@@ -2,6 +2,7 @@
  * Ermittelt für einen Timeline-Frame die zu zeichnenden Ebenen inkl. Übergängen.
  * Wird identisch von Vorschau und Export verwendet (gleiches Ergebnis).
  */
+import { angleView } from '../core/multicam';
 import { animStateAt, applyAnim, revealCount } from '../core/clipAnim';
 import { propsAt } from '../core/keyframes';
 import { clipEnd, sourceTimeAt } from '../core/timelineOps';
@@ -222,7 +223,8 @@ export function flattenAudioClips(project: Project, tl: Timeline, depth = 0): Cl
       out.push(c);
       continue;
     }
-    const ntl = c.timelineId ? project.timelines[c.timelineId] : undefined;
+    const src = c.timelineId ? project.timelines[c.timelineId] : undefined;
+    const ntl = src?.multicam ? angleView(src, c.angle ?? 0, c.audioAngle ?? 0) : src;
     // Verschachtelte Sequenzen mit Tempo/Rückwärts/Standbild bleiben (noch) stumm
     if (!ntl || depth >= 4 || c.speed !== 1 || c.reverse || c.freeze) continue;
     const off = Math.round(c.sourceIn * fps);

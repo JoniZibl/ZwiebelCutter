@@ -18,6 +18,7 @@ import { applyStyleToTrack } from '../../state/subtitles';
 import { applyPip, PIP_LAYOUTS, type PipId } from '../../state/templates';
 import { LOUDNESS_TARGETS, normalizeClips } from '../../state/audioFx';
 import { updateChroma, updateMask } from '../../state/color';
+import { MulticamSection } from '../multicam/MulticamUi';
 import { cancelStab, stabilizeClips, updateStab, useStabStore } from '../../state/stabilize';
 import { motionCovers, stabAutoZoom } from '../../core/motion';
 
@@ -406,6 +407,7 @@ export function Inspector() {
             )}
             {(clip.props.motionBlur || 0) > 0 && <p className="px-1 text-[0.88rem] text-fg3">{t('fx.motionBlurHint')}</p>}
           </Section>
+          {clip.kind === 'compound' && <MulticamSection clip={clip} ids={vIds} />}
           <StabSection clip={clip} ids={vIds} />
           <ChromaSection clip={clip} ids={vIds} />
           <MaskSection clip={clip} ids={vIds} />

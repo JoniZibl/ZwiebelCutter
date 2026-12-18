@@ -91,6 +91,8 @@ export interface Track {
   subtitle?: boolean;
   /** Audio-Effektkette der Spur (vor dem Fader) */
   fx?: AudioFx;
+  /** Spurgruppe 1–4: Sperren, Stumm/Ausblenden, Solo und Lautstärke wirken auf alle Spuren der Gruppe */
+  group?: number;
 }
 
 export type EqBandType = 'highpass' | 'lowshelf' | 'peak' | 'highshelf' | 'lowpass';
@@ -367,6 +369,10 @@ export interface Clip {
   mask?: Mask | null;
   /** Bildstabilisierung */
   stab?: Stabilization | null;
+  /** Mehrkamera-Clip: gezeigter Kamerawinkel (Index) */
+  angle?: number;
+  /** Mehrkamera-Clip: Ton von Winkel (Index); −1 = folgt dem Bild */
+  audioAngle?: number;
 }
 
 export type TransitionType = 'dissolve' | 'fadeBlack' | 'fadeWhite' | 'wipe' | 'slide' | 'push' | 'zoom' | 'blur';
@@ -390,6 +396,14 @@ export interface Timeline {
   outPoint: number | null;
   /** true = verschachtelte Sequenz (gehört zu einem Compound-Clip) */
   nested?: boolean;
+  /** Mehrkamera-Sequenz: Kamerawinkel (je eine Video- und ggf. Tonspur) */
+  multicam?: { angles: MulticamAngle[] };
+}
+
+export interface MulticamAngle {
+  name: string;
+  video: ID;
+  audio: ID | null;
 }
 
 export interface ProjectSettings {

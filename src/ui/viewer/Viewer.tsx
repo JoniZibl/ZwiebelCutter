@@ -13,6 +13,7 @@ import { playback, usePlaybackStore } from '../../state/playbackStore';
 import { getProject, useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
 import { useUiStore, ui, type PreviewQuality } from '../../state/uiStore';
 import { IconButton, Select } from '../common/controls';
+import { MulticamOverlay, MulticamToggle } from '../multicam/MulticamUi';
 
 export function Viewer({ compact = false }: { compact?: boolean }) {
   const t = useT();
@@ -68,6 +69,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
           {compare > 0 && <CompareSplit x={compare} w={dw} />}
           <ColorPicker w={dw} h={dh} />
+          <MulticamOverlay />
         </div>
         <FpsBadge />
       </div>
@@ -92,6 +94,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
             <input type="checkbox" checked={proxies} onChange={(e) => ui().set({ useProxies: e.target.checked })} /> {t('viewer.proxy')}
           </label>
           <div className="flex-1" />
+          <MulticamToggle />
           <IconButton icon="compare" title={t('viewer.compare')} active={compare > 0} onClick={() => ui().set({ compare: compare > 0 ? 0 : 0.5 })} />
           <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />
           <IconButton icon="grid" title={t('viewer.grid')} active={grid} onClick={() => ui().set({ showGrid: !grid })} />

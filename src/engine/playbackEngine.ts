@@ -4,7 +4,8 @@
  * - rendert über den gemeinsamen FrameRenderer in ein Canvas
  * - Audio-Uhr als Zeitbasis, adaptive Vorschauqualität, FPS-Messung
  */
-import { timelineDuration } from '../core/timelineOps';
+import { findMulticamClip, gridView } from '../core/multicam';
+import { sourceTimeAt, timelineDuration } from '../core/timelineOps';
 import type { Project, Timeline } from '../core/types';
 import { onProxyReady } from '../media/proxies';
 import { mediaSources } from '../media/registry';
@@ -60,6 +61,7 @@ class PlaybackEngine {
         this.requestRender(playback().frame, true);
       }
       if (s.useProxies !== prev.useProxies) this.setProxyMode(s.useProxies);
+      if (s.multicamView !== prev.multicamView) this.requestRender(playback().frame, true);
       if (s.qualView !== prev.qualView) {
         this.compositor?.setQualView(s.qualView);
         this.requestRender(playback().frame, true);
@@ -148,7 +150,12 @@ class PlaybackEngine {
         const p: Project = getProject();
         const rev = useProjectStore.getState().revision;
         try {
-          await renderFrame(this.compositor, p, p.timelines[p.activeTimelineId], f, this.pool, mediaSources);
+          const tl = p.timelines[p.activeTimelineId];
+          // Mehrkamera-Raster: alle Winkel des Clips unter der Abspielposition nebeneinander
+          const mc = ui().multicamView ? findMulticamClip(p, tl, f, ui().selection) : null;
+          const ntl = mc?.timelineId ? p.timelines[mc.timelineId] : undefined;
+          if (mc && ntl) await renderFrame(this.compositor, p, gridView(ntl, p.settings.width, p.settings.height), sourceTimeAt(mc, f, p.settings.fps) * p.settings.fps, this.pool, mediaSources);
+          else await renderFrame(this.compositor, p, tl, f, this.pool, mediaSources);
         } catch (e) {
           console.warn('Renderfehler', e);
         }

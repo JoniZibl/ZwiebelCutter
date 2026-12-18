@@ -6,6 +6,7 @@ import { saveProject } from '../project/persistence';
 import * as A from './actions';
 import { playback } from './playbackStore';
 import { getTimeline, useProjectStore } from './projectStore';
+import { multicamClipAt, switchAngle } from './multicam';
 import { comboFromEvent, commandForCombo, type CommandId } from './shortcuts';
 import { ui } from './uiStore';
 
@@ -125,11 +126,16 @@ export function installKeyboard() {
       if (!(e.ctrlKey || e.metaKey) || ['c', 'v', 'x', 'a', 'z'].includes(e.key.toLowerCase())) return;
     }
     if (ui().dialog === 'shortcuts') return; // Kürzel-Editor erfasst Tasten selbst
+    // Mehrkamera: Ziffern 1–9 schneiden auf den Winkel
+    if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && multicamClipAt(Math.round(playback().frame))) {
+      e.preventDefault();
+      switchAngle(+e.key - 1);
+      return;
+    }
     const combo = comboFromEvent(e);
     const cmd = commandForCombo(combo);
     if (!cmd) return;
     e.preventDefault();
     runCommand(cmd);
   });
-  void playback;
 }
