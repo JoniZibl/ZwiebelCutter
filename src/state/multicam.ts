@@ -15,7 +15,7 @@ import { ui } from './uiStore';
 const store = () => useProjectStore.getState();
 
 /** Wartet, bis die Ton-Hüllkurve eines Mediums vollständig ist */
-function waveformOf(m: MediaItem, timeoutMs = 120000): Promise<Waveform | null> {
+export function waveformOf(m: MediaItem, timeoutMs = 120000): Promise<Waveform | null> {
   const ready = () => {
     const w = getWaveform(m.id);
     return w?.complete ? w : null;

@@ -19,6 +19,7 @@ import { applyPip, PIP_LAYOUTS, type PipId } from '../../state/templates';
 import { LOUDNESS_TARGETS, normalizeClips } from '../../state/audioFx';
 import { updateChroma, updateMask } from '../../state/color';
 import { MulticamSection } from '../multicam/MulticamUi';
+import { AutoSection } from './AutoSection';
 import { cancelStab, stabilizeClips, updateStab, useStabStore } from '../../state/stabilize';
 import { motionCovers, stabAutoZoom } from '../../core/motion';
 
@@ -309,6 +310,7 @@ export function Inspector() {
         </div>
       </div>
 
+      <AutoSection clip={clip} ids={[...vIds, ...aIds]} />
       {visual.length > 0 && (
         <>
           {clip.kind === 'text' && clip.text && <TextSection clip={clip} />}
