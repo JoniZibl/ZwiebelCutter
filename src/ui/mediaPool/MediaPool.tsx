@@ -17,6 +17,8 @@ import { toast } from '../../state/toastStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { Badge, IconButton, Select } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { useDevice } from '../mobile/device';
+import { playback } from '../../state/playbackStore';
 import { canConvert, convertMedia } from '../../state/convert';
 import { useTranscodeStore } from '../../media/transcodeStore';
 
@@ -34,6 +36,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   const [sel, setSel] = useState<ID[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; id: ID } | null>(null);
+  const { mobile } = useDevice();
 
   const items = useMemo(() => {
     let list = Object.values(media).filter((m) => !m.matteFor);
@@ -65,7 +68,8 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   };
 
   const click = (e: React.MouseEvent, m: MediaItem) => {
-    if (e.ctrlKey || e.metaKey) setSel(sel.includes(m.id) ? sel.filter((x) => x !== m.id) : [...sel, m.id]);
+    // Handy: Antippen wählt zusätzlich aus bzw. ab (Mehrfachauswahl ohne Tasten)
+    if (e.ctrlKey || e.metaKey || mobile) setSel(sel.includes(m.id) ? sel.filter((x) => x !== m.id) : [...sel, m.id]);
     else if (e.shiftKey && sel.length) {
       const a = items.findIndex((x) => x.id === sel[sel.length - 1]);
       const b = items.findIndex((x) => x.id === m.id);
@@ -223,11 +227,37 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
           </table>
         )}
       </div>
-      {sel.length > 0 && (
+      {!mobile && sel.length > 0 && (
         <div className="flex h-7 shrink-0 items-center gap-1 border-t border-line px-2 text-fg2">
           <span className="flex-1">{t('media.selected', { n: sel.length })}</span>
           <button className="rounded-md px-1.5 hover:bg-bg4 hover:text-fg" onClick={() => A.appendMedia(sel)}>
             {t('media.appendToTimeline')}
+          </button>
+        </div>
+      )}
+      {mobile && sel.length > 0 && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-line bg-bg2 px-3 py-2" data-testid="m-media-actions">
+          <span className="flex-1 text-fg2">{t('m.selected', { n: sel.length })}</span>
+          <button
+            data-testid="m-media-insert"
+            className="h-10 rounded-full bg-accent px-4 font-semibold text-white active:bg-accent2"
+            onClick={() => {
+              A.insertMedia(sel, playback().frame, { insert: true });
+              setSel([]);
+              ui().set({ mobileSheet: null });
+            }}
+          >
+            {t('m.insert')}
+          </button>
+          <button
+            className="h-10 rounded-full bg-bg4 px-4 font-semibold text-fg active:bg-bg3"
+            onClick={() => {
+              A.appendMedia(sel);
+              setSel([]);
+              ui().set({ mobileSheet: null });
+            }}
+          >
+            {t('m.append')}
           </button>
         </div>
       )}

@@ -1,0 +1,7 @@
+{
+  "appId": "de.zwiebelcutter.app",
+  "appName": "ZwiebelCutter",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#110d14", "allowMixedContent": false }
+}

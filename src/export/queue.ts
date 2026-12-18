@@ -1,4 +1,5 @@
 /** Render-Warteschlange: mehrere Exporte nacheinander im Hintergrund (Worker), mit Projektstand zum Zeitpunkt des Hinzufügens */
+import { deliverFile } from '../platform/save';
 import { create } from 'zustand';
 import type { Project } from '../core/types';
 import { hostSave, inHostFrame } from '../platform/host';
@@ -56,10 +57,7 @@ export async function saveJob(id: string) {
     if (err) patch(id, { error: err });
     return;
   }
-  const a = document.createElement('a');
-  a.href = j.result.url;
-  a.download = j.result.name;
-  a.click();
+  await deliverFile(j.result.name, j.result.blob, j.result.url);
 }
 
 /** Warteschlange abarbeiten (ein Export zur Zeit; der Editor bleibt bedienbar) */

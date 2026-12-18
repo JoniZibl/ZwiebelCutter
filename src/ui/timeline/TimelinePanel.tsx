@@ -13,7 +13,7 @@ import { Icon, type IconName } from '../common/Icon';
 import { RULER_H, TimelineView, type RowLayout } from './timelineView';
 import { closeCompound, nestSelection, openCompound, unnestClip } from '../../state/compound';
 
-export function TimelinePanel() {
+export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
   const t = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -37,7 +37,8 @@ export function TimelinePanel() {
     timelineView.zoomBy = (f) => v.setZoom(ui().zoom * f);
     timelineView.fit = () => v.fit();
     const ro = new ResizeObserver(() => {
-      const r = wrapRef.current!.getBoundingClientRect();
+      if (!wrapRef.current) return;
+      const r = wrapRef.current.getBoundingClientRect();
       v.resize(r.width, r.height);
       setTick((x) => x + 1);
     });
@@ -60,8 +61,8 @@ export function TimelinePanel() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg1">
       <NestBar />
-      {/* Werkzeugleiste */}
-      <div className="flex h-[3.6rem] shrink-0 items-center gap-2 border-b border-line/70 px-2.5">
+      {/* Werkzeugleiste (auf dem Handy in der unteren Leiste) */}
+      {!mobile && <div className="flex h-[3.6rem] shrink-0 items-center gap-2 border-b border-line/70 px-2.5">
         <ToolGroup>
           <TB icon="cursor" title={`${t('tool.select')} (A)`} active={tool === 'select'} onClick={() => ui().set({ tool: 'select' })} />
           {!easy && <TB icon="trim" title={`${t('tool.trim')} (T)`} active={tool === 'trim'} onClick={() => ui().set({ tool: 'trim' })} />}
@@ -102,11 +103,11 @@ export function TimelinePanel() {
         />
         <IconButton icon="zoomIn" title={t('cmd.zoomIn')} onClick={() => v?.setZoom(zoom * 1.4)} />
         <IconButton icon="fit" title={`${t('cmd.zoomFit')} (Shift+Z)`} onClick={() => v?.fit()} />
-      </div>
+      </div>}
 
       <div className="flex min-h-0 flex-1">
         {/* Spurköpfe */}
-        <div className="relative w-[12rem] shrink-0 overflow-hidden border-r border-line bg-bg2">
+        <div className={`relative ${mobile ? 'w-[4.6rem]' : 'w-[12rem]'} shrink-0 overflow-hidden border-r border-line bg-bg2`}>
           <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 border-b border-line/70 bg-bg2 px-1.5" style={{ height: rem(RULER_H) }}>
             <button className="flex items-center gap-0.5 rounded-md px-1 text-[0.88rem] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('video')} title={t('track.addVideo')}>
               <Icon name="plus" size={11} /> V
@@ -117,16 +118,16 @@ export function TimelinePanel() {
           </div>
           <div style={{ transform: `translateY(${rem(-(v?.scrollY ?? 0))})` }}>
             {rows.map((r) => (
-              <TrackHeader key={r.track.id} row={r} />
+              <TrackHeader key={r.track.id} row={r} compact={mobile} />
             ))}
           </div>
         </div>
         {/* Canvas */}
         <div className="relative min-w-0 flex-1">
           <div ref={wrapRef} className="absolute inset-0 bottom-2.5" style={{ cursor }}>
-            <canvas ref={canvasRef} className="block" />
+            <canvas ref={canvasRef} className="block touch-none" />
           </div>
-          {Object.keys(tl.clips).length === 0 && <EmptyGuide easy={easy} />}
+          {Object.keys(tl.clips).length === 0 && (mobile ? <MobileEmpty /> : <EmptyGuide easy={easy} />)}
           <VScroll
             contentH={v ? v.contentHeight() - RULER_H : 1}
             viewH={v ? v.h - RULER_H : 1}
@@ -235,7 +236,7 @@ function HScroll({ contentW, viewW, scroll, onScroll }: { contentW: number; view
   );
 }
 
-function TrackHeader({ row }: { row: RowLayout }) {
+function TrackHeader({ row, compact = false }: { row: RowLayout; compact?: boolean }) {
   const t = useT();
   const tr: Track = row.track;
   const isAudio = tr.kind === 'audio';
@@ -279,25 +280,25 @@ function TrackHeader({ row }: { row: RowLayout }) {
         <span className={`w-6 truncate text-[0.88rem] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accenthi'}`} title={tr.name}>
           {tr.subtitle ? t('sub.short') : tr.name}
         </span>
-        <IconButton size={12} icon={tr.locked ? 'lock' : 'unlock'} title={t('track.lock')} active={tr.locked} onClick={() => A.updateTrack(tr.id, { locked: !tr.locked })} />
+        {!compact && <IconButton size={12} icon={tr.locked ? 'lock' : 'unlock'} title={t('track.lock')} active={tr.locked} onClick={() => A.updateTrack(tr.id, { locked: !tr.locked })} />}
         {isAudio ? (
           <>
             <IconButton size={12} icon={tr.muted ? 'mute' : 'speaker'} title={t('track.mute')} active={tr.muted} onClick={() => A.updateTrack(tr.id, { muted: !tr.muted })} />
-            <button
+            {!compact && <button
               title={t('track.solo')}
               onClick={() => A.updateTrack(tr.id, { solo: !tr.solo })}
               className={`h-5 w-5 rounded-md text-[0.8rem] font-bold ${tr.solo ? 'bg-warn/25 text-warn' : 'text-fg3 hover:bg-bg4'}`}
             >
               S
-            </button>
+            </button>}
           </>
         ) : (
           <IconButton size={12} icon={tr.muted ? 'eyeOff' : 'eye'} title={t('track.hide')} active={tr.muted} onClick={() => A.updateTrack(tr.id, { muted: !tr.muted })} />
         )}
         <div className="flex-1" />
-        <button className="hidden h-5 w-5 items-center justify-center rounded-md text-fg3 hover:bg-bg4 hover:text-danger group-hover:flex" title={t('track.remove')} onClick={() => A.removeTrack(tr.id)}>
+        {!compact && <button className="hidden h-5 w-5 items-center justify-center rounded-md text-fg3 hover:bg-bg4 hover:text-danger group-hover:flex" title={t('track.remove')} onClick={() => A.removeTrack(tr.id)}>
           <Icon name="close" size={10} />
-        </button>
+        </button>}
       </div>
       {/* Höhe ändern */}
       <div
@@ -439,6 +440,24 @@ function NestBar() {
 }
 
 /** Schritt-für-Schritt-Hilfe, solange die Timeline leer ist (Drop bleibt möglich) */
+/** Handy: leere Timeline – ein klarer nächster Schritt */
+function MobileEmpty() {
+  const t = useT();
+  const hasMedia = useProjectStore((s) => Object.keys(s.project.media).length > 0);
+  return (
+    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
+      <button
+        data-testid="m-empty-add"
+        className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-white shadow-lg shadow-accent/30 active:bg-accent2"
+        onClick={() => (hasMedia ? ui().set({ mobileSheet: 'media' }) : A.pickAndImport())}
+      >
+        <Icon name="plus" size={16} /> {hasMedia ? t('m.addToTimeline') : t('media.import')}
+      </button>
+      <span className="max-w-64 text-[0.9rem] text-fg3">{hasMedia ? t('m.emptyHasMedia') : t('m.emptyHint')}</span>
+    </div>
+  );
+}
+
 function EmptyGuide({ easy }: { easy: boolean }) {
   const t = useT();
   const hasMedia = useProjectStore((s) => Object.keys(s.project.media).length > 0);

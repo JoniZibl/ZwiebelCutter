@@ -7,7 +7,9 @@ export const BASE_PX = 12.5;
 
 export type UiSize = 'auto' | 'compact' | 'normal' | 'large';
 
-export function rootPxFor(size: UiSize, width = window.innerWidth): number {
+export function rootPxFor(size: UiSize, width = window.innerWidth, mobile = false): number {
+  // Handy: größere Grundschrift für Fingerbedienung
+  if (mobile) return size === 'compact' ? 13.5 : size === 'large' ? 16.5 : 15;
   switch (size) {
     case 'compact':
       return 12.5;
@@ -31,8 +33,8 @@ export function onUiScale(fn: () => void) {
   return () => void listeners.delete(fn);
 }
 
-export function applyUiSize(size: UiSize) {
-  const px = rootPxFor(size);
+export function applyUiSize(size: UiSize, mobile = false) {
+  const px = rootPxFor(size, window.innerWidth, mobile);
   if (px === current && document.documentElement.style.fontSize) return;
   current = px;
   document.documentElement.style.fontSize = px + 'px';

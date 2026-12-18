@@ -74,3 +74,12 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Karaoke-Untertitel: Whisper mit Wortzeiten, Hervorhebung des gesprochenen Worts
 - ✅ Projektvorlagen für Reels/Shorts/Story/Intro mit Platzhaltern und „In Vorlage einsetzen“
 - ⏭ Nicht enthalten: Verfolgung von Drehung/Zoom, eigene Vorlagen speichern, Musikbibliothek
+
+## ✅ Phase 9 – Handy & App (fertig, bereit zum Testen)
+
+- ✅ Eigene Handy-Oberfläche für Hoch- und Querformat: Vorschau, Timeline, Werkzeugleiste, Fenster von unten bzw. rechts
+- ✅ Werkzeuge passend zur Auswahl (Clip-Werkzeuge öffnen den richtigen Abschnitt) – alle Funktionen der Desktop-Version erreichbar
+- ✅ Touch: wischen, zwei Finger zoomen, lange drücken zum Verschieben, Griffe zum Trimmen, zwei Finger in der Vorschau skalieren/drehen
+- ✅ Installierbare Web-App (PWA): offline, Vollbild, Teilen-Menü auf Android
+- ✅ Android-APK über Capacitor, automatisch gebaut; Exporte in „Dokumente“, Zurück-Taste schließt Fenster
+- ⏭ Nicht enthalten: iOS-App, Play-Store-Version (Signatur), Teilen-Menü in der APK

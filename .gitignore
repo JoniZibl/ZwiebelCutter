@@ -9,3 +9,7 @@ test-media/*.mov
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# Android-Projekt wird in der CI erzeugt
+/android/
+/ios/

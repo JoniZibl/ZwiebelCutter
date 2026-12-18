@@ -10,6 +10,7 @@ import { CollabButton } from '../collab/CollabUi';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { useExportStore } from '../../export/exporter';
+import { promptInstall, usePwa } from '../../platform/pwa';
 
 export function TopBar() {
   const t = useT();
@@ -30,6 +31,7 @@ export function TopBar() {
   const panels = useUiStore((s) => s.panels);
   const snapping = useUiStore((s) => s.snapping);
   const [editing, setEditing] = useState(false);
+  const canInstall = usePwa((s) => s.canInstall);
 
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 px-3">
@@ -43,6 +45,7 @@ export function TopBar() {
         items={[
           { label: t('menu.newProject'), onClick: () => newProject() },
           { label: t('menu.newFromTemplate'), onClick: () => ui().set({ dialog: 'templates' }) },
+          ...(canInstall ? [{ label: t('pwa.install'), onClick: () => void promptInstall() }] : []),
           { label: t('menu.projectManager'), onClick: () => ui().set({ dialog: 'project' }) },
           { label: t('menu.openFile'), onClick: () => openProjectFile() },
           { separator: true },
@@ -102,6 +105,7 @@ export function TopBar() {
           { label: t('menu.sourceMonitor'), checked: useUiStore.getState().showSourceMonitor, onClick: () => ui().set({ showSourceMonitor: !ui().showSourceMonitor }) },
           { separator: true },
           { label: t('cmd.fullscreen'), shortcut: 'F', onClick: () => runCommand('fullscreen') },
+          { label: t('m.mobileView'), onClick: () => ui().set({ layoutPref: 'mobile' }) },
           { label: t('menu.resetLayout'), onClick: () => ui().set({ panels: { left: true, right: true, timeline: true }, sizes: { left: 300, right: 320, timeline: 300 } }) },
         ]}
       />
@@ -164,7 +168,7 @@ export function TopBar() {
 }
 
 /** Export-Knopf zeigt den Fortschritt laufender Hintergrund-Exporte */
-function ExportLabel() {
+export function ExportLabel() {
   const t = useT();
   const p = useExportStore((s) => (s.running && s.total > 0 ? Math.floor((s.done / s.total) * 100) : null));
   return <span data-testid="export-progress">{p !== null ? t('queue.badge', { p }) : t('menu.export')}</span>;

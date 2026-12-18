@@ -4,7 +4,7 @@ Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf de
 
 Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
 
-> **Stand: Phasen 1–6** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, steht unten unter „Ehrliche Grenzen“.
+> **Stand: Phasen 1–9** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, steht unten unter „Ehrliche Grenzen“.
 
 ## Schnellstart
 
@@ -44,6 +44,19 @@ Tests der Timeline-Logik: `npm test`
 
 Der Workflow `.github/workflows/pages.yml` baut die App bei jedem Push und stellt sie auf GitHub Pages bereit – öffentlich, ohne Anmeldung. Einmalig einschalten: Repository → **Settings → Pages → Source: GitHub Actions**. Adresse danach: `https://jonizibl.github.io/ZwiebelCutter/`.
 
+## Auf dem Handy
+
+ZwiebelCutter erkennt Handys und kleine Tablets und zeigt dann eine eigene Oberfläche: Vorschau oben, Timeline darunter, Werkzeuge unten (im Querformat links). Ist ein Clip ausgewählt, zeigt die Leiste seine Werkzeuge (Teilen, Tempo, Animation, Position, Farbe, Effekte, Ton, Automatisch, Verfolgen, Keyframes …). Jedes Werkzeug öffnet ein Fenster mit genau diesem Abschnitt – es sind dieselben Funktionen wie am Rechner.
+
+- **Timeline:** wischen = scrollen, zwei Finger = zoomen, antippen = Clip auswählen (auf leerer Fläche: Abspielposition setzen), **lange drücken und ziehen** = Clip verschieben, lange drücken und loslassen = Kontextmenü, die hellen Griffe am ausgewählten Clip = kürzen/verlängern
+- **Vorschau:** ausgewählten Clip mit einem Finger verschieben, mit zwei Fingern skalieren und drehen (rastet bei 0°/90° ein)
+- **Medien:** Medien antippen (mehrere möglich), dann „Einfügen“ (an der Abspielposition) oder „Ans Ende“
+- Umschalten zwischen Handy- und Desktop-Ansicht: Menü ☰ → „Desktop-Ansicht“ bzw. am Rechner Ansicht → „Handy-Ansicht“
+
+**Als App installieren (PWA):** In Chrome auf Android im Menü ☰ auf „App installieren“ tippen (oder Chrome-Menü → „Zum Startbildschirm hinzufügen“). Die App startet dann im Vollbild, funktioniert offline und erscheint im **Teilen-Menü**: Videos aus Galerie oder Messenger direkt an ZwiebelCutter teilen. Auf dem iPhone: in Safari „Teilen → Zum Home-Bildschirm“.
+
+**Android-App (APK):** Der Workflow `.github/workflows/android.yml` verpackt die App bei jedem Push mit [Capacitor](https://capacitorjs.com) und stellt die APK unter Releases → „android-latest“ bereit: [ZwiebelCutter.apk](https://github.com/JoniZibl/ZwiebelCutter/releases/download/android-latest/ZwiebelCutter.apk). Zum Installieren die Datei auf dem Handy öffnen und „Aus unbekannten Quellen installieren“ erlauben. Exporte landen in **Dokumente/ZwiebelCutter**, danach öffnet sich das Teilen-Menü. Lokal bauen: Node 24, Java 21 und Android SDK, dann `npm run build` und `./scripts/android-prepare.sh`, anschließend `cd android && ./gradlew assembleDebug`.
+
 ## Browser-Unterstützung
 
 | Browser | Status |
@@ -51,7 +64,8 @@ Der Workflow `.github/workflows/pages.yml` baut die App bei jedem Push und stell
 | Chrome / Edge (Desktop) | ✅ empfohlen – volle Unterstützung inkl. Dateizugriff (Medien werden nach Neuladen automatisch wiedergefunden) |
 | Firefox (130+) | ⚠️ grundsätzlich lauffähig (WebCodecs vorhanden), aber ohne File System Access API: nach dem Neuladen müssen Medien per „Neu verknüpfen“ wieder ausgewählt werden; Export landet im Download-Ordner |
 | Safari | ⚠️ nicht getestet |
-| Mobilgeräte | ❌ nicht vorgesehen |
+| Android (Chrome) | ✅ eigene Handy-Oberfläche, als App installierbar (PWA) oder als APK |
+| iPhone/iPad (Safari) | ⚠️ Handy-Oberfläche läuft, aber nicht auf echten Geräten getestet; Export hängt von Safaris WebCodecs ab |
 
 Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssystem. Die Export-Seite prüft das live und bietet bei Bedarf automatisch eine funktionierende Alternative an (z. B. Opus statt AAC unter Linux).
 
@@ -136,6 +150,15 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Hintergrund entfernen** erkennt nur Personen (keine Gegenstände). Die Maske hat höchstens 512 px Kantenlänge und wird weich hochskaliert; Haare, Finger und schnelle Bewegungen werden unscharf. In der Canvas-2D-Notlösung (ohne WebGL2) wird die Maske nicht angewendet.
 - **Automatisch zuschneiden** folgt dem größten Gesicht (6 Messungen pro Sekunde, geglättet); ohne erkanntes Gesicht wird mittig zugeschnitten. Mehrere Personen im Wechsel werden nicht erkannt.
 - Die Szenenerkennung findet harte Schnitte; weiche Überblendungen werden selten erkannt.
+
+### Handy und App
+
+- Auf dem Handy ist die Rechenleistung deutlich kleiner: lange 4K-Videos ruckeln in der Vorschau, Export dauert länger. Proxies (Medien → lange drücken → „Proxy erstellen“) und Vorschau 50 % helfen. Whisper „Genau“ und Hintergrund entfernen brauchen viel Speicher.
+- Die APK ist eine **Testversion mit Debug-Signatur** (nicht im Play Store). Android zeigt deshalb eine Warnung beim Installieren; Updates kommen nicht automatisch – neue APK installieren. Für den Play Store wäre ein eigener Signaturschlüssel nötig.
+- Die APK ist groß (ca. 80 MB), weil FFmpeg, Spracherkennung und Bildanalyse fest eingebaut sind. Das Teilen-Menü („Teilen an ZwiebelCutter“) gibt es nur bei der installierten Web-App (PWA), nicht bei der APK.
+- iPhone/iPad: Es gibt keine iOS-App. Die Web-Version läuft in Safari, wurde aber nicht auf echten Geräten getestet; manche Exportformate fehlen dort je nach iOS-Version.
+- Getestet wurde mit einem emulierten Pixel 7 (Hoch- und Querformat, Touch-Gesten) – nicht auf echten Handys. Rückmeldungen zu echten Geräten sind willkommen.
+- Offline funktionieren Schnitt, Effekte und Export. KI-Modelle (Whisper, MediaPipe) müssen einmal online geladen worden sein.
 
 ### Kreativ-Werkzeuge
 

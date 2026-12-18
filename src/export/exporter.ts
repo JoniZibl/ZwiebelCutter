@@ -1,4 +1,5 @@
 /** Hauptthread-Steuerung des Exports (Worker starten, Fortschritt, Abbruch, Download) */
+import { deliverFile } from '../platform/save';
 import { collectMediaIds, mainTimelineId } from '../core/timelineOps';
 import { canEncodeAudio, canEncodeVideo, QUALITY_HIGH } from 'mediabunny';
 import { create } from 'zustand';
@@ -128,10 +129,7 @@ export async function startExport(project: Project, settings: ExportSettings, us
         const err = await hostSave(`${settings.fileName}.${ext}`, blob!);
         if (err) set({ error: err });
       } else if (url && !fileHandle) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${settings.fileName}.${ext}`;
-        a.click();
+        await deliverFile(`${settings.fileName}.${ext}`, blob!, url);
       }
       worker?.terminate();
       worker = null;

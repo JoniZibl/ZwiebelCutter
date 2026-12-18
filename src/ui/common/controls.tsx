@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { rem } from '../scale';
+import { useUiStore } from '../../state/uiStore';
 
 export function IconButton({
   icon,
@@ -217,9 +218,17 @@ export function Select<T extends string | number>({ value, options, onChange, cl
 }
 
 export function Section({ title, children, defaultOpen = true, right }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const focus = useUiStore((s) => s.focusSection);
+  const [open, setOpen] = useState(defaultOpen || focus === title);
+  const ref = useRef<HTMLDivElement>(null);
+  // Handy: Werkzeug-Knopf öffnet diesen Abschnitt und scrollt dorthin
+  useEffect(() => {
+    if (focus !== title) return;
+    setOpen(true);
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }, [focus, title]);
   return (
-    <div className="mx-2 mb-1.5 rounded-lg bg-bg2/60">
+    <div ref={ref} data-section={title} className={`mx-2 mb-1.5 rounded-lg ${focus === title ? 'bg-bg3/70 ring-1 ring-accent/40' : 'bg-bg2/60'}`}>
       <div className="flex h-8 cursor-pointer items-center gap-1 px-2.5 text-[0.96rem] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
         <span className="flex-1">{title}</span>

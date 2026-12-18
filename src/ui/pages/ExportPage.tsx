@@ -1,3 +1,4 @@
+import { useDevice } from '../mobile/device';
 import { useEffect, useState } from 'react';
 import { formatBytes, formatTimecode } from '../../core/time';
 import { timelineDuration } from '../../core/timelineOps';
@@ -20,6 +21,7 @@ const VLABEL: Record<VCodec, string> = { avc: 'H.264 (AVC)', hevc: 'H.265 (HEVC)
 
 export function ExportPage() {
   const t = useT();
+  const { mobile } = useDevice();
   const ps = useSettings();
   const name = useProjectStore((s) => s.project.name);
   const tl = useProjectStore((st) => st.project.timelines[mainTimelineId(st.project)]);
@@ -93,8 +95,8 @@ export function ExportPage() {
   const progress = ex.total ? ex.done / ex.total : 0;
 
   return (
-    <div className="flex h-full min-h-0 gap-2 px-2 pb-1">
-      <div className="zc-card flex w-[28.8rem] shrink-0 flex-col">
+    <div className={`flex h-full min-h-0 gap-2 ${mobile ? 'px-1.5 pb-2' : 'px-2 pb-1'}`}>
+      <div className={`zc-card flex shrink-0 flex-col ${mobile ? 'w-full' : 'w-[28.8rem]'}`}>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <div className="mb-2 text-[0.96rem] font-semibold text-fg">{t('export.presets')}</div>
           <div className="mb-4 grid grid-cols-2 gap-1">
@@ -322,14 +324,14 @@ export function ExportPage() {
           </div>
         </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      {!mobile && <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="zc-card min-h-0 flex-1">
           <Viewer />
         </div>
         <div className="zc-card h-[17.6rem] shrink-0">
           <TimelinePanel />
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

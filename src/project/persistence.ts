@@ -3,6 +3,7 @@
  * geöffnete Projekte, Speichern/Öffnen als .zcproj (JSON). Mediendateien werden
  * nur referenziert (Dateihandles), nie kopiert.
  */
+import { deliverFile } from '../platform/save';
 import { hostSave, inHostFrame } from '../platform/host';
 import { makeProject } from '../core/defaults';
 import type { ID, Project } from '../core/types';
@@ -169,12 +170,7 @@ export async function saveProjectFile(saveAs = false) {
     if (err) toast(err, 'error');
     return;
   }
-  const url = URL.createObjectURL(new Blob([serialize(p)], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${p.name}.zcproj`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await deliverFile(`${p.name}.zcproj`, new Blob([serialize(p)], { type: 'application/json' }));
 }
 
 /** Speichern: IndexedDB (immer) + ggf. bekannte Projektdatei */

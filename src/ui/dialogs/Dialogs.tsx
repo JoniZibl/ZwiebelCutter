@@ -28,7 +28,7 @@ function Modal({ title, children, onClose, width = 520 }: { title: string; child
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-[2px]" onPointerDown={onClose}>
-      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width: rem(width) }} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width: rem(width), maxWidth: '94vw' }} onPointerDown={(e) => e.stopPropagation()}>
         <div className="flex h-12 shrink-0 items-center px-4 text-[1.12rem]">
           <span className="flex-1 font-semibold">{title}</span>
           <button className="text-fg3 hover:text-fg" onClick={onClose}>

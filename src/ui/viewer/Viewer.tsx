@@ -41,9 +41,12 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
     return () => engine.detach(c);
   }, []);
 
+  useViewerPinch(boxRef);
+
   useEffect(() => {
     const ro = new ResizeObserver(() => {
-      const r = boxRef.current!.getBoundingClientRect();
+      if (!boxRef.current) return;
+      const r = boxRef.current.getBoundingClientRect();
       setBox({ w: r.width, h: r.height });
     });
     ro.observe(boxRef.current!);
@@ -63,7 +66,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
 
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-bg0">
-      <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
+      <div ref={boxRef} className="relative min-h-0 flex-1 touch-none overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
         <div className={`absolute ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
           <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
@@ -273,6 +276,74 @@ function CompareSplit({ x, w }: { x: number; w: number }) {
   );
 }
 
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+let pinching = false;
+
+/** ausgewählter, am Playhead sichtbarer Clip einer Videospur */
+function selectedVisual(): Clip | undefined {
+  const p = getProject();
+  const tl = p.timelines[p.activeTimelineId];
+  const frame = playback().frame;
+  const vTracks = new Set(tl.tracks.filter((x) => x.kind === 'video').map((x) => x.id));
+  return ui()
+    .selection.map((id) => tl.clips[id])
+    .find((c) => c && vTracks.has(c.trackId) && frame >= c.start && frame < clipEnd(c));
+}
+
+/** Zwei Finger im Viewer: ausgewählten Clip skalieren und drehen (rastet bei 0° ein) */
+function useViewerPinch(ref: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const pts = new Map<number, { x: number; y: number }>();
+    let g: { id: string; d0: number; a0: number; sx: number; sy: number; rot: number } | null = null;
+    const geo = () => {
+      const [a, b] = [...pts.values()];
+      return { d: Math.max(8, Math.hypot(b.x - a.x, b.y - a.y)), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size !== 2) return;
+      const clip = selectedVisual();
+      if (!clip) return;
+      const p0 = propsAt(clip, playback().frame - clip.start);
+      const { d, ang } = geo();
+      g = { id: clip.id, d0: d, a0: ang, sx: p0.scaleX, sy: p0.scaleY, rot: p0.rotation };
+      pinching = true;
+      useProjectStore.getState().beginGesture();
+    };
+    const move = (e: PointerEvent) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (!g || pts.size < 2) return;
+      const { d, ang } = geo();
+      const f = d / g.d0;
+      let r = g.rot + ((ang - g.a0) * 180) / Math.PI;
+      if (Math.abs(r - Math.round(r / 90) * 90) < 4) r = Math.round(r / 90) * 90;
+      setClipProps([g.id], { scaleX: Math.max(0.01, g.sx * f), scaleY: Math.max(0.01, g.sy * f), rotation: Math.round(r * 10) / 10 }, true);
+    };
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      if (g && pts.size < 2) {
+        g = null;
+        useProjectStore.getState().endGesture('Transformation');
+      }
+      if (pts.size === 0) pinching = false;
+    };
+    el.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [ref]);
+}
+
 function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; grid: boolean }) {
   const settings = useSettings();
   const selection = useUiStore((s) => s.selection);
@@ -304,7 +375,9 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
       cy = (a[1] + d[1]) / 2;
     const topMid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
     const rad = (props.rotation * Math.PI) / 180;
-    const rotHandle = [topMid[0] + Math.sin(rad) * 22, topMid[1] - Math.cos(rad) * 22] as const;
+    const coarse = COARSE;
+    const hs = coarse ? 9 : 4;
+    const rotHandle = [topMid[0] + Math.sin(rad) * (coarse ? 34 : 22), topMid[1] - Math.cos(rad) * (coarse ? 34 : 22)] as const;
 
     const startDrag = (e: React.PointerEvent, mode: 'move' | 'scale' | 'rotate') => {
       e.stopPropagation();
@@ -319,6 +392,7 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
       const dist0 = Math.hypot(x0 - centerScreen.x, y0 - centerScreen.y) || 1;
       const ang0 = Math.atan2(y0 - centerScreen.y, x0 - centerScreen.x);
       const move = (ev: PointerEvent) => {
+        if (pinching) return;
         if (mode === 'move') {
           setClipProps([clip.id], { x: Math.round(p0.x + (ev.clientX - x0) / k), y: Math.round(p0.y + (ev.clientY - y0) / k) }, true);
         } else if (mode === 'scale') {
@@ -344,9 +418,9 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
       <g>
         <polygon points={poly} fill="transparent" stroke="var(--zc-accenthi)" strokeWidth={1} style={{ cursor: 'move', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'move')} />
         <line x1={topMid[0]} y1={topMid[1]} x2={rotHandle[0]} y2={rotHandle[1]} stroke="var(--zc-accenthi)" />
-        <circle cx={rotHandle[0]} cy={rotHandle[1]} r={5} fill="var(--zc-bg0)" stroke="var(--zc-accenthi)" style={{ cursor: 'grab', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'rotate')} />
+        <circle cx={rotHandle[0]} cy={rotHandle[1]} r={coarse ? 11 : 5} fill="var(--zc-bg0)" stroke="var(--zc-accenthi)" style={{ cursor: 'grab', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'rotate')} />
         {[a, b, c2, d].map((q, i) => (
-          <rect key={i} x={q[0] - 4} y={q[1] - 4} width={8} height={8} fill="#fff" stroke="var(--zc-accenthi)" style={{ cursor: 'nwse-resize', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'scale')} />
+          <rect key={i} x={q[0] - hs} y={q[1] - hs} width={hs * 2} height={hs * 2} rx={coarse ? 3 : 0} fill="#fff" stroke="var(--zc-accenthi)" style={{ cursor: 'nwse-resize', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'scale')} />
         ))}
         <circle cx={cx} cy={cy} r={3} fill="none" stroke="var(--zc-accenthi)" />
       </g>

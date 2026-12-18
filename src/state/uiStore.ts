@@ -9,6 +9,9 @@ import type { ID } from '../core/types';
 export type Page = 'media' | 'cut' | 'edit' | 'effects' | 'color' | 'audio' | 'export';
 export type Tool = 'select' | 'trim' | 'blade';
 export type PreviewQuality = 1 | 0.5 | 0.25 | 0.125;
+/** Handy: geöffnetes Fenster (Bottom-Sheet bzw. Seitenleiste im Querformat) */
+export type MobileSheet = 'menu' | 'media' | 'titles' | 'audio' | 'effects' | 'transitions' | 'inspector' | 'color' | 'mixer' | 'export' | 'subtitles';
+export type LayoutPref = 'auto' | 'desktop' | 'mobile';
 export type LeftTab = 'media' | 'effects' | 'transitions' | 'titles' | 'audio' | 'favorites';
 
 interface UiState {
@@ -61,11 +64,17 @@ interface UiState {
   /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */
   timelineStack: { timelineId: ID; frame: number }[];
 
+  /** Oberfläche: automatisch (nach Gerät), Desktop oder Handy */
+  layoutPref: LayoutPref;
+  mobileSheet: MobileSheet | null;
+  /** Abschnitt (Titel), der beim Öffnen aufgeklappt und angezeigt wird */
+  focusSection: string | null;
+
   set: (p: Partial<UiState>) => void;
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
@@ -114,6 +123,9 @@ export const useUiStore = create<UiState>((set) => ({
   dialog: null,
   matchMediaId: null,
   timelineStack: [],
+  layoutPref: 'auto',
+  mobileSheet: null,
+  focusSection: null,
   ...loadPersisted(),
   set: (p) => set(p),
   select: (ids) => set({ selection: ids }),

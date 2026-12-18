@@ -3,6 +3,7 @@
  * exportieren, neue Untertitel anlegen und einen Stil auf alle übertragen.
  * Untertitel sind normale Textclips auf einer als "Untertitel" markierten Spur.
  */
+import { deliverFile } from '../platform/save';
 import { DEFAULT_TEXT, makeClip, makeTrack } from '../core/defaults';
 import { clipEnd } from '../core/timelineOps';
 import { parseSubtitles, toSrt, type Cue } from '../core/subtitles';
@@ -141,12 +142,7 @@ export async function exportSrt() {
       if ((e as DOMException).name === 'AbortError') return;
     }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await deliverFile(name, blob);
   toast(t('sub.exported', { n: cues.length }), 'info');
 }
 

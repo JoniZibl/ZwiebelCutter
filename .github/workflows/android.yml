@@ -1,0 +1,49 @@
+name: Android-App (APK)
+
+on:
+  push:
+    branches: [claude/zen-dirac-lo3sy6, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build
+      - run: ./scripts/android-prepare.sh
+      - name: APK bauen
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ZwiebelCutter.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZwiebelCutter-apk
+          path: ZwiebelCutter.apk
+      - name: Als Download bereitstellen (Release „android-latest“)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --target "$GITHUB_SHA" --prerelease \
+            --title "ZwiebelCutter für Android (Testversion)" \
+            --notes "Wird bei jeder Änderung automatisch neu gebaut. Installation: APK auf dem Handy öffnen und „Aus unbekannten Quellen installieren“ erlauben."
+          gh release upload android-latest ZwiebelCutter.apk --clobber

@@ -106,6 +106,17 @@ export class TimelineView {
   private hover: { x: number; y: number } | null = null;
   private dropGhost: { frame: number; trackId: ID; len: number } | null = null;
   private unsubs: (() => void)[] = [];
+  /** Touch-Bedienung erkannt (größere Griffe) */
+  touchUi = false;
+  private touches = new Map<number, { x: number; y: number }>();
+  private gesture:
+    | { kind: 'pending'; id: number; x0: number; y0: number; cx: number; cy: number; sx: number; sy: number; timer: number; clip: ID | null }
+    | { kind: 'pan'; id: number; x0: number; y0: number; sx: number; sy: number; vx: number; t: number; lx: number }
+    | { kind: 'hold'; id: number; x0: number; y0: number; cx: number; cy: number; clip: ID; moved: boolean }
+    | { kind: 'pinch'; d0: number; zoom0: number; frame: number; mid0: number; sy0: number; midY0: number }
+    | { kind: 'native'; id: number }
+    | null = null;
+  private inertia = 0;
   onContextMenu: (x: number, y: number, clipId: ID | null) => void = () => {};
   onLayout: () => void = () => {};
   onCursor: (c: string) => void = () => {};
@@ -147,10 +158,10 @@ export class TimelineView {
       onThumbs(redraw),
       onWaveform(redraw),
     );
-    canvas.addEventListener('pointerdown', this.onDown);
-    canvas.addEventListener('pointermove', this.onMove);
-    canvas.addEventListener('pointerup', this.onUp);
-    canvas.addEventListener('pointercancel', this.onUp);
+    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerUp);
     canvas.addEventListener('pointerleave', () => {
       this.hover = null;
       this.invalidate();
@@ -701,6 +712,17 @@ export class TimelineView {
     ctx.beginPath();
     ctx.roundRect(Math.round(x0) + 0.5, top + 0.5, Math.max(1, Math.round(x1 - x0) - 1), ch - 1, rad);
     ctx.stroke();
+    // Touch: gut greifbare Trim-Griffe an ausgewählten Clips
+    if (selected && this.touchUi && x1 - x0 > 28) {
+      ctx.fillStyle = C.selBorder;
+      for (const gx of [x0, x1 - 7]) {
+        ctx.beginPath();
+        ctx.roundRect(Math.round(gx), top, 7, ch, 3);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      for (const gx of [x0 + 3, x1 - 4]) ctx.fillRect(Math.round(gx), top + ch / 2 - 6, 1, 12);
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -778,20 +800,21 @@ export class TimelineView {
     return s ? s.delta : 0;
   }
 
-  private edgeHit(x: number, y: number): { clip: Clip; edge: 'left' | 'right'; neighbor: Clip | null } | null {
+  private edgeHit(x: number, y: number, tol = EDGE_PX, only?: Set<ID>): { clip: Clip; edge: 'left' | 'right'; neighbor: Clip | null } | null {
     const row = this.rowAt(y);
     if (!row) return null;
     const list = clipsByTrack(this.tl).get(row.track.id) ?? [];
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
+      if (only && !only.has(c.id)) continue;
       const xa = this.frameToX(c.start),
         xb = this.frameToX(clipEnd(c));
       if (xb - xa < 14) continue;
-      if (Math.abs(x - xa) <= EDGE_PX) {
+      if (Math.abs(x - xa) <= tol) {
         const prev = i > 0 && clipEnd(list[i - 1]) === c.start ? list[i - 1] : null;
         return { clip: c, edge: 'left', neighbor: prev };
       }
-      if (Math.abs(x - xb) <= EDGE_PX) {
+      if (Math.abs(x - xb) <= tol) {
         const next = i < list.length - 1 && list[i + 1].start === clipEnd(c) ? list[i + 1] : null;
         return { clip: c, edge: 'right', neighbor: next };
       }
@@ -812,6 +835,182 @@ export class TimelineView {
     if (hit && tool === 'trim') return alt ? 'move' : 'grab';
     return 'default';
   }
+
+  // ------------------------------------------------------------------ Touch-Gesten
+  // Ein Finger: wischen = scrollen, antippen = auswählen, lange drücken = verschieben
+  // (loslassen ohne Bewegung = Kontextmenü). Griffe am ausgewählten Clip = trimmen.
+  // Zwei Finger: zoomen und scrollen. Lineal: Abspielposition ziehen.
+
+  private local(e: { clientX: number; clientY: number }) {
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / this.k, y: (e.clientY - rect.top) / this.k };
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return this.onDown(e);
+    cancelAnimationFrame(this.inertia);
+    if (!this.touchUi) {
+      this.touchUi = true;
+      this.invalidate();
+    }
+    this.canvas.setPointerCapture(e.pointerId);
+    const { x, y } = this.local(e);
+    this.touches.set(e.pointerId, { x, y });
+    if (this.touches.size === 2) {
+      // laufende Ein-Finger-Aktion verwerfen
+      const g = this.gesture;
+      if (g?.kind === 'pending') clearTimeout(g.timer);
+      if (this.drag) {
+        this.drag = null;
+        this.preview = null;
+        this.snapLine = null;
+      }
+      const [a, b] = [...this.touches.values()];
+      const mid = (a.x + b.x) / 2;
+      this.gesture = { kind: 'pinch', d0: Math.max(10, Math.abs(a.x - b.x)), zoom0: this.zoom, frame: this.xToFrame(mid), mid0: mid, sy0: this.scrollY, midY0: (a.y + b.y) / 2 };
+      this.invalidate();
+      return;
+    }
+    if (this.touches.size > 2) return;
+    // Lineal und Klinge wie mit der Maus
+    if (y < RULER_H || ui().tool === 'blade') {
+      this.gesture = { kind: 'native', id: e.pointerId };
+      return this.onDown(e);
+    }
+    // Trim-Griffe der ausgewählten Clips
+    const sel = new Set(ui().selection);
+    const row = this.rowAt(y);
+    if (sel.size && !row?.track.locked && this.edgeHit(x, y, 16, sel)) {
+      this.gesture = { kind: 'native', id: e.pointerId };
+      return this.onDown(e);
+    }
+    const hit = this.clipAtPoint(x, y);
+    const g = { kind: 'pending' as const, id: e.pointerId, x0: x, y0: y, cx: e.clientX, cy: e.clientY, sx: this.scrollX, sy: this.scrollY, clip: hit?.clip.id ?? null, timer: 0 };
+    g.timer = window.setTimeout(() => this.startHold(), 380);
+    this.gesture = g;
+  };
+
+  private startHold() {
+    const g = this.gesture;
+    if (g?.kind !== 'pending' || !g.clip) return;
+    const clip = this.tl.clips[g.clip];
+    if (!clip) return;
+    navigator.vibrate?.(12);
+    const sel = ui().selection;
+    if (!sel.includes(clip.id)) ui().select([...expandSelection(this.tl, [clip.id], ui().linkedSelection)]);
+    this.gesture = { kind: 'hold', id: g.id, x0: g.x0, y0: g.y0, cx: g.cx, cy: g.cy, clip: clip.id, moved: false };
+    // Verschieben wie mit der Maus vorbereiten (startet erst bei Bewegung)
+    this.onDown({ clientX: g.cx, clientY: g.cy, pointerId: g.id, button: 0, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false } as PointerEvent);
+    this.invalidate();
+  }
+
+  private onPointerMove = (e: PointerEvent): void => {
+    if (e.pointerType !== 'touch') return this.onMove(e);
+    const { x, y } = this.local(e);
+    if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, { x, y });
+    const g = this.gesture;
+    if (!g) return;
+    switch (g.kind) {
+      case 'native':
+        if (g.id === e.pointerId) this.onMove(e);
+        return;
+      case 'pinch': {
+        if (this.touches.size < 2) return;
+        const [a, b] = [...this.touches.values()];
+        const mid = (a.x + b.x) / 2;
+        const d = Math.max(10, Math.abs(a.x - b.x));
+        ui().set({ zoom: Math.max(0.02, Math.min(60, (g.zoom0 * d) / g.d0)) });
+        // Bild unter den Fingern bleibt unter den Fingern
+        this.scrollX = g.frame * this.zoom - mid;
+        this.scrollY = g.sy0 - ((a.y + b.y) / 2 - g.midY0);
+        this.clampScroll();
+        this.onLayout();
+        this.invalidate();
+        return;
+      }
+      case 'pending': {
+        if (g.id !== e.pointerId) return;
+        if (Math.hypot(x - g.x0, y - g.y0) < 8) return;
+        clearTimeout(g.timer);
+        this.gesture = { kind: 'pan', id: g.id, x0: g.x0, y0: g.y0, sx: g.sx, sy: g.sy, vx: 0, t: performance.now(), lx: x };
+        return this.onPointerMove(e);
+      }
+      case 'pan': {
+        if (g.id !== e.pointerId) return;
+        const now = performance.now();
+        const dt = Math.max(1, now - g.t);
+        g.vx = 0.8 * ((x - g.lx) / dt) + 0.2 * g.vx;
+        g.t = now;
+        g.lx = x;
+        this.scrollX = g.sx - (x - g.x0);
+        this.scrollY = g.sy - (y - g.y0);
+        this.clampScroll();
+        this.onLayout();
+        this.invalidate();
+        return;
+      }
+      case 'hold':
+        if (g.id !== e.pointerId) return;
+        if (Math.hypot(x - g.x0, y - g.y0) > 6) g.moved = true;
+        this.onMove(e);
+        return;
+    }
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return this.onUp();
+    this.touches.delete(e.pointerId);
+    const g = this.gesture;
+    if (!g) return;
+    if (g.kind === 'pinch') {
+      // nach dem Zoomen erst wieder reagieren, wenn alle Finger oben sind
+      if (this.touches.size === 0) this.gesture = null;
+      return;
+    }
+    if ('id' in g && g.id !== e.pointerId) return;
+    this.gesture = null;
+    switch (g.kind) {
+      case 'native':
+        this.onUp();
+        return;
+      case 'pending': {
+        clearTimeout(g.timer);
+        // Antippen: Clip auswählen bzw. Auswahl aufheben und Abspielposition setzen
+        if (g.clip) ui().select([...expandSelection(this.tl, [g.clip], ui().linkedSelection)]);
+        else {
+          ui().select([]);
+          if (playback().playing) engine.pause();
+          engine.seek(Math.max(0, Math.round(this.xToFrame(g.x0))));
+        }
+        this.invalidate();
+        return;
+      }
+      case 'pan': {
+        // Schwung
+        let v = g.vx * 16;
+        const step = () => {
+          if (Math.abs(v) < 0.5) return;
+          this.scrollX -= v;
+          v *= 0.92;
+          const before = this.scrollX;
+          this.clampScroll();
+          if (this.scrollX !== before) {
+            this.onLayout();
+            return this.invalidate();
+          }
+          this.onLayout();
+          this.invalidate();
+          this.inertia = requestAnimationFrame(step);
+        };
+        if (Math.abs(v) > 2) this.inertia = requestAnimationFrame(step);
+        return;
+      }
+      case 'hold':
+        this.onUp();
+        if (!g.moved) this.onContextMenu(g.cx, g.cy, g.clip);
+        return;
+    }
+  };
 
   private onDown = (e: PointerEvent) => {
     const rect = this.canvas.getBoundingClientRect();

@@ -9,6 +9,9 @@ import { t } from './i18n';
 import { installAppearance } from './ui/appearance';
 import { applyProfile } from './engine/perf';
 import { ui } from './state/uiStore';
+import { installPwa, takeSharedFiles } from './platform/pwa';
+import { installNativeBack } from './platform/save';
+import { importFiles } from './state/actions';
 
 declare global {
   interface Window {
@@ -34,6 +37,25 @@ async function boot() {
   loader?.set(0.85, t('boot.ui'));
   createRoot(document.getElementById('root')!).render(<App caps={caps} />);
   initCollabFromUrl();
+  installPwa();
+  // Android-App: Zurück-Taste schließt erst Dialoge, Fenster und Auswahl
+  void installNativeBack({
+    close: () => {
+      const u = ui();
+      if (u.dialog) return u.set({ dialog: null }), true;
+      if (u.mobileSheet) return u.set({ mobileSheet: null, focusSection: null }), true;
+      if (u.selection.length) return u.select([]), true;
+      return false;
+    },
+  });
+  // Über „Teilen“ empfangene Videos/Bilder importieren
+  takeSharedFiles()
+    .then((files) => {
+      if (!files.length) return;
+      ui().set({ mobileSheet: 'media' });
+      return importFiles(files.map((file) => ({ file })));
+    })
+    .catch((e) => console.warn('Geteilte Dateien', e));
   // nach dem ersten Frame der Oberfläche ausblenden
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
