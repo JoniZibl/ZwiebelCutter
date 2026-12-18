@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { placeholdersOf } from '../../core/projectTemplates';
+import { fillPlaceholders, placeholderCount } from '../../state/projectTemplates';
 import { formatBytes, formatDuration } from '../../core/time';
 import type { Folder, ID, MediaItem } from '../../core/types';
 import { useT } from '../../i18n';
@@ -52,6 +54,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   const peers = useCollabStore((s) => s.peers);
   const peerCanSend = missingCount > 0 && Object.keys(peers).length > 0 && Object.values(media).some((m) => !mediaSources.has(m.id) && peerWith(m.id));
   const subfolders = Object.values(folders).filter((f) => f.parentId === folder);
+  const freeSlots = useProjectStore((s) => placeholdersOf(s.project.timelines[s.project.activeTimelineId]?.clips ?? {}).length);
 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
@@ -152,6 +155,19 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
               {t('collab.loadAll')}
             </button>
           )}
+        </div>
+      )}
+      {freeSlots > 0 && !filter && (
+        <div className="flex items-center gap-2 border-b border-line bg-accent/10 px-2 py-1 text-accenthi" data-testid="tpl-banner">
+          <Icon name="film" size={12} />
+          <span className="flex-1 leading-tight">{t('tpl.banner', { n: freeSlots })}</span>
+          <button
+            data-testid="tpl-fill"
+            className="shrink-0 rounded-md bg-accent px-2 py-0.5 font-semibold text-white hover:bg-accent2"
+            onClick={() => fillPlaceholders(sel.length ? items.filter((m) => sel.includes(m.id)).map((m) => m.id) : items.map((m) => m.id))}
+          >
+            {t('tpl.fill')}
+          </button>
         </div>
       )}
       {importing > 0 && <div className="border-b border-line px-2 py-1 text-accenthi">{t('media.importing', { n: importing })}</div>}
@@ -408,6 +424,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
   return (
     <div className="fixed z-50 min-w-48 rounded-lg border border-line2 bg-bg2 py-1 shadow-2xl shadow-black/60" style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
       {item(t('media.appendToTimeline'), () => A.appendMedia(sel))}
+      {placeholderCount() > 0 && item(t('tpl.fill'), () => fillPlaceholders(sel))}
       {item(t('media.openSource'), () => ui().set({ sourceMediaId: id, showSourceMonitor: true }))}
       {item(m.favorite ? t('media.unfavorite') : t('media.favorite'), () => A.toggleFavorite(id))}
       {sel.filter((s) => media[s]?.hasVideo).length >= 2 && item(t('mc.create'), () => ui().set({ dialog: 'multicam', mcMedia: sel.filter((s) => media[s]?.hasVideo) }))}

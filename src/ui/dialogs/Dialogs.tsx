@@ -17,6 +17,8 @@ import { thumbCount, trimThumbs } from '../../media/thumbnails';
 import { clearExportTemp, requestPersistent, storageInfo, type StorageInfo } from '../../media/storage';
 import { formatBytes } from '../../core/time';
 import { toast } from '../../state/toastStore';
+import { TEMPLATE_IDS, templateInfo } from '../../core/projectTemplates';
+import { newProjectFromTemplate } from '../../state/projectTemplates';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -51,6 +53,7 @@ export function Dialogs() {
   if (d === 'join') return <JoinDialog onClose={close} />;
   if (d === 'multicam') return <MulticamDialog onClose={close} />;
   if (d === 'performance') return <PerformanceDialog onClose={close} />;
+  if (d === 'templates') return <TemplatesDialog onClose={close} />;
   return null;
 }
 
@@ -68,6 +71,7 @@ function ProjectManager({ onClose }: { onClose: () => void }) {
         <Button primary onClick={async () => (await newProject(), onClose())}>
           <Icon name="plus" size={12} /> {t('menu.newProject')}
         </Button>
+        <Button onClick={() => ui().set({ dialog: 'templates' })}>{t('menu.newFromTemplate')}</Button>
         <Button onClick={async () => (await openProjectFile(), onClose())}>{t('menu.openFile')}</Button>
       </div>
       <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('project.recent')}</div>
@@ -96,6 +100,55 @@ function ProjectManager({ onClose }: { onClose: () => void }) {
           </div>
         ))}
         {!list.length && <div className="p-2 text-fg3">{t('project.none')}</div>}
+      </div>
+    </Modal>
+  );
+}
+
+function TemplatesDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title={t('tpl.dialog')} onClose={onClose} width={680}>
+      <p className="mb-3 text-fg2">{t('tpl.dialogIntro')}</p>
+      <div className="grid grid-cols-2 gap-3">
+        {TEMPLATE_IDS.map((id) => {
+          const info = templateInfo(id);
+          const portrait = info.height > info.width;
+          return (
+            <button
+              key={id}
+              data-testid={`tpl-${id}`}
+              disabled={busy}
+              className="group flex items-center gap-3 rounded-xl border border-white/5 bg-bg2 p-3 text-left hover:border-accent/60 hover:bg-bg3 disabled:opacity-50"
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await newProjectFromTemplate(id);
+                  onClose();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center">
+                <div
+                  className="flex items-center justify-center rounded-md border-2 border-dashed border-accent/70 bg-accent/10 text-[0.8rem] font-semibold text-accent"
+                  style={portrait ? { width: rem(36), height: rem(64) } : { width: rem(64), height: rem(36) }}
+                >
+                  {portrait ? '9:16' : '16:9'}
+                </div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold">{t(`tpl.${id}` as TKey)}</div>
+                <div className="text-[0.9rem] leading-snug text-fg2">{t(`tpl.${id}.desc` as TKey)}</div>
+                <div className="mt-1 text-[0.84rem] text-fg3">
+                  {t('tpl.slots', { n: info.slots })}, {t('tpl.seconds', { n: info.seconds })}
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </Modal>
   );

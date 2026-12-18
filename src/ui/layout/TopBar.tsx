@@ -42,6 +42,7 @@ export function TopBar() {
         label={t('menu.file')}
         items={[
           { label: t('menu.newProject'), onClick: () => newProject() },
+          { label: t('menu.newFromTemplate'), onClick: () => ui().set({ dialog: 'templates' }) },
           { label: t('menu.projectManager'), onClick: () => ui().set({ dialog: 'project' }) },
           { label: t('menu.openFile'), onClick: () => openProjectFile() },
           { separator: true },

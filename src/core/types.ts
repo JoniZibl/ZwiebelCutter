@@ -372,6 +372,8 @@ export interface Clip {
   text?: TextStyle;
   /** Farbe für Farbflächen (kind = solid) */
   solidColor?: string;
+  /** Vorlagen-Platzhalter Nr. n (kind = solid): wird beim Einsetzen durch Material ersetzt */
+  placeholder?: number;
   /** Verschachtelte Sequenz (kind = compound): Ziel-Timeline */
   timelineId?: ID;
   /** Länge des Quellmaterials in Sekunden (kind = compound: Länge der Sequenz) */

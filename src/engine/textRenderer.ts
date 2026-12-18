@@ -213,6 +213,35 @@ export function renderShape(sh: ShapeStyle, width: number, height: number): Offs
   return canvas;
 }
 
+/** Vorlagen-Platzhalter: dunkle Fläche, gestrichelter Rahmen, „＋“ und Beschriftung */
+export function renderPlaceholder(label: string, color: string, width: number, height: number): OffscreenCanvas {
+  const key = 'ph:' + label + color + width + 'x' + height;
+  const hit = cache.get(key);
+  if (hit) return hit.canvas;
+  const c = new OffscreenCanvas(width, height);
+  const ctx = c.getContext('2d')!;
+  const u = Math.min(width, height);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = '#ffffff55';
+  ctx.lineWidth = Math.max(2, u * 0.006);
+  ctx.setLineDash([u * 0.03, u * 0.02]);
+  const m = u * 0.06;
+  ctx.beginPath();
+  ctx.roundRect(m, m, width - 2 * m, height - 2 * m, u * 0.04);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffffaa';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `300 ${Math.round(u * 0.16)}px Inter, system-ui, sans-serif`;
+  ctx.fillText('+', width / 2, height / 2 - u * 0.06);
+  ctx.font = `600 ${Math.round(u * 0.05)}px Inter, system-ui, sans-serif`;
+  ctx.fillText(label, width / 2, height / 2 + u * 0.07);
+  remember(key, c);
+  return c;
+}
+
 export function renderSolid(color: string, width: number, height: number): OffscreenCanvas {
   const key = 'solid:' + color + width + 'x' + height;
   const hit = cache.get(key);

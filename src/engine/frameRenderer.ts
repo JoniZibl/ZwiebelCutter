@@ -11,7 +11,7 @@ import type { MediaSources } from '../media/mediaSources';
 import type { VideoSample } from 'mediabunny';
 import { createCompositor, type Compositor, type DrawItem } from './compositor';
 import { resolveLayers, type Layer } from './renderGraph';
-import { renderShape, renderSolid, renderText } from './textRenderer';
+import { renderPlaceholder, renderShape, renderSolid, renderText } from './textRenderer';
 import { VideoStream } from './videoStream';
 
 export class StreamPool {
@@ -189,7 +189,7 @@ async function collect(project: Project, tl: Timeline, frame: number, pool: Stre
         };
       }
       if (l.clip.kind === 'solid') {
-        const c = renderSolid(l.clip.solidColor ?? '#000000', W, H);
+        const c = l.clip.placeholder ? renderPlaceholder(l.clip.name, l.clip.solidColor ?? '#2a2534', W, H) : renderSolid(l.clip.solidColor ?? '#000000', W, H);
         return {
           ...base,
           source: c,
