@@ -9,6 +9,7 @@ import { useCollabStore } from '../../state/collabStore';
 import { CollabButton } from '../collab/CollabUi';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { useExportStore } from '../../export/exporter';
 
 export function TopBar() {
   const t = useT();
@@ -49,6 +50,7 @@ export function TopBar() {
           { separator: true },
           { label: t('cmd.import'), shortcut: 'Ctrl+I', onClick: () => A.pickAndImport() },
           { label: t('menu.projectSettings'), onClick: () => ui().set({ dialog: 'settings' }) },
+          { label: t('menu.performance'), onClick: () => ui().set({ dialog: 'performance' }) },
           { separator: true },
           { label: t('menu.export'), onClick: () => ui().set({ page: 'export' }) },
         ]}
@@ -154,8 +156,15 @@ export function TopBar() {
       </button>
       <button className="ml-1.5 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-4 font-semibold text-white shadow-md shadow-accent/25 transition-colors hover:bg-accent2" onClick={() => ui().set({ page: 'export' })}>
         <Icon name="export" size={13} />
-        {t('menu.export')}
+        <ExportLabel />
       </button>
     </div>
   );
+}
+
+/** Export-Knopf zeigt den Fortschritt laufender Hintergrund-Exporte */
+function ExportLabel() {
+  const t = useT();
+  const p = useExportStore((s) => (s.running && s.total > 0 ? Math.floor((s.done / s.total) * 100) : null));
+  return <span data-testid="export-progress">{p !== null ? t('queue.badge', { p }) : t('menu.export')}</span>;
 }

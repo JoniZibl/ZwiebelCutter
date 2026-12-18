@@ -14,7 +14,9 @@ import { getProject, useProjectStore } from '../state/projectStore';
 import { ui, useUiStore } from '../state/uiStore';
 import { AudioEngine } from './audioEngine';
 import { createCompositor, type Compositor } from './compositor';
-import { renderFrame, StreamPool } from './frameRenderer';
+import { nestedPoolFor, renderFrame, StreamPool } from './frameRenderer';
+import { applyProfile } from './perf';
+import { clearTextCache } from './textRenderer';
 
 const QUALITY_STEPS = [1, 0.5, 0.25, 0.125];
 
@@ -62,6 +64,7 @@ class PlaybackEngine {
       }
       if (s.useProxies !== prev.useProxies) this.setProxyMode(s.useProxies);
       if (s.multicamView !== prev.multicamView) this.requestRender(playback().frame, true);
+      if (s.perfProfile !== prev.perfProfile) applyProfile(s.perfProfile);
       if (s.qualView !== prev.qualView) {
         this.compositor?.setQualView(s.qualView);
         this.requestRender(playback().frame, true);
@@ -81,6 +84,19 @@ class PlaybackEngine {
   setProxyMode(on: boolean) {
     mediaSources.proxyMode = on;
     this.reloadStreams();
+  }
+
+  /** Kennzahlen für „Leistung & Speicher“ */
+  stats() {
+    return { decoders: this.pool.size, nested: this.compositor ? nestedPoolFor(this.compositor).size : 0 };
+  }
+
+  /** Speicher freigeben: ungenutzte Dekoder, Zwischenbilder und Text-Caches; danach neu zeichnen */
+  freeMemory() {
+    this.pool.gc(new Set(), 0);
+    if (this.compositor) nestedPoolFor(this.compositor).gc(0);
+    clearTextCache();
+    this.requestRender(playback().frame, true);
   }
 
   /** Alle Dekoder-Streams verwerfen (z. B. nachdem ein Proxy fertig wurde) */

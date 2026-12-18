@@ -62,9 +62,15 @@ export async function saveLastExportAgain() {
   if (err) useExportStore.getState().set({ error: err });
 }
 
-export async function startExport(project: Project, settings: ExportSettings, useSavePicker: boolean) {
+/**
+ * Export starten. Liefert die fertige Datei (oder null bei Abbruch/Fehler/eigenem Speicherort), sobald der Worker fertig ist.
+ * `autoSave` = false: kein automatischer Download (die Warteschlange bietet die Datei selbst an).
+ */
+export async function startExport(project: Project, settings: ExportSettings, useSavePicker: boolean, autoSave = true): Promise<Blob | null> {
   const st = useExportStore.getState();
-  if (st.running) return;
+  if (st.running) return null;
+  let finish: (b: Blob | null) => void = () => {};
+  const finished = new Promise<Blob | null>((r) => (finish = r));
   if (st.result) URL.revokeObjectURL(st.result.url);
   let fileHandle: FileSystemFileHandle | null = null;
   let dir: FileSystemDirectoryHandle | null = null;
@@ -81,9 +87,9 @@ export async function startExport(project: Project, settings: ExportSettings, us
       fileHandle = await w.showSaveFilePicker({ suggestedName: `${settings.fileName}.${ext}` });
     }
   } catch (e) {
-    if ((e as DOMException).name === 'AbortError') return;
+    if ((e as DOMException).name === 'AbortError') return null;
     useExportStore.getState().set({ error: (e as Error).message });
-    return;
+    return null;
   }
   // Nur die benötigten Medien übergeben (Blobs werden referenziert, nicht kopiert)
   const files: Record<string, Blob> = {};
@@ -115,7 +121,9 @@ export async function startExport(project: Project, settings: ExportSettings, us
       }
       const seconds = (performance.now() - startedAt) / 1000;
       set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds } });
-      if (url && !fileHandle && inHostFrame) {
+      if (!autoSave) {
+        /* Warteschlange übernimmt */
+      } else if (url && !fileHandle && inHostFrame) {
         // Im claude.ai-Rahmen: Datei über dessen Download-Dialog anbieten
         const err = await hostSave(`${settings.fileName}.${ext}`, blob!);
         if (err) set({ error: err });
@@ -128,21 +136,26 @@ export async function startExport(project: Project, settings: ExportSettings, us
       worker?.terminate();
       worker = null;
       cleanupOpfs(m.opfsName);
+      finish(fileHandle ? null : blob);
     } else if (m.type === 'error') {
       set({ running: false, error: m.message });
       worker?.terminate();
       worker = null;
+      finish(null);
     } else if (m.type === 'canceled') {
       set({ running: false, phase: 'canceled' });
       worker?.terminate();
       worker = null;
+      finish(null);
     }
   };
   worker.onerror = (e) => {
     useExportStore.getState().set({ running: false, error: e.message || 'Worker-Fehler' });
+    finish(null);
   };
   const msg: WorkerIn = { type: 'start', project, settings, files, fileHandle, dir };
   worker.postMessage(msg);
+  return finished;
 }
 
 export function cancelExport() {

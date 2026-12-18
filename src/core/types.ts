@@ -39,6 +39,8 @@ export interface MediaItem {
   status: MediaStatus;
   /** Fehlermeldung bei status = unsupported */
   error?: string;
+  /** Mit FFmpeg.wasm umgewandelt (ursprüngliche Codecs) */
+  converted?: { from: string; at: number };
   addedAt: number;
   favorite?: boolean;
   /** Bewegungsanalyse für die Stabilisierung */

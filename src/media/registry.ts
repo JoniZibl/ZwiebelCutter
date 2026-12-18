@@ -21,6 +21,7 @@ export function onMediaAvailable(fn: Listener) {
 export function registerFile(id: ID, file: Blob, handle?: FileSystemFileHandle | null) {
   mediaSources.setBlob(id, file);
   if (handle) handles.set(id, handle);
+  else if (handle === null) handles.delete(id);
   listeners.forEach((l) => l(id));
 }
 

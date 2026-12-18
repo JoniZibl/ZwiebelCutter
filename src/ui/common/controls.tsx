@@ -38,10 +38,29 @@ export function IconButton({
   );
 }
 
-export function Button({ children, onClick, primary, disabled, title, className = '', small }: { children: ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; title?: string; className?: string; small?: boolean }) {
+export function Button({
+  children,
+  onClick,
+  primary,
+  disabled,
+  title,
+  className = '',
+  small,
+  'data-testid': testId,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  primary?: boolean;
+  disabled?: boolean;
+  title?: string;
+  className?: string;
+  small?: boolean;
+  'data-testid'?: string;
+}) {
   return (
     <button
       type="button"
+      data-testid={testId}
       title={title}
       disabled={disabled}
       onClick={onClick}

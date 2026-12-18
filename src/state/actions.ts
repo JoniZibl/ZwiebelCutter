@@ -70,21 +70,23 @@ export async function importFiles(entries: ImportEntry[], folderId: ID | null = 
           all.find((m) => m.name === e.file.name && m.size === e.file.size && m.lastModified === e.file.lastModified) ??
           all.find((m) => m.name === e.file.name && m.size === e.file.size && !mediaSources.has(m.id));
         if (existing) {
-          registerFile(existing.id, e.file, e.handle);
+          // umgewandelte Medien behalten ihre umgewandelte Quelle
+          if (!existing.converted) registerFile(existing.id, e.file, e.handle);
           results.push(existing);
           continue;
         }
         const info = await probeFile(e.file);
         const { renderBlob, ...meta } = info;
         const item: MediaItem = { ...meta, id: uid('m'), folderId, addedAt: Date.now() };
-        if (item.status !== 'unsupported') registerFile(item.id, renderBlob ?? e.file, e.handle);
+        // auch nicht unterstützte Dateien merken: sie lassen sich später mit FFmpeg umwandeln
+        registerFile(item.id, renderBlob ?? e.file, e.handle);
         store().commit(t('undo.import'), (p) => ({ ...p, media: { ...p.media, [item.id]: item } }));
         results.push(item);
-        if (item.status === 'unsupported') toast(`${item.name}: ${item.error ?? t('media.unsupported')}`, 'error');
+        if (item.status === 'unsupported') toast(`${item.name}: ${item.error ?? t('media.unsupported')}${item.kind !== 'image' ? ' – ' + t('conv.hint') : ''}`, 'error');
         else {
           requestThumbs(item);
           requestWaveform(item);
-          if (item.error) toast(`${item.name}: ${item.error}`, 'warn');
+          if (item.error) toast(`${item.name}: ${item.error} – ${t('conv.hint')}`, 'warn');
         }
       } catch (err) {
         toast(`${e.file.name}: ${(err as Error).message}`, 'error');
@@ -104,7 +106,7 @@ export async function pickAndImport() {
     try {
       const handles = await w.showOpenFilePicker({
         multiple: true,
-        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], 'text/plain': ['.srt', '.vtt'] } }],
+        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi', '.mxf', '.mts', '.m2ts', '.ts', '.mpg', '.mpeg', '.wmv', '.flv', '.3gp', '.vob', '.dv'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac', '.ac3', '.eac3', '.dts', '.wma', '.aif', '.aiff', '.amr'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], 'text/plain': ['.srt', '.vtt'] } }],
       });
       const entries = await Promise.all(handles.map(async (h) => ({ file: await h.getFile(), handle: h })));
       return importFiles(entries);
@@ -116,7 +118,7 @@ export async function pickAndImport() {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.multiple = true;
-    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov,.srt,.vtt';
+    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov,.mxf,.mts,.m2ts,.avi,.ac3,.dts,.srt,.vtt';
     inp.onchange = () => resolve(importFiles([...(inp.files ?? [])].map((file) => ({ file }))));
     inp.click();
   });

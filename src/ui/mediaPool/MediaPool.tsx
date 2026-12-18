@@ -15,6 +15,8 @@ import { toast } from '../../state/toastStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { Badge, IconButton, Select } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { canConvert, convertMedia } from '../../state/convert';
+import { useTranscodeStore } from '../../media/transcodeStore';
 
 export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   const t = useT();
@@ -338,6 +340,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
         <div className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[0.8rem] text-white">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
         {m.favorite && <Icon name="star" fill size={11} className="absolute left-1 top-1 text-warn" />}
         <ProxyBadge id={m.id} />
+        <ConvertBadge id={m.id} />
         {(!available || m.status === 'unsupported') && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
             <Badge tone="danger">{m.status === 'unsupported' ? t('media.unsupported') : t('media.missing')}</Badge>
@@ -348,6 +351,19 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
       <div className="truncate px-0.5 pb-0.5 text-[0.8rem] text-fg3">
         {m.kind === 'audio' ? `${(m.sampleRate / 1000).toFixed(1)} kHz · ${m.channels} ch` : `${m.width}×${m.height}${m.fps ? ` · ${+m.fps.toFixed(2)} fps` : ''}`}
       </div>
+    </div>
+  );
+}
+
+/** Fortschritt der FFmpeg-Umwandlung */
+function ConvertBadge({ id }: { id: ID }) {
+  const t = useT();
+  const j = useTranscodeStore((s) => s.jobs[id]);
+  const loading = useTranscodeStore((s) => s.loading);
+  if (!j || j.error) return null;
+  return (
+    <div className="absolute inset-0 z-[1] flex items-center justify-center bg-black/70 p-1 text-center text-[0.8rem] text-white" data-testid="conv-progress">
+      {loading && j.progress === 0 ? t('conv.loading') : t('conv.badge', { p: Math.round(j.progress * 100) })}
     </div>
   );
 }
@@ -395,6 +411,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
       {item(t('media.openSource'), () => ui().set({ sourceMediaId: id, showSourceMonitor: true }))}
       {item(m.favorite ? t('media.unfavorite') : t('media.favorite'), () => A.toggleFavorite(id))}
       {sel.filter((s) => media[s]?.hasVideo).length >= 2 && item(t('mc.create'), () => ui().set({ dialog: 'multicam', mcMedia: sel.filter((s) => media[s]?.hasVideo) }))}
+      {canConvert(id) && item(t('conv.action'), () => sel.filter(canConvert).forEach((s) => void convertMedia(s)))}
       {item(t('media.relink'), () => A.relinkMedia(id))}
       {!mediaSources.has(id) && peerWith(id) && item(t('collab.loadOne'), () => void requestMedia(id))}
       {m.kind === 'video' &&
@@ -407,6 +424,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
       <div className="my-1 h-px bg-line" />
       <div className="px-3 py-1 text-[0.8rem] leading-4 text-fg3">
         {formatBytes(m.size)} · {m.videoCodec ?? ''} {m.audioCodec ?? ''}
+        {m.converted && <div>{t('conv.converted', { from: m.converted.from })}</div>}
       </div>
       {item(t('media.remove'), () => A.removeMedia(sel))}
     </div>

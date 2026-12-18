@@ -5,11 +5,14 @@ import { cancelExport, codecSupport, saveLastExportAgain, startExport, useExport
 import { HOST_DOWNLOAD_EXT, inHostFrame } from '../../platform/host';
 import { CODECS_FOR_FORMAT, PRESETS, type ExportFormat, type ExportSettings, type QualityLevel, type VCodec } from '../../export/types';
 import { useT } from '../../i18n';
+import { addJob, clearFinished, pauseQueue, removeJob, runQueue, saveJob, useQueueStore } from '../../export/queue';
+import { toast } from '../../state/toastStore';
 import { useProjectStore, useSettings } from '../../state/projectStore';
 import { mainTimelineId } from '../../core/timelineOps';
 import { updateSettings } from '../../state/actions';
 import { useUiStore } from '../../state/uiStore';
 import { Badge, Button, Row, Select, Toggle } from '../common/controls';
+import { Icon } from '../common/Icon';
 import { Viewer } from '../viewer/Viewer';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 
@@ -281,6 +284,20 @@ export function ExportPage() {
               {t('export.start')}
             </Button>
           )}
+          <Button
+            disabled={dur <= 0 || s.format === 'png' || (isVideo && (!vOk || (s.includeAudio && !aOk)))}
+            title={s.format === 'png' ? t('queue.noPng') : t('queue.addTip')}
+            onClick={() => {
+              const pr = PRESETS.find((x) => x.id === preset);
+              addJob(useProjectStore.getState().project, s, `${pr && preset !== 'custom' ? pr.name : s.format.toUpperCase()} · ${s.width}×${s.height}`);
+              toast(t('queue.added'));
+            }}
+            className="mt-1.5 w-full justify-center"
+            data-testid="queue-add"
+          >
+            <Icon name="plus" size={12} /> {t('queue.add')}
+          </Button>
+          <QueueList />
           {ex.error && <div className="mt-2 rounded-md bg-danger/10 p-2 text-danger">{ex.error}</div>}
           {ex.phase === 'canceled' && !ex.running && <div className="mt-2 text-fg3">{t('export.canceled')}</div>}
           {ex.result && !ex.running && (
@@ -313,6 +330,72 @@ export function ExportPage() {
           <TimelinePanel />
         </div>
       </div>
+    </div>
+  );
+}
+
+function QueueList() {
+  const t = useT();
+  const { jobs, running, stopping } = useQueueStore();
+  if (!jobs.length) return null;
+  const waiting = jobs.filter((j) => j.status === 'waiting').length;
+  const label = { waiting: t('queue.waiting'), running: '', done: t('queue.done'), error: t('queue.error'), canceled: t('queue.canceled') };
+  return (
+    <div className="mt-3 rounded-md border border-line bg-bg2 p-2" data-testid="queue">
+      <div className="mb-1.5 flex items-center justify-between">
+        <span className="font-semibold">{t('queue.title')}</span>
+        {jobs.some((j) => j.status !== 'waiting' && j.status !== 'running') && (
+          <button className="text-[0.88rem] text-fg3 hover:text-fg" onClick={clearFinished}>
+            {t('queue.clear')}
+          </button>
+        )}
+      </div>
+      <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+        {jobs.map((j) => (
+          <li key={j.id} className="flex items-center gap-2 rounded bg-bg3 px-2 py-1" data-status={j.status}>
+            <div className="min-w-0 flex-1">
+              <div className="truncate">{j.settings.fileName}.{j.settings.format}</div>
+              <div className="truncate text-[0.85rem] text-fg3">
+                {j.label}
+                {j.result && ` · ${formatBytes(j.result.bytes)}`}
+              </div>
+              {j.status === 'running' && (
+                <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-bg4">
+                  <div className="h-full bg-accent" style={{ width: `${j.progress * 100}%` }} />
+                </div>
+              )}
+              {j.error && <div className="text-[0.85rem] text-danger">{j.error}</div>}
+            </div>
+            {j.status === 'running' ? (
+              <span className="tc text-[0.85rem] text-accenthi">{Math.round(j.progress * 100)} %</span>
+            ) : (
+              <span className={`text-[0.85rem] ${j.status === 'done' ? 'text-ok' : j.status === 'error' ? 'text-danger' : 'text-fg3'}`}>{label[j.status]}</span>
+            )}
+            {j.status === 'done' && (
+              <button className="text-[0.85rem] underline" onClick={() => saveJob(j.id)}>
+                {t('queue.save')}
+              </button>
+            )}
+            {j.status !== 'running' && (
+              <button className="text-fg3 hover:text-danger" title={t('queue.remove')} onClick={() => removeJob(j.id)}>
+                <Icon name="close" size={10} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 flex gap-1.5">
+        {running && !stopping ? (
+          <Button className="flex-1 justify-center" onClick={pauseQueue}>
+            {t('queue.pause')}
+          </Button>
+        ) : (
+          <Button primary className="flex-1 justify-center" disabled={!waiting} onClick={() => void runQueue()} data-testid="queue-run">
+            {t('queue.run', { n: waiting })}
+          </Button>
+        )}
+      </div>
+      <p className="mt-1.5 text-[0.85rem] text-fg3">{t('queue.bg')}</p>
     </div>
   );
 }

@@ -6,8 +6,8 @@ import { ALL_FORMATS, BlobSource, Input } from 'mediabunny';
 import type { MediaItem, MediaKind } from '../core/types';
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i;
-const AUDIO_EXT = /\.(mp3|wav|aac|m4a|ogg|oga|opus|flac)$/i;
-const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|ts|mts|avi)$/i;
+const AUDIO_EXT = /\.(mp3|wav|aac|m4a|ogg|oga|opus|flac|ac3|eac3|dts|wma|amr|aif|aiff|caf|mp2)$/i;
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|ts|mts|m2ts|avi|mxf|flv|wmv|mpg|mpeg|m2v|vob|3gp|dv|ogv)$/i;
 
 export function guessKind(file: File): MediaKind | null {
   if (file.type.startsWith('image/') || IMAGE_EXT.test(file.name)) return 'image';

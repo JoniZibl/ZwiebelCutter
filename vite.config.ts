@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   worker: { format: 'es' },
+  // FFmpeg.wasm startet einen eigenen Worker per import.meta.url – nicht vorbündeln
+  optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'] },
   server: {
     // Cross-Origin-Isolation ermöglicht SharedArrayBuffer (z. B. für FFmpeg.wasm in späteren Phasen)
     headers: {

@@ -2,6 +2,7 @@
  * Gemeinsamer Frame-Renderer für Vorschau UND Export: löst Ebenen auf, holt die
  * passenden dekodierten Frames und übergibt alles an den Compositor.
  */
+import { perf } from './perf';
 import { activeNodes } from '../core/color';
 import { stabAt } from '../core/motion';
 import { angleView } from '../core/multicam';
@@ -41,10 +42,18 @@ export class StreamPool {
   }
 
   /** Gibt Streams frei, die länger nicht benutzt wurden */
-  gc(activeKeys: Set<string>, maxIdleMs = 4000) {
+  gc(activeKeys: Set<string>, maxIdleMs = perf.streamIdleMs) {
     const now = performance.now();
     for (const [k, s] of this.streams) {
       if (!activeKeys.has(k) && now - s.lastUsed > maxIdleMs) {
+        s.dispose();
+        this.streams.delete(k);
+      }
+    }
+    // Obergrenze: älteste ungenutzte zuerst schließen
+    if (this.streams.size > perf.maxStreams) {
+      const idle = [...this.streams].filter(([k]) => !activeKeys.has(k)).sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+      for (const [k, s] of idle.slice(0, this.streams.size - perf.maxStreams)) {
         s.dispose();
         this.streams.delete(k);
       }
@@ -103,7 +112,10 @@ export class NestedPool {
     e.used = performance.now();
     return e.comp;
   }
-  gc(maxIdleMs = 5000) {
+  get size() {
+    return this.map.size;
+  }
+  gc(maxIdleMs = perf.nestedIdleMs) {
     const now = performance.now();
     for (const [k, e] of this.map) {
       if (now - e.used > maxIdleMs) {
@@ -115,7 +127,7 @@ export class NestedPool {
 }
 
 const defaultNestedPools = new WeakMap<Compositor, NestedPool>();
-function nestedPoolFor(c: Compositor): NestedPool {
+export function nestedPoolFor(c: Compositor): NestedPool {
   let p = defaultNestedPools.get(c);
   if (!p) {
     p = new NestedPool((w, h) => {

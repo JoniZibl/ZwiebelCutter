@@ -5,7 +5,8 @@
  */
 import { VideoSampleSink, type InputVideoTrack, type VideoSample } from 'mediabunny';
 
-const LOOKAHEAD = 6;
+import { perf } from './perf';
+
 /** Liegt die Zielzeit weiter als das voraus, wird neu positioniert statt vorgespult */
 const MAX_FORWARD_SKIP = 2.5;
 
@@ -46,7 +47,7 @@ export class VideoStream {
   }
 
   private pump() {
-    if (this.pumping || this.ended || !this.iter || this.buffer.length >= LOOKAHEAD) return;
+    if (this.pumping || this.ended || !this.iter || this.buffer.length >= perf.lookahead) return;
     const gen = this.gen;
     const iter = this.iter;
     let promise: Promise<void> | null = null;
@@ -54,7 +55,7 @@ export class VideoStream {
       // erst nach der Zuweisung unten weiterlaufen (sonst würde `pumping` nie zurückgesetzt)
       await Promise.resolve();
       try {
-        while (gen === this.gen && !this.ended && this.buffer.length < LOOKAHEAD) {
+        while (gen === this.gen && !this.ended && this.buffer.length < perf.lookahead) {
           const r = await iter.next();
           if (gen !== this.gen) {
             if (!r.done) r.value.close();

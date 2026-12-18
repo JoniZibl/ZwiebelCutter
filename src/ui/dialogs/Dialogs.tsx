@@ -11,6 +11,12 @@ import { Icon } from '../common/Icon';
 import { useToastStore } from '../../state/toastStore';
 import { CollabDialog, JoinDialog } from '../collab/CollabUi';
 import { MulticamDialog } from '../multicam/MulticamUi';
+import { deviceInfo, PROFILES, resolveProfile, type PerfProfile } from '../../engine/perf';
+import { engine } from '../../engine/playbackEngine';
+import { thumbCount, trimThumbs } from '../../media/thumbnails';
+import { clearExportTemp, requestPersistent, storageInfo, type StorageInfo } from '../../media/storage';
+import { formatBytes } from '../../core/time';
+import { toast } from '../../state/toastStore';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -44,6 +50,7 @@ export function Dialogs() {
   if (d === 'collab') return <CollabDialog onClose={close} />;
   if (d === 'join') return <JoinDialog onClose={close} />;
   if (d === 'multicam') return <MulticamDialog onClose={close} />;
+  if (d === 'performance') return <PerformanceDialog onClose={close} />;
   return null;
 }
 
@@ -314,6 +321,93 @@ function MatchMediaDialog({ onClose }: { onClose: () => void }) {
           {t('match.apply')}
         </Button>
       </div>
+    </Modal>
+  );
+}
+
+function PerformanceDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const profile = useUiStore((s) => s.perfProfile);
+  const dev = deviceInfo();
+  const resolved = resolveProfile(profile);
+  const p = PROFILES[resolved];
+  const [tick, setTick] = useState(0);
+  const [store, setStore] = useState<StorageInfo | null>(null);
+  useEffect(() => {
+    const iv = setInterval(() => setTick((x) => x + 1), 1000);
+    return () => clearInterval(iv);
+  }, []);
+  useEffect(() => {
+    if (tick % 5 === 0) void storageInfo().then(setStore);
+  }, [tick]);
+  const st = engine.stats();
+  const mem = (performance as Performance & { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+  const stat = (label: string, value: ReactNode) => (
+    <div className="flex justify-between border-b border-line py-1">
+      <span className="text-fg2">{label}</span>
+      <span className="tc">{value}</span>
+    </div>
+  );
+  return (
+    <Modal title={t('perf.title')} onClose={onClose} width={560}>
+      <Row label={t('perf.profile')}>
+        <Segmented
+          value={profile}
+          onChange={(v: PerfProfile) => ui().set({ perfProfile: v })}
+          options={(['auto', 'eco', 'balanced', 'max'] as const).map((v) => ({ value: v, label: t(`perf.p.${v}` as TKey) }))}
+        />
+      </Row>
+      <p className="mb-3 text-[0.88rem] leading-relaxed text-fg3">
+        {t(`perf.d.${resolved}` as TKey)}
+        {profile === 'auto' && ' ' + t('perf.autoPicked', { p: t(`perf.p.${resolved}` as TKey), mem: dev.memoryGb ?? '?', cores: dev.cores ?? '?' })}
+      </p>
+      <div className="mb-3 grid grid-cols-2 gap-x-6 text-[0.92rem]" data-testid="perf-stats">
+        {stat(t('perf.decoders'), `${st.decoders} / ${p.maxStreams}`)}
+        {stat(t('perf.lookahead'), p.lookahead)}
+        {stat(t('perf.thumbs'), `${thumbCount()} / ${p.thumbStrips}`)}
+        {stat(t('perf.nested'), st.nested)}
+        {mem && stat(t('perf.heap'), `${formatBytes(mem.usedJSHeapSize)} / ${formatBytes(mem.jsHeapSizeLimit)}`)}
+        {store?.usage != null && stat(t('perf.storage'), `${formatBytes(store.usage)}${store.quota ? ' / ' + formatBytes(store.quota) : ''}`)}
+        {store && stat(t('perf.proxies'), formatBytes(store.proxies))}
+        {store && stat(t('perf.converted'), formatBytes(store.converted))}
+        {store && stat(t('perf.exports'), formatBytes(store.exports))}
+        {store?.persisted != null && stat(t('perf.persisted'), store.persisted ? t('perf.yes') : t('perf.no'))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() => {
+            engine.freeMemory();
+            const n = trimThumbs(Math.min(20, p.thumbStrips));
+            toast(t('perf.freed', { n }));
+            setTick((x) => x + 1);
+          }}
+          data-testid="perf-free"
+        >
+          {t('perf.free')}
+        </Button>
+        {store && store.exports > 0 && (
+          <Button
+            onClick={async () => {
+              await clearExportTemp();
+              setStore(await storageInfo());
+            }}
+          >
+            {t('perf.clearExports', { s: formatBytes(store.exports) })}
+          </Button>
+        )}
+        {store?.persisted === false && (
+          <Button
+            onClick={async () => {
+              const ok = await requestPersistent();
+              toast(ok ? t('perf.persistOk') : t('perf.persistNo'), ok ? 'info' : 'warn');
+              setStore(await storageInfo());
+            }}
+          >
+            {t('perf.persist')}
+          </Button>
+        )}
+      </div>
+      <p className="mt-3 text-[0.85rem] leading-relaxed text-fg3">{t('perf.tips')}</p>
     </Modal>
   );
 }

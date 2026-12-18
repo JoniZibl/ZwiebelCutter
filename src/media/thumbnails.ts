@@ -8,6 +8,7 @@ import type { ID, MediaItem } from '../core/types';
 import { idbGet, idbPut } from '../project/idb';
 import { fingerprint } from './probe';
 import { mediaSources } from './registry';
+import { perf } from '../engine/perf';
 
 export interface ThumbStrip {
   /** Zeitpunkte in Sekunden (aufsteigend) */
@@ -30,7 +31,34 @@ export function onThumbs(fn: (id: ID) => void) {
 }
 
 export function getThumbs(id: ID): ThumbStrip | undefined {
-  return cache.get(id);
+  const s = cache.get(id);
+  if (s && cache.size > 1) {
+    // zuletzt benutzt ans Ende (LRU)
+    cache.delete(id);
+    cache.set(id, s);
+  }
+  return s;
+}
+
+/** Filmstreifen im Arbeitsspeicher */
+export const thumbCount = () => cache.size;
+
+/** Älteste Filmstreifen aus dem Arbeitsspeicher entfernen (bleiben in IndexedDB und werden bei Bedarf neu geladen) */
+export function trimThumbs(keep = perf.thumbStrips) {
+  if (cache.size <= keep) return 0;
+  const drop = [...cache.keys()].slice(0, cache.size - keep);
+  for (const id of drop) {
+    const s = cache.get(id)!;
+    cache.delete(id);
+    // Anzeigen erst umstellen lassen, dann freigeben
+    setTimeout(() => {
+      s.bitmaps.forEach((b) => b.close());
+      s.poster?.close();
+      if (s.posterUrl) URL.revokeObjectURL(s.posterUrl);
+    }, 10000);
+  }
+  drop.forEach((id) => listeners.forEach((l) => l(id)));
+  return drop.length;
 }
 
 /** Nächstgelegenes Thumbnail für eine Quellzeit */
@@ -134,6 +162,7 @@ export function requestThumbs(m: MediaItem): Promise<ThumbStrip | null> {
   p.then((r) => {
     if (r) cache.set(m.id, r);
     else cache.delete(m.id);
+    if (cache.size > perf.thumbStrips) setTimeout(() => trimThumbs(), 0);
     pending.delete(m.id);
     listeners.forEach((l) => l(m.id));
   });

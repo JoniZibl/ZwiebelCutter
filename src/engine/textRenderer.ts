@@ -215,3 +215,10 @@ export function renderSolid(color: string, width: number, height: number): Offsc
   cache.set(key, { key, canvas: c, used: performance.now() });
   return c;
 }
+
+/** Zwischengespeicherte Textbilder freigeben */
+export function clearTextCache() {
+  const n = cache.size;
+  cache.clear();
+  return n;
+}
