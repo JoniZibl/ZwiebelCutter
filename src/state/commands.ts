@@ -1,4 +1,5 @@
 /** Zentrale Befehlsausführung für Tastaturkürzel und Menüs */
+import { closeCompound, nestSelection } from './compound';
 import { timelineDuration } from '../core/timelineOps';
 import { engine } from '../engine/playbackEngine';
 import { saveProject } from '../project/persistence';
@@ -62,6 +63,10 @@ export function runCommand(id: CommandId) {
       return A.paste();
     case 'duplicate':
       return A.duplicateSelection();
+    case 'nest':
+      return nestSelection();
+    case 'exitNest':
+      return closeCompound();
     case 'save':
       return void saveProject();
     case 'delete':

@@ -9,8 +9,9 @@ import * as A from '../../state/actions';
 import { usePlaybackStore } from '../../state/playbackStore';
 import { useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
 import { useUiStore } from '../../state/uiStore';
-import { ComingSoon, Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
+import { Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { GraphEditor } from './GraphEditor';
 
 const begin = () => useProjectStore.getState().beginGesture();
 const end = () => useProjectStore.getState().endGesture('Eigenschaft');
@@ -78,6 +79,7 @@ function KeyframeEasing({ clip }: { clip: Clip }) {
           { value: 'easeOut', label: t('ease.out') },
           { value: 'easeInOut', label: t('ease.inOut') },
           { value: 'hold', label: t('ease.hold') },
+          { value: 'bezier', label: t('ease.bezier') },
         ]}
         className="flex-1"
       />
@@ -102,6 +104,8 @@ export function Inspector() {
   const vIds = visual.map((c) => c.id);
   const aIds = audio.map((c) => c.id);
   const m = clip.mediaId ? media[clip.mediaId] : undefined;
+  // Kurveneditor öffnet sich automatisch, sobald es Keyframes gibt
+  const hasKeys = Object.values(clip.keyframes).some((k) => k && k.length > 0);
 
   return (
     <div className="h-full overflow-y-auto">
@@ -188,6 +192,9 @@ export function Inspector() {
           <Row label={t('clip.reverse')}>
             <Toggle checked={clip.reverse} onChange={(v) => A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({ ...c, reverse: v }))} />
           </Row>
+          <Row label={t('clip.preservePitch')}>
+            <Toggle checked={clip.preservePitch !== false} onChange={(v) => A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({ ...c, preservePitch: v }))} />
+          </Row>
           <Row label={t('clip.freeze')}>
             <Toggle checked={clip.freeze} onChange={(v) => A.updateClips([clip.id], t('undo.property'), (c) => ({ ...c, freeze: v }))} />
           </Row>
@@ -196,8 +203,8 @@ export function Inspector() {
 
       {audio.length > 0 && <AudioSection clip={audio[0]} ids={aIds} />}
       {!easy && (
-        <Section title={t('inspector.keyframeEditor')} defaultOpen={false}>
-          <ComingSoon phase={2}>{t('inspector.graphEditor')}</ComingSoon>
+        <Section key={hasKeys ? 'kf' : 'nokf'} title={t('inspector.keyframeEditor')} defaultOpen={hasKeys}>
+          <GraphEditor clip={clip} />
         </Section>
       )}
     </div>

@@ -6,6 +6,7 @@
  */
 import { timelineDuration } from '../core/timelineOps';
 import type { Project, Timeline } from '../core/types';
+import { onProxyReady } from '../media/proxies';
 import { mediaSources } from '../media/registry';
 import { playback, usePlaybackStore } from '../state/playbackStore';
 import { getProject, useProjectStore } from '../state/projectStore';
@@ -17,7 +18,7 @@ import { renderFrame, StreamPool } from './frameRenderer';
 const QUALITY_STEPS = [1, 0.5, 0.25, 0.125];
 
 class PlaybackEngine {
-  readonly pool = new StreamPool(mediaSources);
+  readonly pool = new StreamPool(mediaSources, true);
   audio: AudioEngine | null = null;
   compositor: Compositor | null = null;
   private canvas: HTMLCanvasElement | null = null;
@@ -58,7 +59,24 @@ class PlaybackEngine {
         this.applySize();
         this.requestRender(playback().frame, true);
       }
+      if (s.useProxies !== prev.useProxies) this.setProxyMode(s.useProxies);
     });
+    mediaSources.proxyMode = ui().useProxies;
+    onProxyReady(() => {
+      if (mediaSources.proxyMode) this.reloadStreams();
+    });
+  }
+
+  /** Proxy-Modus umschalten: Streams neu öffnen, aktuellen Frame neu rendern */
+  setProxyMode(on: boolean) {
+    mediaSources.proxyMode = on;
+    this.reloadStreams();
+  }
+
+  /** Alle Dekoder-Streams verwerfen (z. B. nachdem ein Proxy fertig wurde) */
+  reloadStreams() {
+    this.pool.disposeAll();
+    this.requestRender(playback().frame, true);
   }
 
   private ensureAudio() {

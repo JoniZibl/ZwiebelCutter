@@ -7,7 +7,17 @@ import { AudioSampleSink, type AudioSample } from 'mediabunny';
 import { clipEnd } from '../core/timelineOps';
 import type { Clip, Project, Timeline } from '../core/types';
 import type { MediaSources } from '../media/mediaSources';
-import { audioClips } from '../engine/renderGraph';
+import { flattenAudioClips } from '../engine/renderGraph';
+import { ClipAudioRenderer, needsDsp } from '../engine/clipAudio';
+
+/** Blockgröße wie in der Vorschau (AudioEngine.DSP_BLOCK_SEC) */
+const DSP_BLOCK_SEC = 0.5;
+
+interface DspReader {
+  r: ClipAudioRenderer;
+  /** zwischengespeicherte Blöcke (Blockindex → Stereo) */
+  blocks: Map<number, { l: Float32Array; r: Float32Array }>;
+}
 
 interface ClipReader {
   clip: Clip;
@@ -24,6 +34,7 @@ interface ClipReader {
 
 export class OfflineMixer {
   private readers = new Map<string, ClipReader>();
+  private dsp = new Map<string, DspReader>();
   private clips: Clip[];
   private trackGain = new Map<string, { vol: number; pan: number }>();
 
@@ -33,7 +44,7 @@ export class OfflineMixer {
     private sources: MediaSources,
     readonly sampleRate: number,
   ) {
-    this.clips = audioClips(tl).filter((c) => !c.reverse && !c.freeze);
+    this.clips = flattenAudioClips(project, tl).filter((c) => !c.freeze);
     for (const t of tl.tracks) this.trackGain.set(t.id, { vol: t.volume, pan: t.pan });
   }
 
@@ -103,10 +114,15 @@ export class OfflineMixer {
           this.readers.get(c.id)!.iter.return(undefined).catch(() => {});
           this.readers.delete(c.id);
         }
+        if (ce <= t0) this.dsp.delete(c.id);
         continue;
       }
       const m = this.project.media[c.mediaId!];
       if (!m || !m.hasAudio || !this.sources.has(m.id)) continue;
+      if (needsDsp(c)) {
+        await this.mixDsp(c, out, t0, frames);
+        continue;
+      }
       const srcAt = (tl: number) => c.sourceIn + (tl - cs) * c.speed;
       const a = Math.max(t0, cs),
         b = Math.min(t1, ce);
@@ -141,7 +157,51 @@ export class OfflineMixer {
     return out;
   }
 
+  /** Rückwärts / Tonhöhenerhalt: gleiche Blockeinteilung wie die Vorschau */
+  private async mixDsp(c: Clip, out: Float32Array, t0: number, frames: number) {
+    const fps = this.project.settings.fps;
+    const sr = this.sampleRate;
+    let d = this.dsp.get(c.id);
+    if (!d) {
+      const track = await this.sources.audioTrack(c.mediaId!);
+      if (!track) return;
+      d = { r: new ClipAudioRenderer(track, c, fps, sr), blocks: new Map() };
+      this.dsp.set(c.id, d);
+    }
+    const cs = c.start / fps,
+      ce = clipEnd(c) / fps;
+    const block = Math.round(sr * DSP_BLOCK_SEC);
+    const total = Math.round((ce - cs) * sr);
+    const csS = Math.round(cs * sr);
+    const t0S = Math.round(t0 * sr);
+    const tg = this.trackGain.get(c.trackId) ?? { vol: 1, pan: 0 };
+    const pan = Math.max(-1, Math.min(1, c.props.pan + tg.pan));
+    const pl = Math.cos(((pan + 1) * Math.PI) / 4) * Math.SQRT2;
+    const pr = Math.sin(((pan + 1) * Math.PI) / 4) * Math.SQRT2;
+    const fi = c.fadeIn / fps,
+      fo = c.fadeOut / fps;
+    for (let i = 0; i < frames; i++) {
+      const rel = t0S + i - csS; // Sample relativ zum Clipbeginn
+      if (rel < 0 || rel >= total) continue;
+      const bi = Math.floor(rel / block);
+      let b = d.blocks.get(bi);
+      if (!b) {
+        b = await d.r.render(bi * block, Math.min(block, total - bi * block));
+        d.blocks.set(bi, b);
+        for (const k of d.blocks.keys()) if (k < bi - 1) d.blocks.delete(k);
+      }
+      const j = rel - bi * block;
+      const tl = rel / sr;
+      let g = c.props.volume * tg.vol;
+      if (fi > 0 && tl < fi) g *= tl / fi;
+      if (fo > 0 && tl > ce - cs - fo) g *= (ce - cs - tl) / fo;
+      out[i] += b.l[j] * g * pl;
+      out[frames + i] += b.r[j] * g * pr;
+    }
+  }
+
   dispose() {
+    this.dsp.clear();
     for (const r of this.readers.values()) r.iter.return(undefined).catch(() => {});
     this.readers.clear();
   }

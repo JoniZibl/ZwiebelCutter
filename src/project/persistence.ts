@@ -75,7 +75,7 @@ function resetRuntime() {
   engine.pool.disposeAll();
   for (const id of mediaSources.ids()) unregisterMedia(id);
   useMediaRuntime.getState().bump();
-  ui().set({ selection: [], currentFolder: null, sourceMediaId: null });
+  ui().set({ selection: [], currentFolder: null, sourceMediaId: null, timelineStack: [] });
 }
 
 async function activate(p: Project, playhead = 0) {

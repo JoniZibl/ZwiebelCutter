@@ -7,6 +7,7 @@ import { reconnectMedia } from '../../project/persistence';
 import * as A from '../../state/actions';
 import { useMediaRuntime } from '../../state/mediaStore';
 import { mediaSources } from '../../media/registry';
+import { createProxies, deleteProxy, useProxyStore } from '../../media/proxies';
 import { useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
 import { ui, useUiStore } from '../../state/uiStore';
@@ -326,6 +327,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
         {hover != null && <div className="absolute bottom-0 h-0.5 bg-accent" style={{ width: `${hover * 100}%` }} />}
         <div className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[10px] text-white">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
         {m.favorite && <Icon name="star" fill size={11} className="absolute left-1 top-1 text-warn" />}
+        <ProxyBadge id={m.id} />
         {(!available || m.status === 'unsupported') && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
             <Badge tone="danger">{m.status === 'unsupported' ? t('media.unsupported') : t('media.missing')}</Badge>
@@ -340,9 +342,32 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
   );
 }
 
+/** Proxy-Status: Fortschritt beim Erzeugen, "P" wenn bereit */
+function ProxyBadge({ id }: { id: ID }) {
+  const t = useT();
+  const p = useProxyStore((s) => s.items[id]);
+  if (!p) return null;
+  if (p.state === 'running')
+    return (
+      <div className="absolute inset-x-1 top-1 h-1 overflow-hidden rounded-full bg-black/60" title={t('proxy.running')}>
+        <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(p.progress * 100)}%` }} />
+      </div>
+    );
+  return (
+    <div
+      className={`absolute right-1 top-1 rounded px-1 font-mono text-[9px] font-semibold leading-[14px] ${p.state === 'ready' ? 'bg-accent text-white' : 'bg-danger text-white'}`}
+      title={p.state === 'ready' ? t('proxy.ready') : `${t('proxy.error')}: ${p.message}`}
+    >
+      {p.state === 'ready' ? 'P' : '!'}
+    </div>
+  );
+}
+
 function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; sel: ID[]; onClose: () => void }) {
   const t = useT();
   const m = useProjectStore((s) => s.project.media[id]);
+  const media = useProjectStore((s) => s.project.media);
+  const proxy = useProxyStore((s) => s.items[id]);
   useEffect(() => {
     const h = () => onClose();
     window.addEventListener('pointerdown', h);
@@ -360,6 +385,13 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
       {item(t('media.openSource'), () => ui().set({ sourceMediaId: id, showSourceMonitor: true }))}
       {item(m.favorite ? t('media.unfavorite') : t('media.favorite'), () => A.toggleFavorite(id))}
       {item(t('media.relink'), () => A.relinkMedia(id))}
+      {m.kind === 'video' &&
+        (proxy
+          ? item(proxy.state === 'running' ? t('proxy.cancel') : t('proxy.delete'), () => sel.forEach((s) => void deleteProxy(s)))
+          : item(t('proxy.create'), () => {
+              const n = createProxies(sel.map((s) => media[s]).filter(Boolean));
+              if (n) toast(t('proxy.started', { n }), 'info');
+            }))}
       <div className="my-1 h-px bg-line" />
       <div className="px-3 py-1 text-[10px] leading-4 text-fg3">
         {formatBytes(m.size)} · {m.videoCodec ?? ''} {m.audioCodec ?? ''}

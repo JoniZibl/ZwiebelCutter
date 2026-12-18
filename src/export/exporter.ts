@@ -1,4 +1,5 @@
 /** Hauptthread-Steuerung des Exports (Worker starten, Fortschritt, Abbruch, Download) */
+import { collectMediaIds, mainTimelineId } from '../core/timelineOps';
 import { canEncodeAudio, canEncodeVideo, QUALITY_HIGH } from 'mediabunny';
 import { create } from 'zustand';
 import type { Project } from '../core/types';
@@ -85,14 +86,10 @@ export async function startExport(project: Project, settings: ExportSettings, us
     return;
   }
   // Nur die benötigten Medien übergeben (Blobs werden referenziert, nicht kopiert)
-  const tl = project.timelines[project.activeTimelineId];
   const files: Record<string, Blob> = {};
-  for (const id in tl.clips) {
-    const mid = tl.clips[id].mediaId;
-    if (mid && !files[mid]) {
-      const b = mediaSources.getBlob(mid);
-      if (b) files[mid] = b;
-    }
+  for (const mid of collectMediaIds(project, mainTimelineId(project))) {
+    const b = mediaSources.getBlob(mid);
+    if (b) files[mid] = b;
   }
   worker?.terminate();
   worker = new Worker(new URL('./exportWorker.ts', import.meta.url), { type: 'module' });

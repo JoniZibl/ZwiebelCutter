@@ -49,11 +49,22 @@ src/
 - **`AudioEngine`**: streamt dekodierte Audioblöcke als `AudioBufferSourceNode`s mit 2 s Vorlauf, Busse pro Spur (Gain/Pan/Analyser), Master-Analyser für Pegel.
 - **`WebGLCompositor`**: ein Shader pro Ebene (Farbe, Blur, Vignette, Blenden, Wischblende, Mischmodi), vormultipliziertes Alpha. Fallback auf Canvas 2D.
 - **Export-Worker**: schreibt per `FileSystemFileHandle.createWritable()` direkt in die Zieldatei, sonst in OPFS, sonst in den Speicher. Audio wird offline gemischt (`OfflineMixer`), da `OfflineAudioContext` in Workern nicht verfügbar ist.
+- **Verschachtelte Sequenzen**: Clip-Art `compound` mit `timelineId`. Bild: `frameRenderer` baut rekursiv einen Plan und rendert jede Sequenz in einen transparenten Zwischen-Compositor (`NestedPool`, OffscreenCanvas), max. Tiefe 4. Ton: `flattenAudioClips()` rechnet verschachtelte Audio-Clips auf die Haupt-Timeline um (zugeschnitten, Lautstärken multipliziert). Navigation (`state/compound.ts`) ändert nur `activeTimelineId` – nicht Teil von Undo. Exporte nutzen immer `mainTimelineId`.
+- **Proxies** (`media/proxies.ts`, `media/proxyWorker.ts`): mediabunny-`Conversion` im Worker → H.264 960 px, Keyframe alle 1 s, ohne Ton → OPFS `zc-proxies/<mediaId>.mp4`. `MediaSources.previewVideoTrack()` liefert im Proxy-Modus die Proxy-Spur; nur der `StreamPool` der Vorschau (`preview = true`) nutzt sie. Das Seitenverhältnis bleibt gleich, daher stimmt die Einpassung im Compositor ohne Änderungen.
+- **Audio-DSP** (`engine/audioDsp.ts`, `engine/clipAudio.ts`): Rückwärts und Tonhöhenerhalt werden blockweise (0,5 s) berechnet – in der Vorschau (`ClipStreamer.runDsp`) und im Export (`OfflineMixer.mixDsp`) mit derselben Blockeinteilung. WSOLA setzt die Ausrichtung alle 32 Blöcke an festen Positionen zurück, damit unabhängig berechnete Blöcke exakt aneinanderpassen (Unit-Test). Clips ohne Tempo/Rückwärts laufen weiter über den schnellen Direktpfad.
 - **Medien-Wiederfinden**: `FileSystemFileHandle`s werden in IndexedDB gespeichert; nach dem Neuladen werden sie (nach Berechtigung) automatisch wieder verbunden.
 
 ## Design-System
 
 Tokens in `src/index.css` (`@theme`): dunkle, leicht violett-blaue Neutraltöne (`bg0`–`bg4`), Akzent `#7c6cff` (passend zur Zwiebel). Panels sind schwebende Karten (`.zc-card`, 12 px Radius) mit 8 px Abstand; Bedienelemente 6–8 px Radius. Die Canvas-Timeline hat ihre eigenen Farben in `src/ui/timeline/timelineView.ts` (Konstante `C`) – bei Farbänderungen beides anpassen.
+
+## Getestet (Phase 2)
+
+- Kurveneditor: Kurve wird gezeichnet, Keyframe auswählen zeigt Griffe, Ziehen eines Griffs setzt „Eigene Kurve“ (Bezier).
+- Sequenzen: Zusammenfassen, Darstellung im Viewer, Öffnen per Doppelklick, Zurück, Wiedergabe, Undo.
+- Proxies: Erzeugung (1080p-Testclip → 960×540 in ~4 s), Ablage im OPFS, Vorschau liest Proxy (960 px), Original weiterhin 1920 px.
+- Audio: Testdatei mit 440 Hz → 880 Hz. Export per FFT geprüft: rückwärts 100 % (880 → 440), rückwärts 200 % mit Tonhöhe (880 → 440, 2 s), 200 % mit Tonhöhe (440 → 880), 200 % ohne Tonhöhe (880 → 1760). Vorschau über den Master-Analyser mit denselben Ergebnissen.
+- Regression: Export aus Phase 1 unverändert (565 Frames, gleicher Pegel), `vitest` (inkl. WSOLA-Tests).
 
 ## Getestet (Phase 1)
 

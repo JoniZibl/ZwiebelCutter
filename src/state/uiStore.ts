@@ -21,6 +21,8 @@ interface UiState {
   zoom: number;
   previewQuality: PreviewQuality;
   autoQuality: boolean;
+  /** Vorschau nutzt Proxy-Dateien (falls vorhanden); Export immer Originale */
+  useProxies: boolean;
   showSafeAreas: boolean;
   showGrid: boolean;
   showTransparency: boolean;
@@ -35,12 +37,14 @@ interface UiState {
   dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia';
   /** Medium, dessen Format beim ersten Einfügen angeboten wird */
   matchMediaId: ID | null;
+  /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */
+  timelineStack: { timelineId: ID; frame: number }[];
 
   set: (p: Partial<UiState>) => void;
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'panels', 'sizes', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
@@ -62,6 +66,7 @@ export const useUiStore = create<UiState>((set) => ({
   zoom: 4,
   previewQuality: 0.5,
   autoQuality: true,
+  useProxies: true,
   showSafeAreas: false,
   showGrid: false,
   showTransparency: false,
@@ -75,6 +80,7 @@ export const useUiStore = create<UiState>((set) => ({
   sourceMediaId: null,
   dialog: null,
   matchMediaId: null,
+  timelineStack: [],
   ...loadPersisted(),
   set: (p) => set(p),
   select: (ids) => set({ selection: ids }),

@@ -2,19 +2,20 @@
 
 Jede Phase wird erst nach einem Testlauf durch dich freigegeben, bevor die nächste startet.
 
-## ✅ Phase 1 – Grundgerüst (fertig, bereit zum Testen)
+## ✅ Phase 1 – Grundgerüst (fertig)
 
 Oberfläche mit Arbeitsbereichen, Ladebildschirm, Import, Media Pool, mehrspurige Timeline, Wiedergabe mit Ton, Playhead, Schneiden, Trimmen, Verschieben, Audio, funktionierender Export.
 Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo/Redo, Autosave/Projektdateien, Mixer, Scopes, modernes Design.
 
-## Phase 2 – Bearbeiten komfortabler
+## ✅ Phase 2 – Bearbeiten komfortabler (fertig, bereit zum Testen)
 
-- Grafischer Keyframe-/Kurveneditor (Bezier-Griffe)
-- Verschachtelte Sequenzen (Compound Clips)
-- Proxy-Erzeugung für flüssige 4K-Vorschau
-- Audio für Rückwärts-/Standbild-Clips, Tonhöhenkorrektur bei Tempoänderung
-- Wiedergabe-Engine in einen Worker (OffscreenCanvas) verlagern
-- Easy-Modus: geführte Abläufe (z. B. „Clip hinzufügen → zuschneiden → exportieren“)
+- ✅ Grafischer Keyframe-/Kurveneditor mit Bezier-Griffen („Eigene Kurve“)
+- ✅ Verschachtelte Sequenzen (Compound Clips): Strg+Alt+G, Doppelklick öffnet, Strg+Shift+↑ zurück, Auflösen
+- ✅ Proxy-Erzeugung (Rechtsklick im Media Pool), gespeichert im Browser (OPFS), Schalter „Proxy“ im Viewer; Export nutzt immer die Originale
+- ✅ Audio für Rückwärts-Clips, Tonhöhenkorrektur (WSOLA) bei Tempoänderung – in Vorschau und Export identisch
+- ✅ Schritt-für-Schritt-Hilfe bei leerer Timeline (Importieren → Auf Timeline ziehen → Exportieren)
+- ✅ Format-Abfrage beim ersten Video (z. B. Hochformat übernehmen)
+- ⏭ Verschoben: Wiedergabe-Engine in einen Worker (OffscreenCanvas) – kommt zusammen mit dem WebGPU-Compositor in Phase 4, da beide denselben Umbau brauchen
 
 ## Phase 3 – Texte & Grafik
 

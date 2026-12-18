@@ -24,7 +24,7 @@ import {
   type StreamTargetChunk,
   type Target,
 } from 'mediabunny';
-import { timelineDuration } from '../core/timelineOps';
+import { timelineDuration, mainTimelineId } from '../core/timelineOps';
 import type { Project } from '../core/types';
 import { createCompositor } from '../engine/compositor';
 import { renderFrame, StreamPool } from '../engine/frameRenderer';
@@ -81,7 +81,7 @@ async function makeTarget(writable: WritableStream | null, name: string): Promis
 
 async function run(msg: Extract<WorkerIn, { type: 'start' }>) {
   const { project, settings: s } = msg;
-  const tl = project.timelines[project.activeTimelineId];
+  const tl = project.timelines[mainTimelineId(project)];
   const sources = new MediaSources();
   for (const id in msg.files) sources.setBlob(id, msg.files[id]);
   const pfps = project.settings.fps;

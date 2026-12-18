@@ -5,7 +5,8 @@ import { cancelExport, codecSupport, saveLastExportAgain, startExport, useExport
 import { HOST_DOWNLOAD_EXT, inHostFrame } from '../../platform/host';
 import { CODECS_FOR_FORMAT, PRESETS, type ExportFormat, type ExportSettings, type QualityLevel, type VCodec } from '../../export/types';
 import { useT } from '../../i18n';
-import { useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
+import { useProjectStore, useSettings } from '../../state/projectStore';
+import { mainTimelineId } from '../../core/timelineOps';
 import { updateSettings } from '../../state/actions';
 import { useUiStore } from '../../state/uiStore';
 import { Badge, Button, Row, Select, Toggle } from '../common/controls';
@@ -18,7 +19,7 @@ export function ExportPage() {
   const t = useT();
   const ps = useSettings();
   const name = useProjectStore((s) => s.project.name);
-  const tl = useTimeline();
+  const tl = useProjectStore((st) => st.project.timelines[mainTimelineId(st.project)]);
   const easy = useUiStore((s) => s.mode === 'easy');
   const ex = useExportStore();
   const [preset, setPreset] = useState('youtube');

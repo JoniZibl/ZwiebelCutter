@@ -67,7 +67,8 @@ export interface Track {
   pan: number;
 }
 
-export type ClipKind = 'media' | 'text' | 'solid';
+/** compound = verschachtelte Sequenz (verweist auf eine eigene Timeline) */
+export type ClipKind = 'media' | 'text' | 'solid' | 'compound';
 export type BlendMode = 'normal' | 'add' | 'screen' | 'multiply';
 
 /** Animierbare numerische Clip-Eigenschaften */
@@ -145,6 +146,8 @@ export interface Clip {
   /** Wiedergabegeschwindigkeit (1 = normal) */
   speed: number;
   reverse: boolean;
+  /** Tonhöhe bei Tempoänderung beibehalten (Standard: ja) */
+  preservePitch?: boolean;
   /** Standbild: zeigt dauerhaft das Bild bei sourceIn */
   freeze: boolean;
   /** Verknüpfte Clips (z. B. Video + Ton derselben Datei) teilen sich eine linkId */
@@ -162,6 +165,10 @@ export interface Clip {
   text?: TextStyle;
   /** Farbe für Farbflächen (kind = solid) */
   solidColor?: string;
+  /** Verschachtelte Sequenz (kind = compound): Ziel-Timeline */
+  timelineId?: ID;
+  /** Länge des Quellmaterials in Sekunden (kind = compound: Länge der Sequenz) */
+  sourceDuration?: number;
   /** Übergang am Clipanfang (Blende von darunterliegenden Ebenen bzw. Schwarz) */
   transitionIn?: { type: TransitionType; duration: number } | null;
   transitionOut?: { type: TransitionType; duration: number } | null;
@@ -186,6 +193,8 @@ export interface Timeline {
   markers: Marker[];
   inPoint: number | null;
   outPoint: number | null;
+  /** true = verschachtelte Sequenz (gehört zu einem Compound-Clip) */
+  nested?: boolean;
 }
 
 export interface ProjectSettings {
@@ -205,6 +214,8 @@ export interface Project {
   folders: Record<ID, Folder>;
   timelines: Record<ID, Timeline>;
   activeTimelineId: ID;
+  /** Haupt-Timeline (wird exportiert). Fehlt bei alten Projekten → activeTimelineId */
+  mainTimelineId?: ID;
   createdAt: number;
   modifiedAt: number;
 }

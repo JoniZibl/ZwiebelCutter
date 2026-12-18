@@ -9,6 +9,7 @@ import { ui, useUiStore } from '../../state/uiStore';
 import { IconButton } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { RULER_H, TimelineView, type RowLayout } from './timelineView';
+import { closeCompound, nestSelection, openCompound, unnestClip } from '../../state/compound';
 
 export function TimelinePanel() {
   const t = useT();
@@ -56,6 +57,7 @@ export function TimelinePanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg1">
+      <NestBar />
       {/* Werkzeugleiste */}
       <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-line/70 px-1.5">
         <IconButton big={easy} icon="cursor" title={`${t('tool.select')} (A)`} active={tool === 'select'} onClick={() => ui().set({ tool: 'select' })} />
@@ -118,6 +120,7 @@ export function TimelinePanel() {
           <div ref={wrapRef} className="absolute inset-0 bottom-2.5" style={{ cursor }}>
             <canvas ref={canvasRef} className="block" />
           </div>
+          {Object.keys(tl.clips).length === 0 && <EmptyGuide easy={easy} />}
           <HScroll
             contentW={contentW}
             viewW={v?.w ?? 1}
@@ -262,6 +265,15 @@ function ClipMenu({ x, y, clip, onClose }: { x: number; y: number; clip: ID | nu
           {item(c.enabled ? t('clip.disable') : t('clip.enable'), () => A.updateClips(sel, t('undo.property'), (cl) => ({ ...cl, enabled: !c.enabled })))}
           {item(c.linkId ? t('clip.unlink') : t('clip.link'), () => A.linkSelection(!c.linkId), !c.linkId && sel.length < 2)}
           {item(c.groupId ? t('clip.ungroup') : t('clip.group'), () => A.groupSelection(!c.groupId), !c.groupId && sel.length < 2)}
+          <div className="my-1 h-px bg-line" />
+          {c.kind === 'compound' ? (
+            <>
+              {item(t('nest.open'), () => openCompound(c.id))}
+              {item(t('nest.unnest'), () => unnestClip(c.id))}
+            </>
+          ) : (
+            item(t('nest.create') + '  (Ctrl+Alt+G)', nestSelection)
+          )}
           {c.kind === 'media' && item(c.freeze ? t('clip.unfreeze') : t('clip.freeze'), () => A.updateClips([c.id], t('undo.property'), (cl) => ({ ...cl, freeze: !cl.freeze })))}
           {c.kind === 'media' && item(c.reverse ? t('clip.forward') : t('clip.reverse'), () => A.updateClips([...expandSelection(tl, [c.id], true)], t('undo.property'), (cl) => ({ ...cl, reverse: !cl.reverse })))}
           {isVideo && (
@@ -288,6 +300,76 @@ function ClipMenu({ x, y, clip, onClose }: { x: number; y: number; clip: ID | nu
           {item(t('track.addAudio'), () => A.addTrack('audio'))}
         </>
       )}
+    </div>
+  );
+}
+
+/** Pfad in verschachtelte Sequenzen: Haupt-Timeline › Sequenz 1 › … */
+function NestBar() {
+  const t = useT();
+  const stack = useUiStore((s) => s.timelineStack);
+  const timelines = useProjectStore((s) => s.project.timelines);
+  const active = useProjectStore((s) => s.project.activeTimelineId);
+  if (!stack.length) return null;
+  const crumbs = [...stack.map((x) => x.timelineId), active];
+  return (
+    <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line/70 bg-[#9a5b2a]/15 px-2 text-[12px]">
+      <button className="flex h-6 items-center gap-1 rounded-md px-2 text-fg hover:bg-bg3" onClick={() => closeCompound()} title={`${t('nest.back')} (Ctrl+Shift+↑)`}>
+        <Icon name="chevronLeft" size={12} />
+        {t('nest.back')}
+      </button>
+      <div className="mx-1 h-4 w-px bg-line2" />
+      {crumbs.map((id, i) => (
+        <span key={id + i} className="flex items-center gap-1">
+          {i > 0 && <Icon name="chevronRight" size={11} className="text-fg3" />}
+          {i < crumbs.length - 1 ? (
+            <button className="rounded-md px-1.5 text-fg2 hover:bg-bg3 hover:text-fg" onClick={() => closeCompound(crumbs.length - 1 - i)}>
+              {i === 0 ? t('nest.main') : timelines[id]?.name}
+            </button>
+          ) : (
+            <span className="px-1.5 font-semibold text-[#e0a56b]">⧉ {timelines[id]?.name}</span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Schritt-für-Schritt-Hilfe, solange die Timeline leer ist (Drop bleibt möglich) */
+function EmptyGuide({ easy }: { easy: boolean }) {
+  const t = useT();
+  const hasMedia = useProjectStore((s) => Object.keys(s.project.media).length > 0);
+  const steps = [
+    { n: 1, title: t('guide.import'), text: t('guide.importText'), done: hasMedia, action: () => A.pickAndImport(), button: t('media.import') },
+    { n: 2, title: t('guide.place'), text: t('guide.placeText'), done: false, active: hasMedia },
+    { n: 3, title: t('guide.export'), text: t('guide.exportText'), done: false },
+  ];
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3">
+      <div className={`flex gap-2 ${easy ? 'scale-105' : ''}`}>
+        {steps.map((st) => {
+          const current = st.n === 1 ? !st.done : st.n === 2 ? hasMedia : false;
+          return (
+            <div
+              key={st.n}
+              className={`w-56 rounded-xl border p-3 backdrop-blur-sm transition-colors ${current ? 'border-accent/60 bg-accent/10' : 'border-line2 bg-bg2/70'} ${st.done ? 'opacity-60' : ''}`}
+            >
+              <div className="mb-1 flex items-center gap-2">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${st.done ? 'bg-ok text-black' : current ? 'bg-accent text-white' : 'bg-bg4 text-fg2'}`}>
+                  {st.done ? <Icon name="check" size={11} /> : st.n}
+                </span>
+                <span className="font-medium text-fg">{st.title}</span>
+              </div>
+              <p className="text-[11px] leading-4 text-fg2">{st.text}</p>
+              {st.action && !st.done && (
+                <button className="pointer-events-auto mt-2 flex h-6 items-center gap-1 rounded-md bg-accent px-2 text-[11px] font-medium text-white hover:bg-accent2" onClick={st.action}>
+                  <Icon name="import" size={11} /> {st.button}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

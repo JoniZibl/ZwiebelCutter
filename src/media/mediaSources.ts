@@ -12,6 +12,12 @@ export class MediaSources {
   private videoTracks = new Map<ID, Promise<InputVideoTrack | null>>();
   private audioTracks = new Map<ID, Promise<InputAudioTrack | null>>();
   private images = new Map<ID, Promise<ImageBitmap | null>>();
+  /** Proxy-Dateien (nur Vorschau) */
+  private proxies = new Map<ID, Blob>();
+  private proxyTracks = new Map<ID, Promise<InputVideoTrack | null>>();
+  private proxyInputs = new Map<ID, Input>();
+  /** Vorschau liest Proxies, wenn vorhanden */
+  proxyMode = false;
 
   setBlob(id: ID, blob: Blob) {
     this.dispose(id);
@@ -70,7 +76,34 @@ export class MediaSources {
     return p;
   }
 
+  setProxy(id: ID, blob: Blob | null) {
+    this.proxyInputs.get(id)?.dispose();
+    this.proxyInputs.delete(id);
+    this.proxyTracks.delete(id);
+    if (blob) this.proxies.set(id, blob);
+    else this.proxies.delete(id);
+  }
+
+  hasProxy(id: ID) {
+    return this.proxies.has(id);
+  }
+
+  /** Videospur für die Vorschau: Proxy (falls aktiv und vorhanden), sonst Original */
+  previewVideoTrack(id: ID): Promise<InputVideoTrack | null> {
+    const blob = this.proxyMode ? this.proxies.get(id) : undefined;
+    if (!blob || !this.blobs.has(id)) return this.videoTrack(id);
+    let p = this.proxyTracks.get(id);
+    if (!p) {
+      const inp = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+      this.proxyInputs.set(id, inp);
+      p = inp.getPrimaryVideoTrack().catch(() => null);
+      this.proxyTracks.set(id, p);
+    }
+    return p;
+  }
+
   dispose(id: ID) {
+    this.setProxy(id, null);
     this.inputs.get(id)?.dispose();
     this.inputs.delete(id);
     this.videoTracks.delete(id);

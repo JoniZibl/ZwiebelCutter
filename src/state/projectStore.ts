@@ -40,6 +40,12 @@ interface ProjectState {
   markSaved: () => void;
 }
 
+/** Beim Undo/Redo in der aktuell geöffneten Timeline bleiben (Navigation ist kein Undo-Schritt) */
+function keepNav(restored: Project, current: Project): Project {
+  if (restored.activeTimelineId === current.activeTimelineId || !restored.timelines[current.activeTimelineId]) return restored;
+  return { ...restored, activeTimelineId: current.activeTimelineId, mainTimelineId: current.mainTimelineId ?? restored.mainTimelineId };
+}
+
 function withTimeline(p: Project, fn: (tl: Timeline) => Timeline): Project {
   const tl = p.timelines[p.activeTimelineId];
   const ntl = fn(tl);
@@ -95,7 +101,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const prev = past[past.length - 1];
     if (!prev) return;
     set({
-      project: prev.project,
+      project: keepNav(prev.project, project),
       past: past.slice(0, -1),
       future: [{ project, label: prev.label }, ...future],
       revision: get().revision + 1,
@@ -107,14 +113,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const next = future[0];
     if (!next) return;
     set({
-      project: next.project,
+      project: keepNav(next.project, project),
       past: [...past, { project, label: next.label }],
       future: future.slice(1),
       revision: get().revision + 1,
       lastLabel: next.label,
     });
   },
-  load: (p) => set({ project: p, past: [], future: [], revision: 0, savedRevision: 0, gestureBase: null }),
+  // Beim Laden immer in der Haupt-Timeline starten (nicht in einer verschachtelten Sequenz)
+  load: (p) => set({ project: p.mainTimelineId && p.timelines[p.mainTimelineId] ? { ...p, activeTimelineId: p.mainTimelineId } : p, past: [], future: [], revision: 0, savedRevision: 0, gestureBase: null }),
   markSaved: () => set({ savedRevision: get().revision }),
 }));
 

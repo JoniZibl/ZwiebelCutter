@@ -22,6 +22,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const quality = useUiStore((s) => s.previewQuality);
   const autoQ = useUiStore((s) => s.autoQuality);
+  const proxies = useUiStore((s) => s.useProxies);
   const safe = useUiStore((s) => s.showSafeAreas);
   const grid = useUiStore((s) => s.showGrid);
   const checker = useUiStore((s) => s.showTransparency);
@@ -82,6 +83,9 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           />
           <label className="flex items-center gap-1" title={t('viewer.autoQualityTip')}>
             <input type="checkbox" checked={autoQ} onChange={(e) => ui().set({ autoQuality: e.target.checked })} /> {t('viewer.auto')}
+          </label>
+          <label className="flex items-center gap-1" title={t('viewer.proxyTip')}>
+            <input type="checkbox" checked={proxies} onChange={(e) => ui().set({ useProxies: e.target.checked })} /> {t('viewer.proxy')}
           </label>
           <div className="flex-1" />
           <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />

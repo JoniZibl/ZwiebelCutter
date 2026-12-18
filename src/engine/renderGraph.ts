@@ -103,7 +103,7 @@ function applyTransition(type: TransitionType, p: number, isIncoming: boolean, f
  * Ebenen für einen Frame in Compositing-Reihenfolge (unten → oben).
  * `frame` darf fraktional sein (z. B. bei Wiedergabe zwischen Frames).
  */
-export function resolveLayers(project: Project, tl: Timeline, frame: number): Layer[] {
+export function resolveLayers(project: Project, tl: Timeline, frame: number, keyPrefix = ''): Layer[] {
   const fps = project.settings.fps;
   const W = project.settings.width;
   const byTrack = clipsByTrack(tl);
@@ -118,6 +118,7 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number): La
     if (!clip.enabled) continue;
     const media = clip.mediaId ? project.media[clip.mediaId] : undefined;
     if (clip.kind === 'media' && (!media || !media.hasVideo)) continue;
+    if (clip.kind === 'compound' && !clip.timelineId) continue;
     const rel = frame - clip.start;
     const fx = noFx();
     const tr = clip.transitionIn;
@@ -132,7 +133,7 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number): La
         const pm = prev.mediaId ? project.media[prev.mediaId] : undefined;
         let st = sourceTimeAt(prev, frame, fps);
         if (pm && pm.kind === 'video') st = Math.min(st, Math.max(0, pm.duration - 1 / Math.max(1, pm.fps)));
-        layers.push({ clip: prev, media: pm, sourceTime: st, props: propsAt(prev, prev.duration - 1), fx: pfx, key: prev.id + ':tail' });
+        layers.push({ clip: prev, media: pm, sourceTime: st, props: propsAt(prev, prev.duration - 1), fx: pfx, key: keyPrefix + prev.id + ':tail' });
         applyTransition(tr.type, p, true, fx, W);
       } else if (tr.type === 'fadeBlack' || tr.type === 'fadeWhite') {
         // ohne Vorgänger: aus Schwarz/Weiß einblenden
@@ -156,15 +157,64 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number): La
       sourceTime: sourceTimeAt(clip, frame, fps),
       props: propsAt(clip, rel),
       fx,
-      key: clip.id,
+      key: keyPrefix + clip.id,
     });
   }
   return layers;
 }
 
-/** Aktive Audio-Clips (für den Export-Mixer) */
+/** Aktive Audio-Clips einer Timeline (ohne Verschachtelung aufzulösen) */
 export function audioClips(tl: Timeline): Clip[] {
   const solo = tl.tracks.some((t) => t.kind === 'audio' && t.solo);
   const ok = new Set(tl.tracks.filter((t) => t.kind === 'audio' && !t.muted && (!solo || t.solo)).map((t) => t.id));
-  return Object.values(tl.clips).filter((c) => ok.has(c.trackId) && c.enabled && c.kind === 'media');
+  return Object.values(tl.clips).filter((c) => ok.has(c.trackId) && c.enabled && (c.kind === 'media' || c.kind === 'compound'));
+}
+
+/**
+ * Hörbare Medien-Audioclips inkl. aufgelöster verschachtelter Sequenzen.
+ * Clips aus Sequenzen werden auf die Spur des Compound-Clips abgebildet
+ * (zeitlich beschnitten, Lautstärke multipliziert). Gleiche Liste für Vorschau und Export.
+ */
+const flatCache = new WeakMap<Timeline, WeakMap<Record<string, Timeline>, Clip[]>>();
+export function flattenAudioClips(project: Project, tl: Timeline, depth = 0): Clip[] {
+  let byTls = flatCache.get(tl);
+  const hit = byTls?.get(project.timelines);
+  if (hit) return hit;
+  const fps = project.settings.fps;
+  const out: Clip[] = [];
+  for (const c of audioClips(tl)) {
+    if (c.kind === 'media') {
+      out.push(c);
+      continue;
+    }
+    const ntl = c.timelineId ? project.timelines[c.timelineId] : undefined;
+    // Verschachtelte Sequenzen mit Tempo/Rückwärts/Standbild bleiben (noch) stumm
+    if (!ntl || depth >= 4 || c.speed !== 1 || c.reverse || c.freeze) continue;
+    const off = Math.round(c.sourceIn * fps);
+    const winEnd = off + c.duration;
+    for (const n of flattenAudioClips(project, ntl, depth + 1)) {
+      const nEnd = clipEnd(n);
+      const a = Math.max(n.start, off);
+      const b = Math.min(nEnd, winEnd);
+      if (b <= a) continue;
+      const trimFront = a - n.start;
+      const nTrack = ntl.tracks.find((t) => t.id === n.trackId);
+      out.push({
+        ...n,
+        id: c.id + '/' + n.id,
+        trackId: c.trackId,
+        start: c.start + (a - off),
+        duration: b - a,
+        // rückwärts: hinten gekürzt → Quellbeginn verschiebt sich
+        sourceIn: n.reverse ? n.sourceIn + ((nEnd - b) * n.speed) / fps : n.sourceIn + (trimFront * n.speed) / fps,
+        fadeIn: trimFront > 0 ? 0 : n.fadeIn,
+        fadeOut: b < nEnd ? 0 : n.fadeOut,
+        props: { ...n.props, volume: n.props.volume * c.props.volume * (nTrack?.volume ?? 1) },
+        keyframes: {},
+      });
+    }
+  }
+  if (!byTls) flatCache.set(tl, (byTls = new WeakMap()));
+  byTls.set(project.timelines, out);
+  return out;
 }

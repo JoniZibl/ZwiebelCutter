@@ -225,8 +225,12 @@ class WebGLCompositor implements Compositor {
     const cw = this.canvas.width,
       ch = this.canvas.height;
     gl.viewport(0, 0, cw, ch);
-    const [r, g, b] = parseColor(background);
-    gl.clearColor(r, g, b, 1);
+    // 'transparent' für verschachtelte Sequenzen (werden darüber komponiert)
+    if (background === 'transparent') gl.clearColor(0, 0, 0, 0);
+    else {
+      const [r, g, b] = parseColor(background);
+      gl.clearColor(r, g, b, 1);
+    }
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
@@ -340,8 +344,11 @@ class Canvas2DCompositor implements Compositor {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, cw, ch);
+    if (background === 'transparent') ctx.clearRect(0, 0, cw, ch);
+    else {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, cw, ch);
+    }
     const k = cw / W;
     for (const it of items) {
       const p = it.props;
@@ -398,11 +405,11 @@ class Canvas2DCompositor implements Compositor {
   dispose() {}
 }
 
-export function createCompositor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: { preserve?: boolean; forceCanvas2d?: boolean } = {}): Compositor {
+export function createCompositor(canvas: HTMLCanvasElement | OffscreenCanvas, opts: { preserve?: boolean; forceCanvas2d?: boolean; alpha?: boolean } = {}): Compositor {
   if (!opts.forceCanvas2d) {
     try {
       const gl = canvas.getContext('webgl2', {
-        alpha: false,
+        alpha: !!opts.alpha,
         antialias: true,
         premultipliedAlpha: true,
         preserveDrawingBuffer: !!opts.preserve,

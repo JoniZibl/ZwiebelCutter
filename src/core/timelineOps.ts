@@ -4,7 +4,7 @@
  * verwendet. Keine Seiteneffekte, keine Abhängigkeit von React oder Engine.
  */
 import { uid } from './defaults';
-import type { Clip, ID, MediaItem, Timeline, Track } from './types';
+import type { Clip, ID, MediaItem, Project, Timeline, Track } from './types';
 
 export type MediaLookup = (id: ID | null) => MediaItem | undefined;
 
@@ -23,6 +23,7 @@ export function sourceTimeAt(c: Clip, frame: number, fps: number): number {
 
 /** Ist die Länge dieses Clips durch die Quellmedien begrenzt? */
 function mediaLimit(c: Clip, media: MediaLookup): number {
+  if (c.kind === 'compound' && !c.freeze) return c.sourceDuration && c.sourceDuration > 0 ? c.sourceDuration : Infinity;
   if (c.kind !== 'media' || c.freeze) return Infinity;
   const m = media(c.mediaId);
   if (!m || m.kind === 'image') return Infinity;
@@ -540,4 +541,22 @@ export function nextEditPoint(tl: Timeline, frame: number, dir: 1 | -1): number 
     }
   }
   return best;
+}
+
+/** Haupt-Timeline eines Projekts (wird exportiert) */
+export function mainTimelineId(p: Project): ID {
+  return p.mainTimelineId && p.timelines[p.mainTimelineId] ? p.mainTimelineId : p.activeTimelineId;
+}
+
+/** Alle in einer Timeline (inkl. verschachtelter Sequenzen) benutzten Medien */
+export function collectMediaIds(p: Project, tlId: ID, out = new Set<ID>(), seen = new Set<ID>()): Set<ID> {
+  const tl = p.timelines[tlId];
+  if (!tl || seen.has(tlId)) return out;
+  seen.add(tlId);
+  for (const id in tl.clips) {
+    const c = tl.clips[id];
+    if (c.mediaId) out.add(c.mediaId);
+    if (c.kind === 'compound' && c.timelineId) collectMediaIds(p, c.timelineId, out, seen);
+  }
+  return out;
 }

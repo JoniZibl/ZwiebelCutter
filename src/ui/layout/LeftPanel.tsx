@@ -180,9 +180,9 @@ function TitleList() {
         <Badge>+</Badge>
       </button>
       <div className="mt-2 flex flex-col gap-1">
-        <ComingSoon phase={2}>{t('titles.shapes')}</ComingSoon>
-        <ComingSoon phase={2}>{t('titles.srt')}</ComingSoon>
-        <ComingSoon phase={2}>{t('titles.textAnim')}</ComingSoon>
+        <ComingSoon phase={3}>{t('titles.shapes')}</ComingSoon>
+        <ComingSoon phase={3}>{t('titles.srt')}</ComingSoon>
+        <ComingSoon phase={3}>{t('titles.textAnim')}</ComingSoon>
       </div>
     </div>
   );

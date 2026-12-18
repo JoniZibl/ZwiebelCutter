@@ -11,7 +11,7 @@ export type CommandId =
   | 'shuttleBack' | 'pause' | 'shuttleForward' | 'split' | 'undo' | 'redo' | 'copy' | 'cut' | 'paste'
   | 'save' | 'delete' | 'rippleDelete' | 'prevFrame' | 'nextFrame' | 'prevFrame10' | 'nextFrame10'
   | 'prevEdit' | 'nextEdit' | 'home' | 'end' | 'duplicate' | 'selectAll' | 'deselect' | 'zoomIn' | 'zoomOut'
-  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection';
+  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection' | 'nest' | 'exitNest';
 
 export const COMMANDS: { id: CommandId; label: TKey; default: string[] }[] = [
   { id: 'playPause', label: 'cmd.playPause', default: ['Space'] },
@@ -53,6 +53,8 @@ export const COMMANDS: { id: CommandId; label: TKey; default: string[] }[] = [
   { id: 'zoomFit', label: 'cmd.zoomFit', default: ['Shift+Z'] },
   { id: 'linkToggle', label: 'cmd.linkToggle', default: ['Ctrl+L'] },
   { id: 'linkedSelection', label: 'cmd.linkedSelection', default: ['Ctrl+Shift+L'] },
+  { id: 'nest', label: 'nest.create', default: ['Ctrl+Alt+G'] },
+  { id: 'exitNest', label: 'nest.back', default: ['Ctrl+Shift+ArrowUp'] },
   { id: 'fullscreen', label: 'cmd.fullscreen', default: ['F'] },
   { id: 'import', label: 'cmd.import', default: ['Ctrl+I'] },
   { id: 'addText', label: 'cmd.addText', default: ['Ctrl+T'] },

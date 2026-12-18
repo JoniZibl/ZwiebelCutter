@@ -4,6 +4,7 @@
  * - Drag-Vorgänge berechnen eine Vorschau-Timeline über reine Funktionen
  *   (timelineOps) und committen beim Loslassen einen einzigen Undo-Schritt
  */
+import { openCompound } from '../../state/compound';
 import { clipEnd, expandSelection, findSnap, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
 import { formatTimecode } from '../../core/time';
 import type { Clip, ID, Project, Timeline, Track } from '../../core/types';
@@ -46,6 +47,8 @@ const C = {
   inout: 'rgba(124,108,255,0.10)',
   snap: '#f5c518',
   missing: '#7a2f3a',
+  compound: '#9a5b2a',
+  compoundA: '#7a5230',
 };
 
 type DragState =
@@ -395,8 +398,8 @@ export class TimelineView {
     const m = c.mediaId ? this.project.media[c.mediaId] : undefined;
     const missing = c.kind === 'media' && (!m || !mediaSources.has(m.id));
     const isAudio = r.track.kind === 'audio';
-    let base = isAudio ? C.audio : c.kind === 'text' ? C.text : c.kind === 'solid' ? C.solid : C.video;
-    if (selected) base = isAudio ? C.audioSel : c.kind === 'text' ? C.textSel : c.kind === 'solid' ? '#6a707a' : C.videoSel;
+    let base = c.kind === 'compound' ? (isAudio ? C.compoundA : C.compound) : isAudio ? C.audio : c.kind === 'text' ? C.text : c.kind === 'solid' ? C.solid : C.video;
+    if (selected) base = c.kind === 'compound' ? '#c27a3a' : isAudio ? C.audioSel : c.kind === 'text' ? C.textSel : c.kind === 'solid' ? '#6a707a' : C.videoSel;
     if (missing) base = C.missing;
     ctx.globalAlpha = c.enabled ? 1 : 0.4;
     const rad = Math.min(6, cw / 2, ch / 2);
@@ -504,7 +507,7 @@ export class TimelineView {
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.fillRect(cx0, top, cw, labelH);
     ctx.fillStyle = '#f4f5fa';
-    let label = c.kind === 'text' ? 'T  ' + (c.text?.text.split('\n')[0] ?? '') : c.name || m?.name || '';
+    let label = c.kind === 'text' ? 'T  ' + (c.text?.text.split('\n')[0] ?? '') : c.kind === 'compound' ? '⧉  ' + c.name : c.name || m?.name || '';
     if (c.speed !== 1) label += `  (${Math.round(c.speed * 100)}%)`;
     if (c.reverse) label += ' ⟲';
     if (c.freeze) label += ' ❚❚';
@@ -864,6 +867,11 @@ export class TimelineView {
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left,
       y = e.clientY - rect.top;
+    const hit = y >= RULER_H ? this.clipAtPoint(x, y) : null;
+    if (hit?.clip.kind === 'compound') {
+      openCompound(hit.clip.id);
+      return;
+    }
     if (y < RULER_H) {
       const mk = this.tl.markers.find((m) => Math.abs(this.frameToX(m.frame) - x) <= 6);
       if (mk) {

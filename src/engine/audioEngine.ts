@@ -5,13 +5,17 @@
  * Audio wird gestreamt dekodiert (AudioSampleSink) und mit ~2 s Vorlauf als
  * AudioBufferSourceNodes eingeplant. Es werden nie ganze Dateien dekodiert.
  */
-import { AudioSampleSink } from 'mediabunny';
+import { AudioSampleSink, type InputAudioTrack } from 'mediabunny';
 import { sourceTimeAt, clipEnd } from '../core/timelineOps';
 import type { Clip, ID, Project, Timeline, Track } from '../core/types';
 import type { MediaSources } from '../media/mediaSources';
+import { ClipAudioRenderer, needsDsp } from './clipAudio';
+import { flattenAudioClips } from './renderGraph';
 
 const LOOKAHEAD_SEC = 2;
 const START_DELAY = 0.06;
+/** Blockgröße der DSP-Aufbereitung (Rückwärts/Tonhöhe) */
+export const DSP_BLOCK_SEC = 0.5;
 
 interface TrackBus {
   gain: GainNode;
@@ -40,7 +44,7 @@ class ClipStreamer {
   async run(sources: MediaSources) {
     const { clip, fps, engine } = this;
     const ctx = engine.ctx;
-    if (!clip.mediaId || clip.reverse || clip.freeze) return; // Rückwärts-/Standbild-Clips sind stumm
+    if (!clip.mediaId || clip.freeze) return; // Standbild-Clips sind stumm
     const track = await sources.audioTrack(clip.mediaId);
     if (!track || this.stopped) return;
     const playStart = engine.playStartSec;
@@ -68,6 +72,8 @@ class ClipStreamer {
       g.setValueAtTime(volAt(foStart), at(foStart));
       g.linearRampToValueAtTime(0, at(clipEndSec));
     }
+
+    if (needsDsp(clip)) return this.runDsp(track, fromSec, clipStartSec, clipEndSec, toCtx);
 
     const srcFrom = sourceTimeAt(clip, fromSec * fps, fps);
     const srcTo = clip.sourceIn + (clip.duration * clip.speed) / fps;
@@ -119,6 +125,52 @@ class ClipStreamer {
       if (!this.stopped) console.warn('Audio-Dekodierfehler', e);
     } finally {
       iter.return(undefined).catch(() => {});
+    }
+  }
+
+  /**
+   * Rückwärts / Tonhöhenerhalt: blockweise (0,5 s) aufbereiten und lückenlos
+   * hintereinander einplanen. Gleiche Blockeinteilung wie im Export.
+   */
+  private async runDsp(track: InputAudioTrack, fromSec: number, clipStartSec: number, clipEndSec: number, toCtx: (tl: number) => number) {
+    const ctx = this.engine.ctx;
+    const sr = ctx.sampleRate;
+    const r = new ClipAudioRenderer(track, this.clip, this.fps, sr);
+    const block = Math.round(sr * DSP_BLOCK_SEC);
+    const total = Math.round((clipEndSec - clipStartSec) * sr);
+    let s0 = Math.max(0, Math.floor(((fromSec - clipStartSec) * sr) / block) * block);
+    try {
+      while (!this.stopped && s0 < total) {
+        const frames = Math.min(block, total - s0);
+        const out = await r.render(s0, frames);
+        if (this.stopped) break;
+        const buffer = ctx.createBuffer(2, frames, sr);
+        buffer.copyToChannel(out.l, 0);
+        buffer.copyToChannel(out.r, 1);
+        let when = toCtx(clipStartSec + s0 / sr);
+        let offset = 0;
+        const minWhen = Math.max(toCtx(fromSec), ctx.currentTime);
+        if (when < minWhen) {
+          offset = minWhen - when;
+          when = minWhen;
+        }
+        s0 += frames;
+        if (offset >= buffer.duration) continue;
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(this.gain);
+        node.start(when, offset);
+        this.nodes.push(node);
+        node.onended = () => {
+          const i = this.nodes.indexOf(node);
+          if (i >= 0) this.nodes.splice(i, 1);
+        };
+        while (!this.stopped && when - ctx.currentTime > LOOKAHEAD_SEC) {
+          await new Promise((res) => setTimeout(res, 100));
+        }
+      }
+    } catch (e) {
+      if (!this.stopped) console.warn('Audio-Aufbereitung fehlgeschlagen', e);
     }
   }
 
@@ -222,11 +274,11 @@ export class AudioEngine {
     const fps = this.project.settings.fps;
     const now = this.now();
     const horizon = now + LOOKAHEAD_SEC + 0.5;
+    const clips = flattenAudioClips(this.project, this.tl);
     for (const t of this.tl.tracks) {
       if (t.kind !== 'audio') continue;
       const bus = this.bus(t);
-      for (const id in this.tl.clips) {
-        const c = this.tl.clips[id];
+      for (const c of clips) {
         if (c.trackId !== t.id || !c.enabled || this.streamers.has(c.id)) continue;
         const cs = c.start / fps,
           ce = clipEnd(c) / fps;

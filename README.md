@@ -4,7 +4,7 @@ Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf de
 
 Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
 
-> **Stand: Phase 1** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
+> **Stand: Phase 2** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
 
 ## Schnellstart
 
@@ -51,7 +51,7 @@ Tests der Timeline-Logik: `npm test`
 
 Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssystem. Die Export-Seite prüft das live und bietet bei Bedarf automatisch eine funktionierende Alternative an (z. B. Opus statt AAC unter Linux).
 
-## Was funktioniert (Phase 1)
+## Was funktioniert
 
 - **Ladebildschirm** mit Zwiebel-Animation und Fortschrittsbalken
 - **Import** per Button, Menü, Strg+I oder Drag & Drop (auch ganze Ordner): MP4, MOV, WebM, MKV, MP3, WAV, AAC/M4A, OGG/Opus, FLAC, PNG, JPG, WebP, SVG, GIF (erstes Bild). Codecs werden beim Import geprüft; nicht abspielbare Dateien werden klar markiert.
@@ -65,15 +65,22 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Scopes**: Waveform, RGB-Parade, Histogramm, Vektorskop
 - **Export**: MP4 / WebM / MOV / MKV mit H.264, H.265, VP9, AV1 (je nach Browser), WAV, PNG-Sequenz; Vorlagen für YouTube, Reels, TikTok, Shorts, Story, LinkedIn; Auflösung, FPS, Qualität/Bitrate, Bereich (alles oder In/Out); Fortschritt, Restzeit, Abbrechen. Der Export nutzt **dieselbe Render-Engine** wie die Vorschau und läuft in einem Web Worker. Mit „Speicherort wählen“ wird direkt in die Datei geschrieben (spart RAM).
 - **Projekte**: Autosave in IndexedDB, Wiederherstellung nach Absturz/Neuladen, Projektverwaltung, Speichern/Öffnen als `.zcproj`-Datei, Undo/Redo (Strg+Z / Strg+Shift+Z) mit Beschriftung
+- **Kurveneditor** (Inspector → Keyframe-Editor): Keyframes als Kurve, Ziehen verschiebt Zeit und Wert (Shift = nur Wert, Alt = nur Zeit), Bezier-Griffe für eigene Verläufe
+- **Verschachtelte Sequenzen**: Clips auswählen → Strg+Alt+G (oder Rechtsklick → „Verschachtelte Sequenz erstellen“). Doppelklick öffnet die Sequenz, die Leiste oben bzw. Strg+Shift+↑ führt zurück, „Sequenz auflösen“ legt die Clips wieder in die Timeline.
+- **Proxies**: Rechtsklick auf ein Video im Media Pool → „Proxy erstellen“. Eine kleine H.264-Kopie (960 px, kurze Keyframe-Abstände) wird im Hintergrund erzeugt und im Browser-Speicher (OPFS) abgelegt; „P“ zeigt einen fertigen Proxy. Mit dem Schalter **Proxy** unter dem Viewer wählst du, ob die Vorschau sie nutzt. Der Export verwendet immer die Originale.
+- **Tempo & Ton**: Rückwärts-Clips haben Ton (rückwärts), bei Tempoänderung bleibt die Tonhöhe erhalten („Tonhöhe beibehalten“ im Inspector abschaltbar)
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 
 ## Ehrliche Grenzen (aktueller Stand)
 
-- **Audio bei Rückwärts/Standbild-Clips ist stumm**; rückwärts abgespielte Clips laufen in der Vorschau deutlich langsamer (jeder Frame muss einzeln dekodiert werden).
-- **Keine Proxy-Dateien** bisher: Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können in der Vorschau ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
+- **Standbild-Clips sind stumm** (gewollt). Rückwärts abgespielte Clips laufen in der Vorschau deutlich langsamer (jeder Frame muss einzeln dekodiert werden) – Proxies helfen hier spürbar.
+- **Verschachtelte Sequenzen mit Tempoänderung, Rückwärts oder Standbild sind stumm** (Bild funktioniert). Ohne diese Einstellungen wird der Ton der Sequenz normal gemischt.
+- Die Tonhöhenkorrektur (WSOLA) ist auf Sprache und Musik in normalen Tempi (ca. 50–200 %) ausgelegt; bei extremen Werten klingt sie hörbar „gerührt“.
+- Proxies werden nicht automatisch gelöscht, wenn ein Medium entfernt wird (Rechtsklick → „Proxy löschen“ vorher). In der eingebetteten Online-Version kann der Browser-Speicher (OPFS) gesperrt sein – Proxies bleiben dann nur bis zum Neuladen erhalten.
+- Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können ohne Proxies ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
 - Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 4/5, z. B. für Formate, die WebCodecs nicht kann).
 - MKV/MOV-Dateien mit Codecs, die der Browser nicht dekodieren kann (z. B. ProRes, DNxHD, AC-3), werden beim Import als „nicht unterstützt“ markiert.
-- Grafik-Kurveneditor, Farbräder/Kurven/LUTs, EQ/Kompressor, Masken, Untertitel-Import u. a. sind sichtbar als „Phase X“ markiert und noch nicht verfügbar.
+- Farbräder/Kurven/LUTs, EQ/Kompressor, Masken, Untertitel-Import u. a. sind sichtbar als „Phase X“ markiert und noch nicht verfügbar.
 - Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
 
 ## Technik
