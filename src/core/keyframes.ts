@@ -1,3 +1,4 @@
+import { DEFAULT_PROPS } from './defaults';
 import type { AnimatableProp, Clip, ClipProps, Easing, Keyframe } from './types';
 
 /** Kubische Bezier-Kurve (CSS-Stil, P0=(0,0), P3=(1,1)) – löst x nach t per Newton/Bisektion */
@@ -42,7 +43,7 @@ export const EASING_CURVES: Record<Exclude<Easing, 'hold' | 'bezier'>, [number, 
 export function ease(k: Keyframe, x: number): number {
   if (k.easing === 'hold') return 0;
   if (k.easing === 'linear') return x;
-  const c = k.easing === 'bezier' ? k.bezier ?? EASING_CURVES.easeInOut : EASING_CURVES[k.easing];
+  const c = k.easing === 'bezier' ? (k.bezier ?? EASING_CURVES.easeInOut) : EASING_CURVES[k.easing];
   return cubicBezier(c[0], c[1], c[2], c[3], x);
 }
 
@@ -70,12 +71,12 @@ export function evalKeyframes(keys: Keyframe[], frame: number): number {
 export function propAt(clip: Clip, prop: AnimatableProp, relFrame: number): number {
   const keys = clip.keyframes[prop];
   if (keys && keys.length) return evalKeyframes(keys, relFrame);
-  return clip.props[prop];
+  return clip.props[prop] ?? DEFAULT_PROPS[prop];
 }
 
 /** Alle Eigenschaften eines Clips an einem clip-relativen Frame (fraktional erlaubt) */
 export function propsAt(clip: Clip, relFrame: number): ClipProps {
-  const out = { ...clip.props };
+  const out = { ...DEFAULT_PROPS, ...clip.props };
   for (const k in clip.keyframes) {
     const keys = clip.keyframes[k as AnimatableProp];
     if (keys && keys.length) out[k as AnimatableProp] = evalKeyframes(keys, relFrame);
@@ -87,7 +88,12 @@ export function propsAt(clip: Clip, relFrame: number): ClipProps {
 export function upsertKeyframe(keys: Keyframe[] | undefined, frame: number, value: number, easing: Easing = 'easeInOut'): Keyframe[] {
   const list = (keys ?? []).filter((k) => k.frame !== frame);
   const existing = keys?.find((k) => k.frame === frame);
-  list.push({ frame, value, easing: existing?.easing ?? easing, bezier: existing?.bezier });
+  list.push({
+    frame,
+    value,
+    easing: existing?.easing ?? easing,
+    bezier: existing?.bezier,
+  });
   list.sort((a, b) => a.frame - b.frame);
   return list;
 }

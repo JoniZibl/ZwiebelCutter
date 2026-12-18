@@ -190,6 +190,14 @@ textarea.zc-input {
   border-radius: 999px;
   outline: none;
 }
+.zc-range.zc-vert {
+  /* senkrechter Fader (Mixer) */
+  height: auto;
+  width: 4px;
+  margin: 0 7px;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
 .zc-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 13px;

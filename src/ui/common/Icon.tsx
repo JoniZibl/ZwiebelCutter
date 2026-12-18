@@ -72,6 +72,8 @@ const P: Record<string, string> = {
   shape: 'M2.5 9.5h5v4h-5zM11 2.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 13.5l2.5-4.5 2.5 4.5z',
   safe: 'M2 3h12v10H2zM4 5h8v6H4z',
   check: 'M3 8.5l3.2 3L13 4.5',
+  compare: 'M8 2v12M2.5 3.5h11v9h-11zM4.5 6.5l-1.5 1.5 1.5 1.5M11.5 6.5l1.5 1.5-1.5 1.5',
+  upload: 'M8 11V3M5 6l3-3 3 3M3 11v2.5h10V11',
   tag: 'M2.5 2.5h5.5l6 6-5.5 5.5-6-6zM5.5 5h.01',
 };
 

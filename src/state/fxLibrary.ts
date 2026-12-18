@@ -4,6 +4,7 @@ import type { TKey } from '../i18n';
 import { t } from '../i18n';
 import { updateClips } from './actions';
 import { getProject } from './projectStore';
+import { DEFAULT_CHROMA, DEFAULT_MASK } from './color';
 
 export interface FxPreset {
   id: string;
@@ -12,6 +13,8 @@ export interface FxPreset {
   props?: Partial<ClipProps>;
   /** geplante Phase, wenn noch nicht verfügbar */
   phase?: number;
+  /** Effekte mit eigenem Datenblock */
+  special?: 'chromaKey' | 'mask' | 'mirror';
 }
 
 export const EFFECTS: FxPreset[] = [
@@ -22,22 +25,22 @@ export const EFFECTS: FxPreset[] = [
   { id: 'cool', label: 'fx.cool', props: { temperature: -0.35 } },
   { id: 'contrast', label: 'fx.contrast', props: { contrast: 1.3 } },
   { id: 'bright', label: 'fx.brighten', props: { exposure: 0.5 } },
-  { id: 'motionBlur', label: 'fx.motionBlur', phase: 4 },
-  { id: 'sharpen', label: 'fx.sharpen', phase: 4 },
-  { id: 'glow', label: 'fx.glow', phase: 4 },
-  { id: 'grain', label: 'fx.filmGrain', phase: 4 },
-  { id: 'chroma', label: 'fx.chromaticAberration', phase: 4 },
-  { id: 'pixelate', label: 'fx.pixelate', phase: 4 },
-  { id: 'chromaKey', label: 'fx.chromaKey', phase: 4 },
-  { id: 'shadow', label: 'fx.dropShadow', phase: 4 },
-  { id: 'mirror', label: 'fx.mirror', phase: 4 },
-  { id: 'lens', label: 'fx.lensDistortion', phase: 4 },
-  { id: 'mask', label: 'fx.masks', phase: 4 },
-  { id: 'stabilize', label: 'fx.stabilization', phase: 4 },
+  { id: 'sharpen', label: 'fx.sharpen', props: { sharpen: 0.6 } },
+  { id: 'glow', label: 'fx.glow', props: { glow: 0.5 } },
+  { id: 'grain', label: 'fx.filmGrain', props: { grain: 0.35 } },
+  { id: 'chroma', label: 'fx.chromaticAberration', props: { aberration: 6 } },
+  { id: 'pixelate', label: 'fx.pixelate', props: { pixelate: 24 } },
+  { id: 'lens', label: 'fx.lensDistortion', props: { lens: 0.25 } },
+  { id: 'shadow', label: 'fx.dropShadow', props: { shadow: 0.6 } },
+  { id: 'motionBlur', label: 'fx.motionBlur', props: { motionBlur: 0.5 } },
+  { id: 'chromaKey', label: 'fx.chromaKey', special: 'chromaKey' },
+  { id: 'mask', label: 'fx.masks', special: 'mask' },
+  { id: 'mirror', label: 'fx.mirror', special: 'mirror' },
+  { id: 'stabilize', label: 'fx.stabilization', phase: 5 },
 ];
 
 export interface TransitionPreset {
-  id: TransitionType | 'blur';
+  id: TransitionType;
   label: TKey;
   phase?: number;
 }
@@ -50,13 +53,19 @@ export const TRANSITIONS: TransitionPreset[] = [
   { id: 'slide', label: 'tr.slide' },
   { id: 'push', label: 'tr.push' },
   { id: 'zoom', label: 'tr.zoom' },
-  { id: 'blur', label: 'tr.blur', phase: 4 },
+  { id: 'blur', label: 'tr.blur' },
 ];
 
 export function applyEffect(ids: ID[], id: string) {
   const fx = EFFECTS.find((e) => e.id === id);
-  if (!fx?.props) return;
-  updateClips(ids, t('undo.effect'), (c) => (c.kind === 'media' && !getProject().media[c.mediaId!]?.hasVideo ? c : { ...c, props: { ...c.props, ...fx.props } }));
+  if (!fx || fx.phase) return;
+  updateClips(ids, t('undo.effect'), (c) => {
+    if (c.kind === 'media' && !getProject().media[c.mediaId!]?.hasVideo) return c;
+    if (fx.special === 'chromaKey') return { ...c, chroma: { ...DEFAULT_CHROMA } };
+    if (fx.special === 'mask') return { ...c, mask: { ...DEFAULT_MASK } };
+    if (fx.special === 'mirror') return { ...c, flipH: !c.flipH };
+    return { ...c, props: { ...c.props, ...fx.props } };
+  });
 }
 
 export function applyTransition(ids: ID[], type: TransitionType, where: 'in' | 'out' = 'in') {

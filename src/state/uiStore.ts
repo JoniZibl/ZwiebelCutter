@@ -35,6 +35,8 @@ interface UiState {
   uiSize: UiSize;
   /** Farbthema */
   theme: ThemeId;
+  /** Vorher/Nachher-Teilung im Viewer (0 = aus, sonst Position 0..1) */
+  compare: number;
   leftTab: LeftTab;
   mediaView: 'grid' | 'list';
   mediaSort: 'name' | 'date' | 'duration' | 'type';
@@ -83,6 +85,7 @@ export const useUiStore = create<UiState>((set) => ({
   panels: { left: true, right: true, timeline: true },
   sizes: { left: 300, right: 330, timeline: 330 },
   uiSize: 'auto',
+  compare: 0,
   theme: 'zwiebel',
   leftTab: 'media',
   mediaView: 'grid',

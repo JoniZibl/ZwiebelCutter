@@ -4,12 +4,7 @@ let counter = 0;
 /** Kurze, kollisionsarme IDs (Zeit + Zufall + Zähler) */
 export function uid(prefix = ''): string {
   counter = (counter + 1) % 1679616;
-  return (
-    prefix +
-    Date.now().toString(36) +
-    Math.floor(Math.random() * 1e9).toString(36) +
-    counter.toString(36)
-  );
+  return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36) + counter.toString(36);
 }
 
 export const DEFAULT_PROPS: ClipProps = {
@@ -34,6 +29,16 @@ export const DEFAULT_PROPS: ClipProps = {
   tint: 0,
   blur: 0,
   vignette: 0,
+  sharpen: 0,
+  glow: 0,
+  grain: 0,
+  pixelate: 0,
+  aberration: 0,
+  lens: 0,
+  shadow: 0,
+  shadowDist: 14,
+  shadowBlur: 16,
+  motionBlur: 0,
 };
 
 export const DEFAULT_TEXT: TextStyle = {
@@ -115,7 +120,13 @@ export function makeProject(name = 'Unbenanntes Projekt'): Project {
     version: 1,
     id: uid('p'),
     name,
-    settings: { width: 1920, height: 1080, fps: 30, sampleRate: 48000, background: '#000000' },
+    settings: {
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      sampleRate: 48000,
+      background: '#000000',
+    },
     media: {},
     folders: {},
     timelines: { [tl.id]: tl },

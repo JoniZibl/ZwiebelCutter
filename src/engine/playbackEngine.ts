@@ -60,6 +60,10 @@ class PlaybackEngine {
         this.requestRender(playback().frame, true);
       }
       if (s.useProxies !== prev.useProxies) this.setProxyMode(s.useProxies);
+      if (s.compare !== prev.compare) {
+        this.compositor?.setCompare(s.compare);
+        this.requestRender(playback().frame, true);
+      }
     });
     mediaSources.proxyMode = ui().useProxies;
     onProxyReady(() => {
@@ -93,6 +97,7 @@ class PlaybackEngine {
     this.compositor?.dispose();
     this.canvas = canvas;
     this.compositor = createCompositor(canvas);
+    this.compositor.setCompare(ui().compare);
     playback().set({ effectiveQuality: ui().previewQuality });
     this.applySize();
     this.requestRender(playback().frame, true);

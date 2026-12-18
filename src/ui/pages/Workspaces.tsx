@@ -4,13 +4,13 @@ import { formatBytes, formatDuration } from '../../core/time';
 import { useT } from '../../i18n';
 import { useProjectStore } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
-import { ComingSoon, Section } from '../common/controls';
 import { Inspector } from '../inspector/Inspector';
 import { LeftPanel } from '../layout/LeftPanel';
 import { Splitter } from '../layout/Splitter';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 import { SourceMonitor } from '../viewer/SourceMonitor';
 import { Viewer } from '../viewer/Viewer';
+import { ColorTools } from '../color/ColorTools';
 import { rem, uiScale } from '../scale';
 import { ExportPage } from './ExportPage';
 import { Mixer } from './Mixer';
@@ -125,17 +125,7 @@ function ColorPanel() {
     <>
       <PanelHeader title={t('page.color')} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-line p-2 text-[0.88rem] text-fg3">{t('color.hint')}</div>
-        <Inspector />
-        <Section title={t('color.advanced')} defaultOpen>
-          <div className="flex flex-col gap-1">
-            <ComingSoon phase={4}>{t('color.wheels')}</ComingSoon>
-            <ComingSoon phase={4}>{t('color.curves')}</ComingSoon>
-            <ComingSoon phase={4}>{t('color.lut')}</ComingSoon>
-            <ComingSoon phase={4}>{t('color.nodes')}</ComingSoon>
-            <ComingSoon phase={4}>{t('color.compare')}</ComingSoon>
-          </div>
-        </Section>
+        <ColorTools />
       </div>
     </>
   );

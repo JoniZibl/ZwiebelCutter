@@ -17,6 +17,8 @@ export interface LayerFx {
   offsetX: number;
   scaleMul: number;
   opacityMul: number;
+  /** zusätzliche Unschärfe (Übergang „Weichzeichnen“) in Projektpixeln */
+  blurAdd: number;
 }
 
 export interface Layer {
@@ -32,7 +34,15 @@ export interface Layer {
   visibleChars?: number;
 }
 
-const noFx = (): LayerFx => ({ fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 });
+const noFx = (): LayerFx => ({
+  fadeAmount: 0,
+  fadeColor: [0, 0, 0],
+  wipe: 1,
+  offsetX: 0,
+  scaleMul: 1,
+  opacityMul: 1,
+  blurAdd: 0,
+});
 
 const smooth = (p: number) => p * p * (3 - 2 * p);
 
@@ -93,6 +103,13 @@ function applyTransition(type: TransitionType, p: number, isIncoming: boolean, f
     case 'push':
       fx.offsetX = isIncoming ? (1 - e) * width : -e * width;
       break;
+    case 'blur': {
+      // beide Clips weichzeichnen, in der Mitte überblenden
+      const b = (1 - Math.abs(p * 2 - 1)) * 40;
+      fx.blurAdd += b;
+      if (isIncoming) fx.opacityMul *= e;
+      break;
+    }
     case 'zoom':
       if (isIncoming) {
         fx.scaleMul = 0.6 + 0.4 * e;
@@ -136,7 +153,14 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number, key
         const pm = prev.mediaId ? project.media[prev.mediaId] : undefined;
         let st = sourceTimeAt(prev, frame, fps);
         if (pm && pm.kind === 'video') st = Math.min(st, Math.max(0, pm.duration - 1 / Math.max(1, pm.fps)));
-        layers.push({ clip: prev, media: pm, sourceTime: st, props: propsAt(prev, prev.duration - 1), fx: pfx, key: keyPrefix + prev.id + ':tail' });
+        layers.push({
+          clip: prev,
+          media: pm,
+          sourceTime: st,
+          props: propsAt(prev, prev.duration - 1),
+          fx: pfx,
+          key: keyPrefix + prev.id + ':tail',
+        });
         applyTransition(tr.type, p, true, fx, W);
       } else if (tr.type === 'fadeBlack' || tr.type === 'fadeWhite') {
         // ohne Vorgänger: aus Schwarz/Weiß einblenden
@@ -156,7 +180,7 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number, key
     }
     let props = propsAt(clip, rel);
     let visibleChars: number | undefined;
-    const st = animStateAt(clip.anim, Math.floor(rel), clip.duration, W, project.settings.height);
+    const st = animStateAt(clip.anim, rel, clip.duration, W, project.settings.height);
     if (st) {
       props = applyAnim(props, st);
       if (st.revealMode && st.reveal < 1 && clip.kind === 'text' && clip.text) visibleChars = revealCount(clip.text.text, st.reveal, st.revealMode);
@@ -220,7 +244,10 @@ export function flattenAudioClips(project: Project, tl: Timeline, depth = 0): Cl
         sourceIn: n.reverse ? n.sourceIn + ((nEnd - b) * n.speed) / fps : n.sourceIn + (trimFront * n.speed) / fps,
         fadeIn: trimFront > 0 ? 0 : n.fadeIn,
         fadeOut: b < nEnd ? 0 : n.fadeOut,
-        props: { ...n.props, volume: n.props.volume * c.props.volume * (nTrack?.volume ?? 1) },
+        props: {
+          ...n.props,
+          volume: n.props.volume * c.props.volume * (nTrack?.volume ?? 1),
+        },
         keyframes: {},
       });
     }

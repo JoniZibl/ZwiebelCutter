@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
@@ -15,12 +16,36 @@ import { Icon } from '../common/Icon';
 import { GraphEditor } from './GraphEditor';
 import { applyStyleToTrack } from '../../state/subtitles';
 import { applyPip, PIP_LAYOUTS, type PipId } from '../../state/templates';
+import { LOUDNESS_TARGETS, normalizeClips } from '../../state/audioFx';
+import { updateChroma, updateMask } from '../../state/color';
 
 const begin = () => useProjectStore.getState().beginGesture();
 const end = () => useProjectStore.getState().endGesture('Eigenschaft');
 
 /** Eigenschaftszeile mit Keyframe-Raute und Navigation */
-function PropRow({ clip, ids, prop, label, step = 1, min, max, digits = 1, scale = 1, suffix = '' }: { clip: Clip; ids: string[]; prop: AnimatableProp; label: string; step?: number; min?: number; max?: number; digits?: number; scale?: number; suffix?: string }) {
+export function PropRow({
+  clip,
+  ids,
+  prop,
+  label,
+  step = 1,
+  min,
+  max,
+  digits = 1,
+  scale = 1,
+  suffix = '',
+}: {
+  clip: Clip;
+  ids: string[];
+  prop: AnimatableProp;
+  label: string;
+  step?: number;
+  min?: number;
+  max?: number;
+  digits?: number;
+  scale?: number;
+  suffix?: string;
+}) {
   const t = useT();
   const frame = usePlaybackStore((s) => s.frame);
   const rel = Math.max(0, Math.min(clip.duration - 1, frame - clip.start));
@@ -54,6 +79,94 @@ function PropRow({ clip, ids, prop, label, step = 1, min, max, digits = 1, scale
         <Icon name="reset" size={10} />
       </button>
     </Row>
+  );
+}
+
+const FX_PROPS = ['blur', 'sharpen', 'glow', 'grain', 'vignette', 'pixelate', 'aberration', 'lens', 'motionBlur', 'shadow'] as const;
+const fxActive = (c: Clip) => FX_PROPS.some((k) => (c.props[k] || 0) !== 0 || (c.keyframes[k]?.length ?? 0) > 0);
+
+function ChromaSection({ clip, ids }: { clip: Clip; ids: string[] }) {
+  const t = useT();
+  const k = clip.chroma;
+  const begin = () => useProjectStore.getState().beginGesture();
+  const end = () => useProjectStore.getState().endGesture(t('undo.effect'));
+  return (
+    <Section key={k ? 'k1' : 'k0'} title={t('fx.chromaKey')} defaultOpen={!!k} right={<Toggle checked={!!k?.enabled} onChange={(v) => updateChroma(ids, v ? { enabled: true } : null)} />}>
+      {!k && <p className="px-1 text-[0.88rem] text-fg3">{t('fx.chromaKeyHint')}</p>}
+      {k && (
+        <>
+          <Row label={t('fx.keyColor')}>
+            <input type="color" value={k.color} onChange={(e) => updateChroma(ids, { color: e.target.value })} className="h-6 w-10 cursor-pointer bg-transparent" />
+            <button className="rounded-md px-2 text-[0.88rem] text-fg2 hover:bg-bg3" onClick={() => updateChroma(ids, { color: '#00ff00' })}>
+              {t('fx.green')}
+            </button>
+            <button className="rounded-md px-2 text-[0.88rem] text-fg2 hover:bg-bg3" onClick={() => updateChroma(ids, { color: '#0047ff' })}>
+              {t('fx.blue')}
+            </button>
+          </Row>
+          {(['similarity', 'smoothness', 'spill'] as const).map((p) => (
+            <Row key={p} label={t(`fx.key.${p}` as TKey)}>
+              <ScrubNumber value={k[p]} step={0.003} min={0} max={1} scale={100} digits={0} suffix=" %" onBegin={begin} onEnd={end} onChange={(v, live) => updateChroma(ids, { [p]: v }, live)} />
+            </Row>
+          ))}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function MaskSection({ clip, ids }: { clip: Clip; ids: string[] }) {
+  const t = useT();
+  const m = clip.mask;
+  const begin = () => useProjectStore.getState().beginGesture();
+  const end = () => useProjectStore.getState().endGesture(t('undo.effect'));
+  const num = (p: 'cx' | 'cy' | 'w' | 'h', label: string) => (
+    <Row label={label}>
+      <ScrubNumber
+        value={m![p]}
+        step={0.002}
+        min={p === 'w' || p === 'h' ? 0.01 : -1}
+        max={2}
+        scale={100}
+        digits={1}
+        suffix=" %"
+        onBegin={begin}
+        onEnd={end}
+        onChange={(v, live) => updateMask(ids, { [p]: v }, live)}
+      />
+    </Row>
+  );
+  return (
+    <Section key={m ? 'm1' : 'm0'} title={t('fx.masks')} defaultOpen={!!m} right={<Toggle checked={!!m?.enabled} onChange={(v) => updateMask(ids, v ? { enabled: true } : null)} />}>
+      {!m && <p className="px-1 text-[0.88rem] text-fg3">{t('fx.maskHint')}</p>}
+      {m && (
+        <>
+          <Row label={t('fx.mask.shape')}>
+            <Select
+              value={m.shape}
+              onChange={(v) => updateMask(ids, { shape: v })}
+              options={[
+                { value: 'ellipse', label: t('shape.ellipse') },
+                { value: 'rect', label: t('shape.rect') },
+              ]}
+            />
+            <label className="ml-2 flex items-center gap-1.5 text-fg2">
+              <input type="checkbox" checked={m.invert} onChange={(e) => updateMask(ids, { invert: e.target.checked })} /> {t('fx.mask.invert')}
+            </label>
+          </Row>
+          {num('cx', t('fx.mask.cx'))}
+          {num('cy', t('fx.mask.cy'))}
+          {num('w', t('fx.mask.w'))}
+          {num('h', t('fx.mask.h'))}
+          <Row label={t('prop.rotation')}>
+            <ScrubNumber value={m.rotation} step={0.5} digits={1} suffix="°" onBegin={begin} onEnd={end} onChange={(v, live) => updateMask(ids, { rotation: v }, live)} />
+          </Row>
+          <Row label={t('fx.mask.feather')}>
+            <ScrubNumber value={m.feather} step={0.5} min={0} max={1000} digits={0} suffix=" px" onBegin={begin} onEnd={end} onChange={(v, live) => updateMask(ids, { feather: v }, live)} />
+          </Row>
+        </>
+      )}
+    </Section>
   );
 }
 
@@ -135,10 +248,26 @@ export function Inspector() {
             {!easy && <PropRow clip={clip} ids={vIds} prop="anchorY" label={t('prop.anchorY')} digits={0} />}
             <PropRow clip={clip} ids={vIds} prop="opacity" label={t('prop.opacity')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
             <Row label={t('prop.flip')}>
-              <button className={`rounded-md px-2 py-0.5 ${clip.flipH ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipH: !clip.flipH }))}>
+              <button
+                className={`rounded-md px-2 py-0.5 ${clip.flipH ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`}
+                onClick={() =>
+                  A.updateClips(vIds, t('undo.property'), (c) => ({
+                    ...c,
+                    flipH: !clip.flipH,
+                  }))
+                }
+              >
                 ⇋ {t('prop.flipH')}
               </button>
-              <button className={`rounded-md px-2 py-0.5 ${clip.flipV ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipV: !clip.flipV }))}>
+              <button
+                className={`rounded-md px-2 py-0.5 ${clip.flipV ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`}
+                onClick={() =>
+                  A.updateClips(vIds, t('undo.property'), (c) => ({
+                    ...c,
+                    flipV: !clip.flipV,
+                  }))
+                }
+              >
                 ⇵ {t('prop.flipV')}
               </button>
             </Row>
@@ -147,7 +276,12 @@ export function Inspector() {
                 <Select<BlendMode>
                   value={clip.blendMode}
                   className="flex-1"
-                  onChange={(v) => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, blendMode: v }))}
+                  onChange={(v) =>
+                    A.updateClips(vIds, t('undo.property'), (c) => ({
+                      ...c,
+                      blendMode: v,
+                    }))
+                  }
                   options={[
                     { value: 'normal', label: 'Normal' },
                     { value: 'add', label: t('blend.add') },
@@ -174,10 +308,31 @@ export function Inspector() {
             <PropRow clip={clip} ids={vIds} prop="temperature" label={t('prop.temperature')} step={0.005} scale={100} digits={0} min={-1} max={1} />
             <PropRow clip={clip} ids={vIds} prop="tint" label={t('prop.tint')} step={0.005} scale={100} digits={0} min={-1} max={1} />
           </Section>
-          <Section title={t('inspector.effects')} defaultOpen={false}>
+          <Section key={fxActive(clip) ? 'fx1' : 'fx0'} title={t('inspector.effects')} defaultOpen={fxActive(clip)}>
             <PropRow clip={clip} ids={vIds} prop="blur" label={t('fx.gaussianBlur')} step={0.2} min={0} max={200} digits={1} suffix=" px" />
+            <PropRow clip={clip} ids={vIds} prop="sharpen" label={t('fx.sharpen')} step={0.005} scale={100} min={0} max={2} digits={0} suffix=" %" />
+            <PropRow clip={clip} ids={vIds} prop="glow" label={t('fx.glow')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
+            <PropRow clip={clip} ids={vIds} prop="grain" label={t('fx.filmGrain')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
             <PropRow clip={clip} ids={vIds} prop="vignette" label={t('fx.vignette')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
+            {!easy && (
+              <>
+                <PropRow clip={clip} ids={vIds} prop="pixelate" label={t('fx.pixelate')} step={0.5} min={0} max={200} digits={0} suffix=" px" />
+                <PropRow clip={clip} ids={vIds} prop="aberration" label={t('fx.chromaticAberration')} step={0.1} min={0} max={60} digits={1} suffix=" px" />
+                <PropRow clip={clip} ids={vIds} prop="lens" label={t('fx.lensDistortion')} step={0.005} scale={100} min={-1} max={1} digits={0} />
+                <PropRow clip={clip} ids={vIds} prop="motionBlur" label={t('fx.motionBlur')} step={0.005} scale={360} min={0} max={1} digits={0} suffix="°" />
+              </>
+            )}
+            <PropRow clip={clip} ids={vIds} prop="shadow" label={t('fx.dropShadow')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
+            {(clip.props.shadow || 0) > 0 && (
+              <>
+                <PropRow clip={clip} ids={vIds} prop="shadowDist" label={t('fx.shadowDist')} step={0.5} min={0} max={200} digits={0} suffix=" px" />
+                <PropRow clip={clip} ids={vIds} prop="shadowBlur" label={t('fx.shadowBlur')} step={0.5} min={0} max={200} digits={0} suffix=" px" />
+              </>
+            )}
+            {(clip.props.motionBlur || 0) > 0 && <p className="px-1 text-[0.88rem] text-fg3">{t('fx.motionBlurHint')}</p>}
           </Section>
+          <ChromaSection clip={clip} ids={vIds} />
+          <MaskSection clip={clip} ids={vIds} />
           <Section title={t('inspector.transitions')} defaultOpen={false}>
             <TransitionRow clip={clip} ids={vIds} where="in" />
             <TransitionRow clip={clip} ids={vIds} where="out" />
@@ -196,13 +351,37 @@ export function Inspector() {
             ))}
           </Row>
           <Row label={t('clip.reverse')}>
-            <Toggle checked={clip.reverse} onChange={(v) => A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({ ...c, reverse: v }))} />
+            <Toggle
+              checked={clip.reverse}
+              onChange={(v) =>
+                A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({
+                  ...c,
+                  reverse: v,
+                }))
+              }
+            />
           </Row>
           <Row label={t('clip.preservePitch')}>
-            <Toggle checked={clip.preservePitch !== false} onChange={(v) => A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({ ...c, preservePitch: v }))} />
+            <Toggle
+              checked={clip.preservePitch !== false}
+              onChange={(v) =>
+                A.updateClips([...vIds, ...aIds], t('undo.property'), (c) => ({
+                  ...c,
+                  preservePitch: v,
+                }))
+              }
+            />
           </Row>
           <Row label={t('clip.freeze')}>
-            <Toggle checked={clip.freeze} onChange={(v) => A.updateClips([clip.id], t('undo.property'), (c) => ({ ...c, freeze: v }))} />
+            <Toggle
+              checked={clip.freeze}
+              onChange={(v) =>
+                A.updateClips([clip.id], t('undo.property'), (c) => ({
+                  ...c,
+                  freeze: v,
+                }))
+              }
+            />
           </Row>
         </Section>
       )}
@@ -227,7 +406,16 @@ function TransitionRow({ clip, ids, where }: { clip: Clip; ids: string[]; where:
       <Select<string>
         value={tr?.type ?? ''}
         className="flex-1"
-        onChange={(v) => set(v ? { type: v as TransitionType, duration: tr?.duration ?? Math.min(fps, Math.floor(clip.duration / 2)) } : null)}
+        onChange={(v) =>
+          set(
+            v
+              ? {
+                  type: v as TransitionType,
+                  duration: tr?.duration ?? Math.min(fps, Math.floor(clip.duration / 2)),
+                }
+              : null,
+          )
+        }
         options={[
           { value: '', label: t('transition.none') },
           { value: 'dissolve', label: t('tr.dissolve') },
@@ -252,7 +440,17 @@ function TextSection({ clip }: { clip: Clip }) {
   const t = useT();
   const s = clip.text!;
   const onSubTrack = useTimeline().tracks.find((x) => x.id === clip.trackId)?.subtitle;
-  const set = (patch: Partial<TextStyle>, live = false) => A.updateClips([clip.id], t('undo.text'), (c) => ({ ...c, name: (patch.text ?? c.text!.text).split('\n')[0], text: { ...c.text!, ...patch } }), live);
+  const set = (patch: Partial<TextStyle>, live = false) =>
+    A.updateClips(
+      [clip.id],
+      t('undo.text'),
+      (c) => ({
+        ...c,
+        name: (patch.text ?? c.text!.text).split('\n')[0],
+        text: { ...c.text!, ...patch },
+      }),
+      live,
+    );
   return (
     <Section title={t('inspector.text')}>
       {onSubTrack && (
@@ -277,15 +475,28 @@ function TextSection({ clip }: { clip: Clip }) {
           options={[
             { value: 'Inter, system-ui, sans-serif', label: 'Sans Serif' },
             { value: 'Georgia, "Times New Roman", serif', label: 'Serif' },
-            { value: '"JetBrains Mono", Consolas, monospace', label: 'Monospace' },
+            {
+              value: '"JetBrains Mono", Consolas, monospace',
+              label: 'Monospace',
+            },
             { value: 'Impact, "Arial Black", sans-serif', label: 'Impact' },
-            { value: '"Comic Sans MS", "Comic Neue", cursive', label: 'Handschrift' },
+            {
+              value: '"Comic Sans MS", "Comic Neue", cursive',
+              label: 'Handschrift',
+            },
           ]}
         />
       </Row>
       <Row label={t('text.size')}>
         <ScrubNumber value={s.fontSize} min={4} max={1000} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ fontSize: Math.round(v) }, live)} />
-        <Select<number> value={s.fontWeight} onChange={(v) => set({ fontWeight: v })} options={[300, 400, 500, 700, 900].map((w) => ({ value: w, label: String(w) }))} />
+        <Select<number>
+          value={s.fontWeight}
+          onChange={(v) => set({ fontWeight: v })}
+          options={[300, 400, 500, 700, 900].map((w) => ({
+            value: w,
+            label: String(w),
+          }))}
+        />
         <button className={`rounded-md px-1.5 italic ${s.italic ? 'bg-accent/25 text-accenthi' : 'bg-bg3'}`} onClick={() => set({ italic: !s.italic })}>
           I
         </button>
@@ -313,13 +524,63 @@ function TextSection({ clip }: { clip: Clip }) {
         <ScrubNumber value={s.strokeWidth} min={0} max={50} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ strokeWidth: Math.round(v) }, live)} />
       </Row>
       <Row label={t('text.shadow')}>
-        <ScrubNumber value={s.shadowBlur} min={0} max={100} digits={0} title={t('text.shadowBlur')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ shadowBlur: Math.round(v), shadowOffsetX: s.shadowOffsetX || 0, shadowOffsetY: s.shadowOffsetY || (v > 0 ? 4 : 0) }, live)} />
+        <ScrubNumber
+          value={s.shadowBlur}
+          min={0}
+          max={100}
+          digits={0}
+          title={t('text.shadowBlur')}
+          onBegin={begin}
+          onEnd={end}
+          onChange={(v, live) =>
+            set(
+              {
+                shadowBlur: Math.round(v),
+                shadowOffsetX: s.shadowOffsetX || 0,
+                shadowOffsetY: s.shadowOffsetY || (v > 0 ? 4 : 0),
+              },
+              live,
+            )
+          }
+        />
       </Row>
       <Row label={t('text.background')}>
         <Toggle checked={!!s.background} onChange={(v) => set({ background: v ? 'rgba(0,0,0,0.6)' : '' })} />
-        {s.background && <input type="color" value={rgbaToHex(s.background)} onChange={(e) => set({ background: hexWithAlpha(e.target.value, s.background) })} className="h-5 w-8 cursor-pointer bg-transparent" title={t('text.bgColor')} />}
-        {s.background && <ScrubNumber value={s.backgroundPadding} min={0} max={200} digits={0} width={52} title={t('text.bgPadding')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ backgroundPadding: Math.round(v) }, live)} />}
-        {s.background && <ScrubNumber value={s.backgroundRadius ?? 0} min={0} max={200} digits={0} width={52} title={t('text.bgRadius')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ backgroundRadius: Math.round(v) }, live)} />}
+        {s.background && (
+          <input
+            type="color"
+            value={rgbaToHex(s.background)}
+            onChange={(e) => set({ background: hexWithAlpha(e.target.value, s.background) })}
+            className="h-5 w-8 cursor-pointer bg-transparent"
+            title={t('text.bgColor')}
+          />
+        )}
+        {s.background && (
+          <ScrubNumber
+            value={s.backgroundPadding}
+            min={0}
+            max={200}
+            digits={0}
+            width={52}
+            title={t('text.bgPadding')}
+            onBegin={begin}
+            onEnd={end}
+            onChange={(v, live) => set({ backgroundPadding: Math.round(v) }, live)}
+          />
+        )}
+        {s.background && (
+          <ScrubNumber
+            value={s.backgroundRadius ?? 0}
+            min={0}
+            max={200}
+            digits={0}
+            width={52}
+            title={t('text.bgRadius')}
+            onBegin={begin}
+            onEnd={end}
+            onChange={(v, live) => set({ backgroundRadius: Math.round(v) }, live)}
+          />
+        )}
       </Row>
       <Row label={t('text.origin')}>
         <Select
@@ -335,8 +596,26 @@ function TextSection({ clip }: { clip: Clip }) {
       </Row>
       {s.text.includes('\n') && (
         <Row label={t('text.secondary')}>
-          <ScrubNumber value={s.secondaryScale ?? 1} step={0.005} scale={100} min={0.2} max={2} digits={0} suffix=" %" title={t('text.secondaryScale')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ secondaryScale: v }, live)} />
-          <input type="color" value={s.secondaryColor || s.color} onChange={(e) => set({ secondaryColor: e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" title={t('text.secondaryColor')} />
+          <ScrubNumber
+            value={s.secondaryScale ?? 1}
+            step={0.005}
+            scale={100}
+            min={0.2}
+            max={2}
+            digits={0}
+            suffix=" %"
+            title={t('text.secondaryScale')}
+            onBegin={begin}
+            onEnd={end}
+            onChange={(v, live) => set({ secondaryScale: v }, live)}
+          />
+          <input
+            type="color"
+            value={s.secondaryColor || s.color}
+            onChange={(e) => set({ secondaryColor: e.target.value })}
+            className="h-5 w-8 cursor-pointer bg-transparent"
+            title={t('text.secondaryColor')}
+          />
         </Row>
       )}
     </Section>
@@ -349,7 +628,16 @@ function rgbaToHex(c: string): string {
   const m = c.match(/rgba?\(([^)]+)\)/);
   if (!m) return '#000000';
   const [r, g, b] = m[1].split(',').map((x) => parseInt(x));
-  return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v || 0)).toString(16).padStart(2, '0')).join('');
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) =>
+        Math.max(0, Math.min(255, v || 0))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }
 /** Neue Farbe übernehmen, Deckkraft der alten behalten */
 function hexWithAlpha(hex: string, old: string): string {
@@ -367,7 +655,15 @@ function ShapeSection({ clip }: { clip: Clip }) {
   return (
     <Section title={t('inspector.shape')}>
       <Row label={t('shape.type')}>
-        <Select<ShapeType> value={s.type} className="flex-1" onChange={(v) => set({ type: v })} options={types.map((x) => ({ value: x, label: t(`shape.${x}` as TKey) }))} />
+        <Select<ShapeType>
+          value={s.type}
+          className="flex-1"
+          onChange={(v) => set({ type: v })}
+          options={types.map((x) => ({
+            value: x,
+            label: t(`shape.${x}` as TKey),
+          }))}
+        />
       </Row>
       <Row label={t('shape.size')}>
         <ScrubNumber value={s.width} min={1} max={8000} digits={0} width={60} onBegin={begin} onEnd={end} onChange={(v, live) => set({ width: Math.round(v) }, live)} />
@@ -377,7 +673,18 @@ function ShapeSection({ clip }: { clip: Clip }) {
       {s.type !== 'line' && s.type !== 'arrow' && (
         <Row label={t('shape.fill')}>
           <Toggle checked={!!s.fill} onChange={(v) => set({ fill: v ? 'var(--zc-accenthi)' : '' })} />
-          {s.fill && <input type="color" value={rgbaToHex(s.fill)} onChange={(e) => set({ fill: s.fill.startsWith('rgba') ? hexWithAlpha(e.target.value, s.fill) : e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" />}
+          {s.fill && (
+            <input
+              type="color"
+              value={rgbaToHex(s.fill)}
+              onChange={(e) =>
+                set({
+                  fill: s.fill.startsWith('rgba') ? hexWithAlpha(e.target.value, s.fill) : e.target.value,
+                })
+              }
+              className="h-5 w-8 cursor-pointer bg-transparent"
+            />
+          )}
         </Row>
       )}
       <Row label={s.type === 'line' || s.type === 'arrow' ? t('shape.line') : t('shape.stroke')}>
@@ -412,7 +719,12 @@ function PipRow({ ids }: { ids: string[] }) {
 
 function PipGlyph({ id }: { id: PipId }) {
   const a = 'var(--zc-accenthi)';
-  const small = { tl: [2, 2], tr: [12, 2], bl: [2, 10], br: [12, 10] } as Record<string, [number, number]>;
+  const small = {
+    tl: [2, 2],
+    tr: [12, 2],
+    bl: [2, 10],
+    br: [12, 10],
+  } as Record<string, [number, number]>;
   return (
     <svg width="22" height="16" viewBox="0 0 22 16">
       <rect x="0.5" y="0.5" width="21" height="15" rx="2" fill="none" stroke="var(--zc-fg3)" />
@@ -429,19 +741,50 @@ function PipGlyph({ id }: { id: PipId }) {
 function AnimSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const t = useT();
   const fps = useSettings().fps;
-  const a: ClipAnim = clip.anim ?? { in: 'none', out: 'none', inDur: Math.round(fps * 0.6), outDur: Math.round(fps * 0.5) };
-  const set = (patch: Partial<ClipAnim>) => A.updateClips(ids, t('undo.anim'), (c) => ({ ...c, anim: { ...(c.anim ?? a), ...patch } }));
+  const a: ClipAnim = clip.anim ?? {
+    in: 'none',
+    out: 'none',
+    inDur: Math.round(fps * 0.6),
+    outDur: Math.round(fps * 0.5),
+  };
+  const set = (patch: Partial<ClipAnim>) =>
+    A.updateClips(ids, t('undo.anim'), (c) => ({
+      ...c,
+      anim: { ...(c.anim ?? a), ...patch },
+    }));
   const opts = ANIM_TYPES.filter((x) => clip.kind === 'text' || !TEXT_ONLY_ANIMS.has(x)).map((x) => ({ value: x, label: t(`anim.${x}` as TKey) }));
   const active = a.in !== 'none' || a.out !== 'none';
   return (
     <Section title={t('inspector.anim')} defaultOpen={active || clip.kind === 'text'}>
       <Row label={t('anim.in')}>
         <Select<ClipAnimType> value={a.in} className="flex-1" onChange={(v) => set({ in: v })} options={opts} />
-        {a.in !== 'none' && <ScrubNumber value={a.inDur / fps} step={0.02} min={0.05} max={clip.duration / fps} digits={2} suffix=" s" width={60} onChange={(v, live) => !live && set({ inDur: Math.max(1, Math.round(v * fps)) })} />}
+        {a.in !== 'none' && (
+          <ScrubNumber
+            value={a.inDur / fps}
+            step={0.02}
+            min={0.05}
+            max={clip.duration / fps}
+            digits={2}
+            suffix=" s"
+            width={60}
+            onChange={(v, live) => !live && set({ inDur: Math.max(1, Math.round(v * fps)) })}
+          />
+        )}
       </Row>
       <Row label={t('anim.out')}>
         <Select<ClipAnimType> value={a.out} className="flex-1" onChange={(v) => set({ out: v })} options={opts} />
-        {a.out !== 'none' && <ScrubNumber value={a.outDur / fps} step={0.02} min={0.05} max={clip.duration / fps} digits={2} suffix=" s" width={60} onChange={(v, live) => !live && set({ outDur: Math.max(1, Math.round(v * fps)) })} />}
+        {a.out !== 'none' && (
+          <ScrubNumber
+            value={a.outDur / fps}
+            step={0.02}
+            min={0.05}
+            max={clip.duration / fps}
+            digits={2}
+            suffix=" s"
+            width={60}
+            onChange={(v, live) => !live && set({ outDur: Math.max(1, Math.round(v * fps)) })}
+          />
+        )}
       </Row>
     </Section>
   );
@@ -450,6 +793,8 @@ function AnimSection({ clip, ids }: { clip: Clip; ids: string[] }) {
 function AudioSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const t = useT();
   const fps = useSettings().fps;
+  const [normTarget, setNormTarget] = useState(-14);
+  const [busy, setBusy] = useState(false);
   return (
     <Section title={t('inspector.audio')}>
       <Row label={t('prop.volume')}>
@@ -469,10 +814,47 @@ function AudioSection({ clip, ids }: { clip: Clip; ids: string[] }) {
         <ScrubNumber value={clip.props.pan} step={0.01} min={-1} max={1} digits={2} onBegin={begin} onEnd={end} onChange={(v, live) => A.setClipProp(ids, 'pan', v, live)} />
       </Row>
       <Row label={t('audio.fadeIn')}>
-        <ScrubNumber value={clip.fadeIn / fps} step={0.02} min={0} max={clip.duration / fps} digits={2} suffix=" s" onBegin={begin} onEnd={end} onChange={(v, live) => A.updateClips(ids, t('undo.property'), (c) => ({ ...c, fadeIn: Math.round(v * fps) }), live)} />
+        <ScrubNumber
+          value={clip.fadeIn / fps}
+          step={0.02}
+          min={0}
+          max={clip.duration / fps}
+          digits={2}
+          suffix=" s"
+          onBegin={begin}
+          onEnd={end}
+          onChange={(v, live) => A.updateClips(ids, t('undo.property'), (c) => ({ ...c, fadeIn: Math.round(v * fps) }), live)}
+        />
       </Row>
       <Row label={t('audio.fadeOut')}>
-        <ScrubNumber value={clip.fadeOut / fps} step={0.02} min={0} max={clip.duration / fps} digits={2} suffix=" s" onBegin={begin} onEnd={end} onChange={(v, live) => A.updateClips(ids, t('undo.property'), (c) => ({ ...c, fadeOut: Math.round(v * fps) }), live)} />
+        <ScrubNumber
+          value={clip.fadeOut / fps}
+          step={0.02}
+          min={0}
+          max={clip.duration / fps}
+          digits={2}
+          suffix=" s"
+          onBegin={begin}
+          onEnd={end}
+          onChange={(v, live) => A.updateClips(ids, t('undo.property'), (c) => ({ ...c, fadeOut: Math.round(v * fps) }), live)}
+        />
+      </Row>
+      <Row label={t('audio.normalize')} title={t('norm.tip')}>
+        <Select<number> value={normTarget} className="flex-1" onChange={setNormTarget} options={LOUDNESS_TARGETS} />
+        <button
+          className="shrink-0 rounded-md border border-line bg-bg3 px-2 py-0.5 hover:border-accent disabled:opacity-50"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await normalizeClips(ids, normTarget);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t('norm.button')}
+        </button>
       </Row>
     </Section>
   );
@@ -488,7 +870,10 @@ function ProjectInfo() {
       <div className="mb-3 text-fg3">{t('inspector.empty')}</div>
       <div className="space-y-1">
         <div>
-          {t('settings.resolution')}: <span className="text-fg">{s.width}×{s.height}</span>
+          {t('settings.resolution')}:{' '}
+          <span className="text-fg">
+            {s.width}×{s.height}
+          </span>
         </div>
         <div>
           {t('settings.fps')}: <span className="text-fg">{s.fps}</span>

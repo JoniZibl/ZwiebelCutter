@@ -4,7 +4,7 @@ Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf de
 
 Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
 
-> **Stand: Phase 3** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
+> **Stand: Phase 4** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
 
 ## Schnellstart
 
@@ -77,6 +77,10 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Untertitel**: `.srt`/`.vtt` importieren (Knopf im Titel-Tab oder einfach in den Media Pool ziehen) → eigene Untertitelspur „UT“ ganz oben. Liste im Titel-Tab: Klick springt hin, Doppelklick bearbeitet. „Stil auf alle Untertitel der Spur“ im Inspector überträgt Schrift, Hintergrund und Position. Export als `.srt`.
 - **Bild im Bild** (Inspector → Transformation): Ecken, Mitte, Vollbild und geteilter Bildschirm mit einem Klick.
 - **Tempo & Ton**: Rückwärts-Clips haben Ton (rückwärts), bei Tempoänderung bleibt die Tonhöhe erhalten („Tonhöhe beibehalten“ im Inspector abschaltbar)
+- **Farbe** (Arbeitsbereich „Farbe“): Farbräder Lift/Gamma/Gain mit Master-Regler, Kurven für Helligkeit und R/G/B (Klicken = Punkt, Doppelklick = entfernen), 3D-LUTs (`.cube`) importieren und mit Stärke mischen, **Vorher/Nachher**-Teiler im Viewer (verschiebbar), Korrektur auf alle ausgewählten Clips übertragen („Auf Auswahl übertragen“)
+- **Effekte** (Inspector → Effekte oder Effekt-Bibliothek): Schärfen, Glühen, Filmkorn, Chromatische Aberration, Verpixeln, Objektivverzerrung, Schlagschatten, Bewegungsunschärfe (aus echten Zwischenbildern), **Chromakey** (Grün/Blau oder eigene Farbe, Toleranz, Weichheit, Spill), **Masken** (Rechteck/Ellipse, Größe, Drehung, weiche Kante, umkehren), Übergang „Unschärfe“
+- **Audio-Effekte** (Arbeitsbereich „Audio“ → „FX“ an einer Spur oder am Master): Noise Gate, 6-Band-Equalizer mit ziehbarer Kurve, Kompressor mit Kennlinie und Pegelreduktions-Anzeige, Limiter mit 5 ms Vorausschau. Vorschau (AudioWorklet) und Export verwenden denselben Code.
+- **Lautheit**: LUFS-Anzeige nach EBU R128 am Master (Momentary/Short-term/Integrated/Peak); **Normalisieren** im Inspector misst einen Clip und setzt die Lautstärke auf −14, −16 oder −23 LUFS (Spitzen bleiben unter −1 dBFS)
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 - **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
@@ -87,17 +91,20 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Die Tonhöhenkorrektur (WSOLA) ist auf Sprache und Musik in normalen Tempi (ca. 50–200 %) ausgelegt; bei extremen Werten klingt sie hörbar „gerührt“.
 - Proxies werden nicht automatisch gelöscht, wenn ein Medium entfernt wird (Rechtsklick → „Proxy löschen“ vorher). In der eingebetteten Online-Version kann der Browser-Speicher (OPFS) gesperrt sein – Proxies bleiben dann nur bis zum Neuladen erhalten.
 - Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können ohne Proxies ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
-- Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 4/5, z. B. für Formate, die WebCodecs nicht kann).
+- Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 5).
+- Bewegungsunschärfe rendert jedes Bild 8-mal und kostet entsprechend Leistung (Vorschau ggf. auf 50 % stellen). Stabilisierung und die Node-Kette der Farbkorrektur folgen in Phase 5.
+- Audio-Effekte der Spuren **innerhalb** einer verschachtelten Sequenz werden nicht angewendet (der Ton läuft über die Spur der übergeordneten Timeline und deren Effekte). Der Limiter verzögert seine Spur um 5 ms (in Vorschau und Export gleich).
+- Die LUFS-Anzeige misst, was gerade abgespielt wird; „Zurücksetzen“ startet die integrierte Messung neu. Die Master-Lautstärke im Mixer ist nur die Abhörlautstärke und wirkt nicht auf den Export.
 - MKV/MOV-Dateien mit Codecs, die der Browser nicht dekodieren kann (z. B. ProRes, DNxHD, AC-3), werden beim Import als „nicht unterstützt“ markiert.
 - **SRT-Export geht nur in der lokalen Version**: Der eingebettete claude.ai-Rahmen erlaubt keine `.srt`-Downloads. Der Import funktioniert überall.
 - Untertitel-Formatierung (kursiv, Farben, Positionen aus der SRT/VTT-Datei) wird beim Import entfernt; Stil und Position legst du in ZwiebelCutter fest. Automatische Untertitel per Spracherkennung gibt es nicht.
 - Animationen haben feste Kurven; für eigene Bewegungen weiterhin Keyframes nutzen. Schreibmaschine/Wort für Wort zeigt einen Texthintergrund sofort in voller Größe.
-- Farbräder/Kurven/LUTs, EQ/Kompressor, Masken, Untertitel-Import u. a. sind sichtbar als „Phase X“ markiert und noch nicht verfügbar.
+- Was noch fehlt (z. B. Stabilisierung, Node-Kette), ist sichtbar als „Phase X“ markiert und noch nicht anklickbar.
 - Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
 
 ## Technik
 
-React 19 + TypeScript + Vite, Tailwind CSS v4, Zustand. Dekodieren/Enkodieren/Muxen über WebCodecs mit [mediabunny](https://mediabunny.dev) (MPL-2.0). Compositing per WebGL2-Shader (Fallback Canvas 2D), Audio über Web Audio API. Speicherung in IndexedDB/OPFS, Dateizugriff über File System Access API. Details: [DEVELOPMENT.md](DEVELOPMENT.md).
+React 19 + TypeScript + Vite, Tailwind CSS v4, Zustand. Dekodieren/Enkodieren/Muxen über WebCodecs mit [mediabunny](https://mediabunny.dev) (MPL-2.0). Compositing per WebGL2-Shader (Fallback Canvas 2D), Audio über Web Audio API mit AudioWorklet-Effektkette (gleicher DSP-Code im Export-Worker). Speicherung in IndexedDB/OPFS, Dateizugriff über File System Access API. Details: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Lizenz
 

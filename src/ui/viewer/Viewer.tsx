@@ -27,6 +27,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   const safe = useUiStore((s) => s.showSafeAreas);
   const grid = useUiStore((s) => s.showGrid);
   const checker = useUiStore((s) => s.showTransparency);
+  const compare = useUiStore((s) => s.compare);
   const easy = useUiStore((s) => s.mode === 'easy');
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
         <div className={`absolute ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
           <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
+          {compare > 0 && <CompareSplit x={compare} w={dw} />}
         </div>
         <FpsBadge />
       </div>
@@ -89,6 +91,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
             <input type="checkbox" checked={proxies} onChange={(e) => ui().set({ useProxies: e.target.checked })} /> {t('viewer.proxy')}
           </label>
           <div className="flex-1" />
+          <IconButton icon="compare" title={t('viewer.compare')} active={compare > 0} onClick={() => ui().set({ compare: compare > 0 ? 0 : 0.5 })} />
           <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />
           <IconButton icon="grid" title={t('viewer.grid')} active={grid} onClick={() => ui().set({ showGrid: !grid })} />
           <IconButton icon="image" title={t('viewer.transparency')} active={checker} onClick={() => ui().set({ showTransparency: !checker })} />
@@ -186,6 +189,40 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
  * Overlay: Safe Areas, Raster und Transformationsrahmen des ausgewählten
  * Clips. Ziehen verschiebt, Eckpunkte skalieren, oberer Griff rotiert.
  */
+/** Vorher/Nachher-Trennlinie (ziehbar) */
+function CompareSplit({ x, w }: { x: number; w: number }) {
+  const t = useT();
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <div className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[0.88rem] text-white">{t('viewer.before')}</div>
+      <div className="absolute right-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[0.88rem] text-white">{t('viewer.after')}</div>
+      <div
+        className="pointer-events-auto absolute inset-y-0 -ml-2 flex w-4 cursor-ew-resize justify-center"
+        style={{ left: x * w }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          const el = e.currentTarget.parentElement!;
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          const move = (ev: PointerEvent) => {
+            const r = el.getBoundingClientRect();
+            ui().set({ compare: Math.max(0.01, Math.min(0.99, (ev.clientX - r.left) / r.width)) });
+          };
+          const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+          };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        }}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <div className="h-full w-0.5 bg-white/85 shadow-[0_0_4px_rgba(0,0,0,0.6)]" />
+        <div className="absolute top-1/2 -mt-3 h-6 w-6 rounded-full border-2 border-white bg-black/50" />
+      </div>
+    </div>
+  );
+}
+
 function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; grid: boolean }) {
   const settings = useSettings();
   const selection = useUiStore((s) => s.selection);
@@ -205,7 +242,7 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
     const height = fullFrame ? settings.height : m?.height || settings.height;
     const props = propsAt(clip, frame - clip.start);
     const geo = layerGeometry(
-      { source: null as unknown as TexImageSource, width, height, rotation: 0, props, fx: { fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 }, flipH: false, flipV: false, blend: 'normal', static: true, fullFrame },
+      { source: null as unknown as TexImageSource, width, height, rotation: 0, props, fx: { fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1, blurAdd: 0 }, flipH: false, flipV: false, blend: 'normal', static: true, fullFrame },
       settings.width,
       settings.height,
       clip.kind === 'text' && clip.text ? textBounds(clip.text) : clip.kind === 'shape' && clip.shape ? [-clip.shape.width / 2, -clip.shape.height / 2, clip.shape.width / 2, clip.shape.height / 2] : undefined,

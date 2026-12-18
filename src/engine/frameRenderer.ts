@@ -15,7 +15,10 @@ export class StreamPool {
   private creating = new Map<string, Promise<VideoStream | null>>();
 
   /** preview = true → Proxies verwenden, sofern aktiviert */
-  constructor(private sources: MediaSources, private preview = false) {}
+  constructor(
+    private sources: MediaSources,
+    private preview = false,
+  ) {}
 
   async get(key: string, mediaId: string): Promise<VideoStream | null> {
     const s = this.streams.get(key);
@@ -114,54 +117,87 @@ function nestedPoolFor(c: Compositor): NestedPool {
   if (!p) {
     p = new NestedPool((w, h) => {
       const cv = new OffscreenCanvas(w, h);
-      return createCompositor(cv, { alpha: true, preserve: true, forceCanvas2d: c.kind === 'canvas2d' });
+      return createCompositor(cv, {
+        alpha: true,
+        preserve: true,
+        forceCanvas2d: c.kind === 'canvas2d',
+      });
     });
     defaultNestedPools.set(c, p);
   }
   return p;
 }
 
-async function collect(
-  project: Project,
-  tl: Timeline,
-  frame: number,
-  pool: StreamPool,
-  sources: MediaSources,
-  active: Set<string>,
-  stats: RenderStats,
-  depth: number,
-  prefix: string,
-): Promise<Plan> {
+async function collect(project: Project, tl: Timeline, frame: number, pool: StreamPool, sources: MediaSources, active: Set<string>, stats: RenderStats, depth: number, prefix: string): Promise<Plan> {
   const { width: W, height: H } = project.settings;
   const fps = project.settings.fps;
   const layers = resolveLayers(project, tl, frame, prefix);
   const items = await Promise.all(
     layers.map(async (l: Layer): Promise<PlanItem | null> => {
+      const grade = l.clip.grade ?? null;
       const base = {
         props: l.props,
         fx: l.fx,
         flipH: l.clip.flipH,
         flipV: l.clip.flipV,
         blend: l.clip.blendMode,
+        grade,
+        lut: grade?.lutId ? project.luts?.[grade.lutId] : undefined,
+        chroma: l.clip.chroma ?? null,
+        mask: l.clip.mask ?? null,
+        seed: Math.floor(frame),
       };
       if (l.clip.kind === 'text' && l.clip.text) {
         const c = renderText(l.clip.text, W, H, l.visibleChars);
-        return { ...base, source: c, width: W, height: H, rotation: 0, static: true, fullFrame: true };
+        return {
+          ...base,
+          source: c,
+          width: W,
+          height: H,
+          rotation: 0,
+          static: true,
+          fullFrame: true,
+        };
       }
       if (l.clip.kind === 'shape' && l.clip.shape) {
         const c = renderShape(l.clip.shape, W, H);
-        return { ...base, source: c, width: W, height: H, rotation: 0, static: true, fullFrame: true };
+        return {
+          ...base,
+          source: c,
+          width: W,
+          height: H,
+          rotation: 0,
+          static: true,
+          fullFrame: true,
+        };
       }
       if (l.clip.kind === 'solid') {
         const c = renderSolid(l.clip.solidColor ?? '#000000', W, H);
-        return { ...base, source: c, width: W, height: H, rotation: 0, static: true, fullFrame: true };
+        return {
+          ...base,
+          source: c,
+          width: W,
+          height: H,
+          rotation: 0,
+          static: true,
+          fullFrame: true,
+        };
       }
       if (l.clip.kind === 'compound') {
         const ntl = l.clip.timelineId ? project.timelines[l.clip.timelineId] : undefined;
         if (!ntl || depth >= MAX_DEPTH) return null;
         const nested = await collect(project, ntl, l.sourceTime * fps, pool, sources, active, stats, depth + 1, l.key + '/');
         nested.key = l.key;
-        return { ...base, source: null as unknown as TexImageSource, nested, width: W, height: H, rotation: 0, static: false, fullFrame: true };
+        return {
+          ...base,
+          source: null as unknown as TexImageSource,
+          nested,
+          width: W,
+          height: H,
+          rotation: 0,
+          static: false,
+          fullFrame: true,
+        };
       }
       const m = l.media;
       if (!m || !sources.has(m.id)) {
@@ -171,7 +207,14 @@ async function collect(
       if (m.kind === 'image') {
         const bmp = await sources.image(m.id);
         if (!bmp) return null;
-        return { ...base, source: bmp, width: bmp.width, height: bmp.height, rotation: 0, static: true };
+        return {
+          ...base,
+          source: bmp,
+          width: bmp.width,
+          height: bmp.height,
+          rotation: 0,
+          static: true,
+        };
       }
       const key = l.key;
       active.add(key);
@@ -190,19 +233,59 @@ async function collect(
       };
     }),
   );
-  return { items: items.filter((x): x is PlanItem => !!x), key: prefix };
+  const out: PlanItem[] = [];
+  items.forEach((it, i) => {
+    if (!it) return;
+    const l = layers[i];
+    const mb = l.props.motionBlur || 0;
+    if (mb > 0.001) {
+      const subs = motionSamples(project, tl, frame, prefix, l, mb);
+      if (subs) {
+        // Mittelwert über Teilbilder: k-tes Teilbild mit Gewicht 1/(k+1) darüberlegen
+        subs.forEach((props, k) =>
+          out.push({
+            ...it,
+            props,
+            fx: { ...it.fx, opacityMul: it.fx.opacityMul / (k + 1) },
+            sameSource: k > 0,
+          }),
+        );
+        return;
+      }
+    }
+    out.push(it);
+  });
+  return { items: out, key: prefix };
+}
+
+const MB_SAMPLES = 8;
+const MOVING: (keyof Layer['props'])[] = ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'anchorX', 'anchorY'];
+
+/** Eigenschaften zu Teilzeitpunkten innerhalb der Verschlusszeit (null = keine Bewegung) */
+function motionSamples(project: Project, tl: Timeline, frame: number, prefix: string, l: Layer, shutter: number) {
+  const res: Layer['props'][] = [];
+  for (let k = 0; k < MB_SAMPLES; k++) {
+    const t = frame + shutter * (k / (MB_SAMPLES - 1) - 0.5);
+    const sub = resolveLayers(project, tl, t, prefix).find((x) => x.key === l.key);
+    res.push(sub ? { ...sub.props, opacity: l.props.opacity } : l.props);
+  }
+  const moved = res.some((p) => MOVING.some((k) => Math.abs(p[k] - res[0][k]) > 1e-3));
+  return moved ? res : null;
 }
 
 /** Synchrones Zeichnen eines Plans (Bildquellen sind nur kurz gültig) */
 function draw(plan: Plan, compositor: Compositor, W: number, H: number, background: string, nestedPool: NestedPool) {
   const out: DrawItem[] = [];
+  let prev: TexImageSource | null = null;
   for (const it of plan.items) {
-    if (it.sample) it.source = it.sample.toCanvasImageSource() as TexImageSource;
+    if (it.sameSource && prev) it.source = prev;
+    else if (it.sample) it.source = it.sample.toCanvasImageSource() as TexImageSource;
     else if (it.nested) {
       const sub = nestedPool.get(it.nested.key, compositor.canvas.width, compositor.canvas.height);
       draw(it.nested, sub, W, H, 'transparent', nestedPool);
       it.source = sub.canvas as TexImageSource;
     }
+    prev = it.source;
     out.push(it);
     stats_layers++;
   }

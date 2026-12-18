@@ -67,6 +67,41 @@ export interface Track {
   pan: number;
   /** Videospur enthält Untertitel (SRT-Import/-Export) */
   subtitle?: boolean;
+  /** Audio-Effektkette der Spur (vor dem Fader) */
+  fx?: AudioFx;
+}
+
+export type EqBandType = 'highpass' | 'lowshelf' | 'peak' | 'highshelf' | 'lowpass';
+export interface EqBand {
+  type: EqBandType;
+  on: boolean;
+  /** Hz */
+  freq: number;
+  /** dB (Shelf/Peak) */
+  gain: number;
+  q: number;
+}
+/** Effektkette: Gate → EQ → Kompressor → Limiter */
+export interface AudioFx {
+  eq: { enabled: boolean; bands: EqBand[] };
+  gate: {
+    enabled: boolean;
+    threshold: number;
+    range: number;
+    attack: number;
+    hold: number;
+    release: number;
+  };
+  comp: {
+    enabled: boolean;
+    threshold: number;
+    ratio: number;
+    knee: number;
+    attack: number;
+    release: number;
+    makeup: number;
+  };
+  limiter: { enabled: boolean; ceiling: number; release: number };
 }
 
 /** compound = verschachtelte Sequenz (verweist auf eine eigene Timeline) */
@@ -98,6 +133,71 @@ export interface ClipProps {
   // Effekte (Basis)
   blur: number; // Pixel
   vignette: number; // 0..1
+  // Effekte (Phase 4) – fehlen bei alten Projekten, propsAt ergänzt Standardwerte
+  sharpen: number; // 0..2
+  glow: number; // 0..1
+  grain: number; // 0..1
+  pixelate: number; // Blockgröße in Projektpixeln (0 = aus)
+  aberration: number; // Pixel
+  lens: number; // -1..1 (Tonne/Kissen)
+  shadow: number; // Deckkraft 0..1
+  shadowDist: number; // Pixel
+  shadowBlur: number; // Pixel
+  motionBlur: number; // Verschlusswinkel als Anteil eines Frames 0..1
+}
+
+/** Farbrad: Farbverschiebung (r, g, b, je -1..1) und Hauptwert (m) */
+export type Wheel = [number, number, number, number];
+
+/** Kurvenpunkte [x, y] im Bereich 0..1, nach x sortiert */
+export type CurvePoints = [number, number][];
+
+/** Primäre Farbkorrektur (nicht animiert) */
+export interface ColorGrade {
+  lift: Wheel;
+  gamma: Wheel;
+  gain: Wheel;
+  /** Kurven: Gesamt (m) und je Kanal */
+  curves: { m: CurvePoints; r: CurvePoints; g: CurvePoints; b: CurvePoints };
+  /** 3D-LUT (Projekt-LUT-ID) und Stärke */
+  lutId: ID | null;
+  lutMix: number;
+}
+
+export interface ChromaKey {
+  enabled: boolean;
+  color: string;
+  /** Toleranz 0..1 */
+  similarity: number;
+  /** weiche Kante 0..1 */
+  smoothness: number;
+  /** Farbüberstrahlung entfernen 0..1 */
+  spill: number;
+}
+
+export interface Mask {
+  enabled: boolean;
+  shape: 'rect' | 'ellipse';
+  /** Mitte und Größe relativ zur Ebene (0..1) */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  rotation: number;
+  /** weiche Kante in Projektpixeln */
+  feather: number;
+  invert: boolean;
+}
+
+/** 3D-LUT aus einer .cube-Datei */
+export interface Lut {
+  id: ID;
+  name: string;
+  size: number;
+  /** RGB-Werte (size³ · 3), 16 bit, base64 */
+  data: string;
+  domainMin: [number, number, number];
+  domainMax: [number, number, number];
 }
 
 export type AnimatableProp = keyof ClipProps;
@@ -211,9 +311,15 @@ export interface Clip {
   anim?: ClipAnim | null;
   /** Form (kind = shape) */
   shape?: ShapeStyle;
+  /** Farbkorrektur (Räder, Kurven, LUT) */
+  grade?: ColorGrade | null;
+  /** Chromakey (Greenscreen) */
+  chroma?: ChromaKey | null;
+  /** Maske */
+  mask?: Mask | null;
 }
 
-export type TransitionType = 'dissolve' | 'fadeBlack' | 'fadeWhite' | 'wipe' | 'slide' | 'push' | 'zoom';
+export type TransitionType = 'dissolve' | 'fadeBlack' | 'fadeWhite' | 'wipe' | 'slide' | 'push' | 'zoom' | 'blur';
 
 export interface Marker {
   id: ID;
@@ -253,6 +359,10 @@ export interface Project {
   folders: Record<ID, Folder>;
   timelines: Record<ID, Timeline>;
   activeTimelineId: ID;
+  /** Importierte LUTs */
+  luts?: Record<ID, Lut>;
+  /** Effektkette der Summe (Master) */
+  masterFx?: AudioFx;
   /** Haupt-Timeline (wird exportiert). Fehlt bei alten Projekten → activeTimelineId */
   mainTimelineId?: ID;
   createdAt: number;

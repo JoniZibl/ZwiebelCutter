@@ -17,7 +17,7 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - ✅ Format-Abfrage beim ersten Video (z. B. Hochformat übernehmen)
 - ⏭ Verschoben: Wiedergabe-Engine in einen Worker (OffscreenCanvas) – kommt zusammen mit dem WebGPU-Compositor in Phase 4, da beide denselben Umbau brauchen
 
-## ✅ Phase 3 – Texte & Grafik (fertig, bereit zum Testen)
+## ✅ Phase 3 – Texte & Grafik (fertig)
 
 - ✅ Ein-/Ausblend-Animationen für alle Bild-Clips: Blende, Schieben (4 Richtungen), Pop, Zoom, Unschärfe; für Texte zusätzlich Schreibmaschine und Wort für Wort
 - ✅ Formen: Rechteck (mit Eckenradius), Ellipse, Dreieck, Stern, Linie, Pfeil – Füllung, Kontur, Größe
@@ -25,12 +25,13 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - ✅ Untertitel: SRT/VTT-Import (Knopf oder Drag & Drop), eigene Untertitelspur, Liste mit Bearbeitung, neue Untertitel am Playhead, Stil auf alle übertragen, SRT-Export (lokale Version)
 - ✅ Bild-im-Bild-Layouts: vier Ecken, Mitte, Vollbild, geteilter Bildschirm links/rechts
 
-## Phase 4 – Farbe, Effekte & Audio
+## ✅ Phase 4 – Farbe, Effekte & Audio (fertig, bereit zum Testen)
 
-- Farbräder (Lift/Gamma/Gain), Kurven, LUT-Import (.cube), Vorher/Nachher, einfache Node-Kette
-- Weitere Effekte: Schärfen, Glühen, Filmkorn, Chromakey, Masken, Bewegungsunschärfe, Stabilisierung
-- Audio: EQ, Kompressor, Limiter, Noise Gate, Normalisieren, Lautheitsmessung (LUFS)
-- WebGPU-Compositor (mit WebGL2-Fallback)
+- ✅ Farbräder (Lift/Gamma/Gain) mit Master-Regler, Kurven (Y/R/G/B), 3D-LUT-Import (.cube) mit Stärke, Vorher/Nachher-Teiler im Viewer, Korrektur auf ausgewählte Clips übertragen
+- ✅ Effekte: Schärfen, Glühen, Filmkorn, Chromatische Aberration, Verpixeln, Objektivverzerrung, Schlagschatten, Bewegungsunschärfe (echte Zwischenbilder), Chromakey (Grün/Blau/eigene Farbe, Spill-Unterdrückung), Masken (Rechteck/Ellipse, weiche Kante, umkehren), Übergang „Unschärfe“
+- ✅ Audio-Effekte je Spur und für den Master: Noise Gate, 6-Band-EQ mit Kurve, Kompressor, Limiter (Vorausschau) – Vorschau (AudioWorklet) und Export rechnen mit demselben Code
+- ✅ Lautheitsmessung nach EBU R128 (Momentary, Short-term, Integrated, Peak) am Master, Normalisieren von Clips auf −14/−16/−23 LUFS
+- ⏭ Verschoben nach Phase 5: Node-Kette (mehrere Korrekturen hintereinander), Stabilisierung (braucht Bewegungsanalyse), WebGPU-Compositor + Wiedergabe im Worker (WebGL2 reicht für alle aktuellen Effekte; Umbau zusammen mit den Profi-Funktionen)
 
 ## Phase 5 – Profi-Funktionen & Formate
 
@@ -38,3 +39,12 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - Mehrkamera-Schnitt, Spurgruppen
 - Renderwarteschlange, Hintergrund-Export mehrerer Formate
 - Leistungsprofile und Speicherverwaltung für sehr lange Projekte
+- Node-Kette für die Farbkorrektur, Stabilisierung
+- WebGPU-Compositor (mit WebGL2-Fallback), Wiedergabe-Engine im Worker
+
+## Phase 6 – Zusammenarbeit (Wunsch)
+
+- Einladungslink: Mitarbeiter öffnet den Link und arbeitet live im selben Projekt
+- Live-Cursor und Auswahl der anderen (Name/Farbe), „wer bearbeitet gerade welchen Clip“
+- Gleichzeitiges Bearbeiten ohne Konflikte (CRDT, z. B. Yjs), Verbindung Browser-zu-Browser (WebRTC)
+- Benötigt einen kleinen Vermittlungsdienst (Signaling) – Medien werden nicht übertragen, jeder nutzt lokale Kopien (automatisches Verknüpfen per Dateiname)
