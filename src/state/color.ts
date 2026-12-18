@@ -1,5 +1,5 @@
 /** Aktionen für Farbkorrektur, LUTs, Chromakey und Masken */
-import { defaultGrade, encodeLutData, parseCube } from '../core/color';
+import { defaultGrade, defaultNode, encodeLutData, getNode, MAX_NODES, parseCube, setNode } from '../core/color';
 import { uid } from '../core/defaults';
 import type { ChromaKey, Clip, ColorGrade, ID, Lut, Mask } from '../core/types';
 import { t } from '../i18n';
@@ -15,13 +15,71 @@ export function updateGrade(ids: ID[], fn: (g: ColorGrade) => ColorGrade, live =
   updateClips(ids, t('undo.grade'), (c) => ({ ...c, grade: fn(c.grade ?? defaultGrade()) }), live);
 }
 
-export function resetGrade(ids: ID[], part?: 'lift' | 'gamma' | 'gain' | 'curves' | 'lut') {
+/** Eine Node der Korrektur ändern (Clips ohne diese Node bleiben unverändert) */
+export function updateNode(ids: ID[], node: number, fn: (n: ColorGrade) => ColorGrade, live = false) {
+  updateClips(
+    ids,
+    t('undo.grade'),
+    (c) => {
+      const g = c.grade ?? defaultGrade();
+      if (!getNode(g, node)) return c;
+      return { ...c, grade: setNode(g, node, fn) };
+    },
+    live,
+  );
+}
+
+export function resetGrade(ids: ID[], part?: 'lift' | 'gamma' | 'gain' | 'curves' | 'lut' | 'qual', node = 0) {
   updateClips(ids, t('undo.grade'), (c) => {
     if (!c.grade) return c;
     if (!part) return { ...c, grade: null };
     const d = defaultGrade();
-    if (part === 'lut') return { ...c, grade: { ...c.grade, lutId: null, lutMix: 1 } };
-    return { ...c, grade: { ...c.grade, [part]: d[part] } };
+    if (!getNode(c.grade, node)) return c;
+    return {
+      ...c,
+      grade: setNode(c.grade, node, (n) => (part === 'lut' ? { ...n, lutId: null, lutMix: 1 } : part === 'qual' ? { ...n, qual: null } : { ...n, [part]: d[part] })),
+    };
+  });
+}
+
+/** Neue Node hinten anfügen; gibt ihren Index zurück */
+export function addNode(ids: ID[]): number {
+  let idx = 0;
+  updateClips(ids, t('undo.node'), (c) => {
+    const g = c.grade ?? defaultGrade();
+    const nodes = g.nodes ?? [];
+    if (nodes.length + 1 >= MAX_NODES) return c;
+    idx = Math.max(idx, nodes.length + 1);
+    return { ...c, grade: { ...g, nodes: [...nodes, defaultNode()] } };
+  });
+  return idx;
+}
+
+export function removeNode(ids: ID[], node: number) {
+  updateClips(ids, t('undo.node'), (c) => {
+    const g = c.grade;
+    if (!g || !getNode(g, node)) return c;
+    const nodes = g.nodes ?? [];
+    if (node === 0) {
+      // erste Node entfernen: die zweite rückt nach vorn
+      if (!nodes.length) return { ...c, grade: null };
+      return { ...c, grade: { ...nodes[0], nodes: nodes.slice(1) } };
+    }
+    return { ...c, grade: { ...g, nodes: nodes.filter((_, k) => k !== node - 1) } };
+  });
+}
+
+/** Node um eine Position verschieben (dir −1 = nach vorn) */
+export function moveNode(ids: ID[], node: number, dir: -1 | 1) {
+  updateClips(ids, t('undo.node'), (c) => {
+    const g = c.grade;
+    if (!g) return c;
+    const { nodes: rest, ...first } = g;
+    const list: ColorGrade[] = [first as ColorGrade, ...(rest ?? [])];
+    const j = node + dir;
+    if (!list[node] || !list[j]) return c;
+    [list[node], list[j]] = [list[j], list[node]];
+    return { ...c, grade: { ...list[0], nodes: list.slice(1) } };
   });
 }
 
@@ -72,8 +130,9 @@ export function removeLut(id: ID) {
       const clips = { ...tl.clips };
       for (const cid in clips) {
         const g = clips[cid].grade;
-        if (g?.lutId === id) {
-          clips[cid] = { ...clips[cid], grade: { ...g, lutId: null } };
+        if (g && (g.lutId === id || g.nodes?.some((n) => n.lutId === id))) {
+          const strip = (n: ColorGrade) => (n.lutId === id ? { ...n, lutId: null } : n);
+          clips[cid] = { ...clips[cid], grade: { ...strip(g), ...(g.nodes ? { nodes: g.nodes.map(strip) } : {}) } };
           changed = true;
         }
       }

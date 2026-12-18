@@ -37,6 +37,12 @@ interface UiState {
   theme: ThemeId;
   /** Vorher/Nachher-Teilung im Viewer (0 = aus, sonst Position 0..1) */
   compare: number;
+  /** Farbe: bearbeitete Node (0 = erste) */
+  colorNode: number;
+  /** Qualifier-Maske einer Node im Viewer zeigen */
+  qualView: { clipId: string; node: number } | null;
+  /** Pipette: Klick in den Viewer liefert die Farbe (0..1) */
+  colorPick: ((r: number, g: number, b: number) => void) | null;
   leftTab: LeftTab;
   mediaView: 'grid' | 'list';
   mediaSort: 'name' | 'date' | 'duration' | 'type';
@@ -86,6 +92,9 @@ export const useUiStore = create<UiState>((set) => ({
   sizes: { left: 300, right: 330, timeline: 330 },
   uiSize: 'auto',
   compare: 0,
+  colorNode: 0,
+  qualView: null,
+  colorPick: null,
   theme: 'zwiebel',
   leftTab: 'media',
   mediaView: 'grid',

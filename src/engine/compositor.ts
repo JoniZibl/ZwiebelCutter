@@ -6,7 +6,7 @@
  * Koordinaten werden in Projektpixeln gerechnet, daher ist das Ergebnis
  * unabhängig von der Canvas-Auflösung (Vorschauqualität) identisch zum Export.
  */
-import { curveTable, curvesNeutral, decodeLutData, wheelChannels } from '../core/color';
+import { activeNodes, curvesNeutral, decodeLutData, MAX_NODES, nodeCurveTable, wheelChannels } from '../core/color';
 import type { BlendMode, ChromaKey, ClipProps, ColorGrade, Lut, Mask } from '../core/types';
 import type { LayerFx } from './renderGraph';
 
@@ -27,7 +27,12 @@ export interface DrawItem {
   /** Quelle füllt das Projekt bereits (Text) – keine Einpassung */
   fullFrame?: boolean;
   grade?: ColorGrade | null;
-  lut?: Lut;
+  /** LUTs der aktiven Nodes (gleiche Reihenfolge wie activeNodes(grade)) */
+  luts?: (Lut | undefined)[];
+  /** Clip-ID (für die Qualifier-Maskenansicht) */
+  clipId?: string;
+  /** Stabilisierung: Korrektur vor der Clip-Transformation (Einheiten: Bildbreiten, Radiant) */
+  stab?: { dx: number; dy: number; da: number; ds: number; zoom: number } | null;
   chroma?: ChromaKey | null;
   mask?: Mask | null;
   /** Zufallsstartwert (Filmkorn) – Timeline-Frame */
@@ -43,6 +48,7 @@ export interface Compositor {
   render(items: DrawItem[], projectW: number, projectH: number, background: string): void;
   /** Vorher/Nachher: links von x (0..1) ohne Farbkorrektur; 0 = aus */
   setCompare(x: number): void;
+  setQualView(v: { clipId: string; node: number } | null): void;
   dispose(): void;
 }
 
@@ -63,7 +69,7 @@ precision highp sampler3D;
 in vec2 vUv; in vec2 vLocal;
 uniform sampler2D uTex;
 uniform sampler2D uCurve;
-uniform sampler3D uLut;
+uniform sampler3D uLut0, uLut1, uLut2, uLut3;
 uniform vec3 uL2U0, uL2U1;
 uniform vec4 uCrop;
 uniform vec2 uLayerSize;
@@ -73,9 +79,15 @@ uniform float uWipe; uniform vec2 uViewport;
 uniform vec2 uBlur; uniform float uVignette;
 uniform float uSharpen, uGlow, uGrain, uPixelate, uAberration, uLens, uSeed;
 uniform int uShadow; uniform float uShadowAlpha;
-uniform int uGrade; uniform vec3 uLift, uGamma, uGain;
-uniform int uCurves;
-uniform int uLutOn; uniform float uLutMix, uLutSize; uniform vec3 uLutMin, uLutMax;
+// Korrektur-Nodes (seriell)
+uniform int uNodeCount;
+uniform vec3 uNLift[4], uNGamma[4], uNGain[4];
+uniform float uNMix[4], uNSat[4];
+uniform int uNCurves[4], uNLut[4];
+uniform float uNLutMix[4], uNLutSize[4];
+uniform vec3 uNLutMin[4], uNLutMax[4];
+uniform int uNQual[4]; uniform vec4 uNQ1[4], uNQ2[4];
+uniform int uQualView;
 uniform int uKey; uniform vec3 uKeyColor; uniform float uKeySim, uKeySmooth, uKeySpill; uniform int uKeyCh;
 uniform int uMask; uniform vec4 uMaskBox; uniform float uMaskRot, uMaskFeather; uniform int uMaskEllipse, uMaskInvert;
 uniform float uSplit;
@@ -88,6 +100,48 @@ vec4 S(vec2 l){
 }
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+vec3 rgb2hsv(vec3 c){
+  float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn;
+  float h = 0.0;
+  if (d > 1e-6) {
+    if (mx == c.r) h = mod((c.g - c.b) / d + 6.0, 6.0);
+    else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
+    else h = (c.r - c.g) / d + 4.0;
+    h /= 6.0;
+  }
+  return vec3(h, mx > 1e-6 ? d / mx : 0.0, mx);
+}
+// Qualifier: q1 = (Farbton-Mitte, halbe Breite, weich, invertiert), q2 = (Sätt. min, max, Hell. min, max)
+float qualMask(vec4 q1, vec4 q2, vec3 c){
+  vec3 hsv = rgb2hsv(clamp(c, 0.0, 1.0));
+  float l = luma(c);
+  float soft = max(q1.z, 0.001);
+  float dh = abs(fract(hsv.x - q1.x + 0.5) - 0.5);
+  float mh = q1.y >= 0.5 ? 1.0 : 1.0 - smoothstep(q1.y, q1.y + soft * 0.15, dh);
+  float ms = (q2.x <= 0.0 ? 1.0 : smoothstep(q2.x - soft * 0.2, q2.x, hsv.y)) * (q2.y >= 1.0 ? 1.0 : 1.0 - smoothstep(q2.y, q2.y + soft * 0.2, hsv.y));
+  float ml = (q2.z <= 0.0 ? 1.0 : smoothstep(q2.z - soft * 0.2, q2.z, l)) * (q2.w >= 1.0 ? 1.0 : 1.0 - smoothstep(q2.w, q2.w + soft * 0.2, l));
+  float m = mh * ms * ml;
+  return q1.w > 0.5 ? 1.0 - m : m;
+}
+vec3 gradeNode(int i, vec3 rgb, sampler3D lut){
+  vec3 o = rgb * uNGain[i] + uNLift[i] * (1.0 - rgb);
+  o = pow(max(o, 0.0), uNGamma[i]);
+  if (uNSat[i] != 1.0) { float lm = luma(o); o = mix(vec3(lm), o, uNSat[i]); }
+  if (uNCurves[i] == 1) {
+    vec3 q = clamp(o, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0;
+    float row = (float(i) + 0.5) / 4.0;
+    o = vec3(texture(uCurve, vec2(q.r, row)).r, texture(uCurve, vec2(q.g, row)).g, texture(uCurve, vec2(q.b, row)).b);
+  }
+  if (uNLut[i] == 1) {
+    vec3 q = clamp((o - uNLutMin[i]) / (uNLutMax[i] - uNLutMin[i]), 0.0, 1.0);
+    q = q * ((uNLutSize[i] - 1.0) / uNLutSize[i]) + 0.5 / uNLutSize[i];
+    o = mix(o, texture(lut, q).rgb, uNLutMix[i]);
+  }
+  float k = uNMix[i];
+  if (uNQual[i] == 1) k *= qualMask(uNQ1[i], uNQ2[i], rgb);
+  return mix(rgb, o, k);
+}
 
 vec2 rgb2cbcr(vec3 c){ return vec2(-0.168736*c.r - 0.331264*c.g + 0.5*c.b, 0.5*c.r - 0.418688*c.g - 0.081312*c.b); }
 
@@ -168,20 +222,13 @@ void main(){
     rgb = (rgb - 0.5) * uContrast + 0.5;
     float lm = luma(rgb);
     rgb = mix(vec3(lm), rgb, uSaturation);
-    // Lift / Gamma / Gain
-    if (uGrade == 1) {
-      rgb = rgb * uGain + uLift * (1.0 - rgb);
-      rgb = pow(max(rgb, 0.0), uGamma);
-    }
-    if (uCurves == 1) {
-      vec3 q = clamp(rgb, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0;
-      rgb = vec3(texture(uCurve, vec2(q.r, 0.5)).r, texture(uCurve, vec2(q.g, 0.5)).g, texture(uCurve, vec2(q.b, 0.5)).b);
-    }
-    if (uLutOn == 1) {
-      vec3 q = clamp((rgb - uLutMin) / (uLutMax - uLutMin), 0.0, 1.0);
-      q = q * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize;
-      rgb = mix(rgb, texture(uLut, q).rgb, uLutMix);
-    }
+    // Korrektur-Nodes der Reihe nach; Qualifier-Ansicht zeigt die Maske einer Node
+    float qv = -1.0;
+    if (uNodeCount > 0) { if (uQualView == 0) qv = uNQual[0] == 1 ? qualMask(uNQ1[0], uNQ2[0], rgb) : 1.0; rgb = gradeNode(0, rgb, uLut0); }
+    if (uNodeCount > 1) { if (uQualView == 1) qv = uNQual[1] == 1 ? qualMask(uNQ1[1], uNQ2[1], rgb) : 1.0; rgb = gradeNode(1, rgb, uLut1); }
+    if (uNodeCount > 2) { if (uQualView == 2) qv = uNQual[2] == 1 ? qualMask(uNQ1[2], uNQ2[2], rgb) : 1.0; rgb = gradeNode(2, rgb, uLut2); }
+    if (uNodeCount > 3) { if (uQualView == 3) qv = uNQual[3] == 1 ? qualMask(uNQ1[3], uNQ2[3], rgb) : 1.0; rgb = gradeNode(3, rgb, uLut3); }
+    if (qv >= 0.0) { float a0 = alpha * uOpacity; outColor = vec4(vec3(qv) * a0, a0); return; }
   }
   // Glühen: helle Bereiche weich überlagern
   if (uGlow > 0.0) {
@@ -215,7 +262,26 @@ void main(){
 const UNIFORMS = [
   'uTex',
   'uCurve',
-  'uLut',
+  'uLut0',
+  'uLut1',
+  'uLut2',
+  'uLut3',
+  'uNodeCount',
+  'uNLift',
+  'uNGamma',
+  'uNGain',
+  'uNMix',
+  'uNSat',
+  'uNCurves',
+  'uNLut',
+  'uNLutMix',
+  'uNLutSize',
+  'uNLutMin',
+  'uNLutMax',
+  'uNQual',
+  'uNQ1',
+  'uNQ2',
+  'uQualView',
   'uL2U0',
   'uL2U1',
   'uCrop',
@@ -241,16 +307,6 @@ const UNIFORMS = [
   'uSeed',
   'uShadow',
   'uShadowAlpha',
-  'uGrade',
-  'uLift',
-  'uGamma',
-  'uGain',
-  'uCurves',
-  'uLutOn',
-  'uLutMix',
-  'uLutSize',
-  'uLutMin',
-  'uLutMax',
   'uKey',
   'uKeyColor',
   'uKeySim',
@@ -312,7 +368,16 @@ export function layerGeometry(it: DrawItem, W: number, H: number, box?: [number,
     ay = p.anchorY;
   const tx = p.x + it.fx.offsetX,
     ty = p.y;
-  const tf = (x: number, y: number): [number, number] => {
+  const st = it.stab;
+  const sc = st ? st.ds * st.zoom : 1,
+    scos = st ? Math.cos(st.da) * sc : 1,
+    ssin = st ? Math.sin(st.da) * sc : 0,
+    sdx = st ? st.dx * baseW : 0,
+    sdy = st ? st.dy * baseW : 0;
+  const tf = (x0: number, y0: number): [number, number] => {
+    // Stabilisierung zuerst (um die Bildmitte), dann die Clip-Transformation
+    const x = st ? x0 * scos - y0 * ssin + sdx : x0,
+      y = st ? x0 * ssin + y0 * scos + sdy : y0;
     const lx = (x - ax) * sx,
       ly = (y - ay) * sy;
     return [lx * cos - ly * sin + ax + tx, lx * sin + ly * cos + ay + ty];
@@ -420,12 +485,12 @@ class WebGLCompositor implements Compositor {
     return t;
   }
 
-  private makeCurve(table: Float32Array, size: number) {
+  private makeCurve(table: Float32Array, size: number, rows = 1) {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE1);
     const t = this.newTexture();
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, size, 1, 0, gl.RGBA, gl.FLOAT, table);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, size, rows, 0, gl.RGBA, gl.FLOAT, table);
     gl.activeTexture(gl.TEXTURE0);
     return t;
   }
@@ -451,7 +516,7 @@ class WebGLCompositor implements Compositor {
   private curveFor(g: ColorGrade) {
     let t = this.curveTextures.get(g);
     if (!t) {
-      t = this.makeCurve(curveTable(g), 256);
+      t = this.makeCurve(nodeCurveTable(activeNodes(g)), 256, MAX_NODES);
       this.curveTextures.set(g, t);
       this.curveList.push(t);
       // ältere Kurven freigeben (Bearbeitung erzeugt laufend neue Objekte)
@@ -468,6 +533,12 @@ class WebGLCompositor implements Compositor {
     }
     return t;
   }
+
+  /** Maske des Qualifiers einer Node für einen Clip anzeigen (Vorschau) */
+  setQualView(v: { clipId: string; node: number } | null) {
+    this.qualView = v;
+  }
+  private qualView: { clipId: string; node: number } | null = null;
 
   setCompare(x: number) {
     this.split = x;
@@ -514,7 +585,10 @@ class WebGLCompositor implements Compositor {
     gl.enable(gl.BLEND);
     gl.uniform1i(L.uTex, 0);
     gl.uniform1i(L.uCurve, 1);
-    gl.uniform1i(L.uLut, 2);
+    gl.uniform1i(L.uLut0, 2);
+    gl.uniform1i(L.uLut1, 3);
+    gl.uniform1i(L.uLut2, 4);
+    gl.uniform1i(L.uLut3, 5);
     gl.uniform2f(L.uViewport, cw, ch);
     gl.uniform1f(L.uSplit, this.split);
     gl.activeTexture(gl.TEXTURE0);
@@ -569,31 +643,86 @@ class WebGLCompositor implements Compositor {
       gl.uniform1f(L.uAberration, p.aberration || 0);
       gl.uniform1f(L.uLens, p.lens || 0);
       gl.uniform1f(L.uSeed, (it.seed ?? 0) % 997);
-      // Farbkorrektur
-      const g = it.grade;
-      if (g) {
-        const w = wheelChannels(g);
-        gl.uniform1i(L.uGrade, 1);
-        gl.uniform3f(L.uLift, w.lift[0], w.lift[1], w.lift[2]);
-        gl.uniform3f(L.uGamma, w.gamma[0], w.gamma[1], w.gamma[2]);
-        gl.uniform3f(L.uGain, w.gain[0], w.gain[1], w.gain[2]);
-      } else gl.uniform1i(L.uGrade, 0);
-      const useCurves = !!g && !curvesNeutral(g);
-      gl.uniform1i(L.uCurves, useCurves ? 1 : 0);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, useCurves ? this.curveFor(g!) : this.dummyCurve);
-      gl.activeTexture(gl.TEXTURE2);
-      if (g?.lutId && it.lut) {
-        gl.bindTexture(gl.TEXTURE_3D, this.lutFor(it.lut));
-        gl.uniform1i(L.uLutOn, 1);
-        gl.uniform1f(L.uLutMix, g.lutMix);
-        gl.uniform1f(L.uLutSize, it.lut.size);
-        gl.uniform3f(L.uLutMin, ...it.lut.domainMin);
-        gl.uniform3f(L.uLutMax, ...it.lut.domainMax);
+      // Farbkorrektur: aktive Nodes
+      const nodes = activeNodes(it.grade);
+      const n = nodes.length;
+      gl.uniform1i(L.uNodeCount, n);
+      if (n) {
+        const lift = new Float32Array(12),
+          gam = new Float32Array(12),
+          gain = new Float32Array(12),
+          lmin = new Float32Array(12),
+          lmax = new Float32Array(12).fill(1),
+          q1 = new Float32Array(16),
+          q2 = new Float32Array(16);
+        const mix = new Float32Array(4),
+          sat = new Float32Array(4),
+          lmix = new Float32Array(4),
+          lsize = new Float32Array(4).fill(2);
+        const curves = new Int32Array(4),
+          lutOn = new Int32Array(4),
+          qual = new Int32Array(4);
+        nodes.forEach((nd, i) => {
+          const w = wheelChannels(nd);
+          lift.set(w.lift, i * 3);
+          gam.set(w.gamma, i * 3);
+          gain.set(w.gain, i * 3);
+          mix[i] = nd.mix ?? 1;
+          sat[i] = nd.sat ?? 1;
+          curves[i] = curvesNeutral(nd) ? 0 : 1;
+          const lut = it.luts?.[i];
+          gl.activeTexture(gl.TEXTURE2 + i);
+          if (nd.lutId && lut) {
+            gl.bindTexture(gl.TEXTURE_3D, this.lutFor(lut));
+            lutOn[i] = 1;
+            lmix[i] = nd.lutMix;
+            lsize[i] = lut.size;
+            lmin.set(lut.domainMin, i * 3);
+            lmax.set(lut.domainMax, i * 3);
+          } else gl.bindTexture(gl.TEXTURE_3D, this.dummyLut);
+          const q = nd.qual;
+          if (q?.enabled) {
+            qual[i] = 1;
+            q1.set([q.hue / 360, q.hueWidth / 360, q.soft, q.invert ? 1 : 0], i * 4);
+            q2.set([q.sat[0], q.sat[1], q.lum[0], q.lum[1]], i * 4);
+          }
+        });
+        for (let i = n; i < MAX_NODES; i++) {
+          gl.activeTexture(gl.TEXTURE2 + i);
+          gl.bindTexture(gl.TEXTURE_3D, this.dummyLut);
+        }
+        gl.uniform3fv(L.uNLift, lift);
+        gl.uniform3fv(L.uNGamma, gam);
+        gl.uniform3fv(L.uNGain, gain);
+        gl.uniform1fv(L.uNMix, mix);
+        gl.uniform1fv(L.uNSat, sat);
+        gl.uniform1iv(L.uNCurves, curves);
+        gl.uniform1iv(L.uNLut, lutOn);
+        gl.uniform1fv(L.uNLutMix, lmix);
+        gl.uniform1fv(L.uNLutSize, lsize);
+        gl.uniform3fv(L.uNLutMin, lmin);
+        gl.uniform3fv(L.uNLutMax, lmax);
+        gl.uniform1iv(L.uNQual, qual);
+        gl.uniform4fv(L.uNQ1, q1);
+        gl.uniform4fv(L.uNQ2, q2);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, curves.some((c) => c) ? this.curveFor(it.grade!) : this.dummyCurve);
       } else {
-        gl.bindTexture(gl.TEXTURE_3D, this.dummyLut);
-        gl.uniform1i(L.uLutOn, 0);
+        for (let i = 0; i < MAX_NODES; i++) {
+          gl.activeTexture(gl.TEXTURE2 + i);
+          gl.bindTexture(gl.TEXTURE_3D, this.dummyLut);
+        }
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.dummyCurve);
       }
+      // Qualifier-Maske anzeigen (Index unter den aktiven Nodes)
+      const qv = this.qualView;
+      let qvi = -1;
+      if (qv && it.clipId === qv.clipId && it.grade) {
+        const target = [it.grade, ...(it.grade.nodes ?? [])][qv.node];
+        qvi = target ? nodes.indexOf(target) : -1;
+      }
+      gl.uniform1i(L.uQualView, qvi);
       gl.activeTexture(gl.TEXTURE0);
       // Chromakey
       const k = it.chroma;
@@ -749,6 +878,7 @@ class Canvas2DCompositor implements Compositor {
     }
   }
   setCompare() {}
+  setQualView() {}
   dispose() {}
 }
 

@@ -2,6 +2,8 @@
  * Gemeinsamer Frame-Renderer für Vorschau UND Export: löst Ebenen auf, holt die
  * passenden dekodierten Frames und übergibt alles an den Compositor.
  */
+import { activeNodes } from '../core/color';
+import { stabAt } from '../core/motion';
 import type { Project, Timeline } from '../core/types';
 import type { MediaSources } from '../media/mediaSources';
 import type { VideoSample } from 'mediabunny';
@@ -142,7 +144,9 @@ async function collect(project: Project, tl: Timeline, frame: number, pool: Stre
         flipV: l.clip.flipV,
         blend: l.clip.blendMode,
         grade,
-        lut: grade?.lutId ? project.luts?.[grade.lutId] : undefined,
+        luts: activeNodes(grade).map((n) => (n.lutId ? project.luts?.[n.lutId] : undefined)),
+        stab: l.clip.stab?.enabled && l.media?.motion ? stabAt(l.media.motion, l.clip.stab, l.sourceTime, (l.media.width || 16) / (l.media.height || 9)) : null,
+        clipId: l.clip.id,
         chroma: l.clip.chroma ?? null,
         mask: l.clip.mask ?? null,
         seed: Math.floor(frame),

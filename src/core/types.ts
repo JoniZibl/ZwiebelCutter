@@ -41,6 +41,28 @@ export interface MediaItem {
   error?: string;
   addedAt: number;
   favorite?: boolean;
+  /** Bewegungsanalyse für die Stabilisierung */
+  motion?: MotionData;
+}
+
+/** Ergebnis der Bewegungsanalyse eines Videos */
+export interface MotionData {
+  /** analysierter Bereich der Quelle in Sekunden */
+  t0: number;
+  t1: number;
+  /** base64 Float32: je Bild Zeit, dx, dy, da, ds */
+  data: string;
+}
+
+/** Stabilisierung eines Clips */
+export interface Stabilization {
+  enabled: boolean;
+  /** 'smooth' = Bewegung glätten, 'lock' = wie auf dem Stativ */
+  mode: 'smooth' | 'lock';
+  /** Glättung 0..1 */
+  smooth: number;
+  /** Vergrößerung gegen Ränder (0 = automatisch) */
+  zoom: number;
 }
 
 export interface Folder {
@@ -162,6 +184,32 @@ export interface ColorGrade {
   /** 3D-LUT (Projekt-LUT-ID) und Stärke */
   lutId: ID | null;
   lutMix: number;
+  /** Node-Name (leer = Nummer) */
+  name?: string;
+  /** Node aktiv (Standard: an) */
+  on?: boolean;
+  /** Deckkraft der Node 0..1 (Standard 1) */
+  mix?: number;
+  /** Sättigung der Node 0..2 (Standard 1) */
+  sat?: number;
+  /** Farbbereich, auf den die Node wirkt */
+  qual?: Qualifier | null;
+  /** weitere Nodes, die nach dieser (der ersten) der Reihe nach wirken */
+  nodes?: ColorGrade[];
+}
+
+/** HSL-Qualifier: begrenzt eine Korrektur auf einen Farbton-/Sättigungs-/Helligkeitsbereich */
+export interface Qualifier {
+  enabled: boolean;
+  /** Farbton-Mitte in Grad 0..360 */
+  hue: number;
+  /** halbe Breite in Grad 0..180 (180 = alle Farbtöne) */
+  hueWidth: number;
+  sat: [number, number];
+  lum: [number, number];
+  /** weiche Kante 0..1 */
+  soft: number;
+  invert: boolean;
 }
 
 export interface ChromaKey {
@@ -317,6 +365,8 @@ export interface Clip {
   chroma?: ChromaKey | null;
   /** Maske */
   mask?: Mask | null;
+  /** Bildstabilisierung */
+  stab?: Stabilization | null;
 }
 
 export type TransitionType = 'dissolve' | 'fadeBlack' | 'fadeWhite' | 'wipe' | 'slide' | 'push' | 'zoom' | 'blur';

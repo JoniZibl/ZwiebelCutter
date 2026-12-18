@@ -2,7 +2,7 @@
  * Farbkorrektur-Bausteine ohne GPU: Kurven, Lift/Gamma/Gain (Referenz),
  * .cube-LUT-Parser. Der Shader im Compositor rechnet dieselben Formeln.
  */
-import type { ColorGrade, CurvePoints, Lut, Wheel } from './types';
+import type { ColorGrade, CurvePoints, Lut, Qualifier, Wheel } from './types';
 
 export const NEUTRAL_WHEEL: Wheel = [0, 0, 0, 0];
 export const LINEAR_CURVE: CurvePoints = [
@@ -29,9 +29,88 @@ export function defaultGrade(): ColorGrade {
 const wheelNeutral = (w: Wheel) => w.every((v) => Math.abs(v) < 1e-6);
 export const curveNeutral = (c: CurvePoints) => c.length === 2 && c[0][0] === 0 && c[0][1] === 0 && c[1][0] === 1 && c[1][1] === 1;
 
+/** Höchstzahl an Korrektur-Nodes je Clip (so viele verarbeitet der Shader) */
+export const MAX_NODES = 4;
+
+/** Alle Nodes der Korrektur in Reihenfolge (erste = die Korrektur selbst) */
+export function gradeNodes(g: ColorGrade | null | undefined): ColorGrade[] {
+  if (!g) return [];
+  return [g, ...(g.nodes ?? [])].slice(0, MAX_NODES);
+}
+
+/** Wirkt diese einzelne Node auf das Bild? */
+export function nodeIsNeutral(n: ColorGrade): boolean {
+  if (n.on === false || (n.mix ?? 1) <= 0) return true;
+  if (n.qual?.enabled) return false; // Maske soll sichtbar sein, auch ohne Korrektur
+  return wheelNeutral(n.lift) && wheelNeutral(n.gamma) && wheelNeutral(n.gain) && curvesNeutral(n) && !n.lutId && Math.abs((n.sat ?? 1) - 1) < 1e-6;
+}
+
+/** Nodes, die tatsächlich gerechnet werden müssen */
+export function activeNodes(g: ColorGrade | null | undefined): ColorGrade[] {
+  return gradeNodes(g).filter((n) => !nodeIsNeutral(n));
+}
+
 export function gradeIsNeutral(g: ColorGrade | null | undefined): boolean {
-  if (!g) return true;
-  return wheelNeutral(g.lift) && wheelNeutral(g.gamma) && wheelNeutral(g.gain) && curvesNeutral(g) && !g.lutId;
+  return activeNodes(g).length === 0;
+}
+
+/** Neue, neutrale Node */
+export function defaultNode(): ColorGrade {
+  return { ...defaultGrade(), on: true, mix: 1 };
+}
+
+export function defaultQualifier(): Qualifier {
+  return { enabled: true, hue: 25, hueWidth: 25, sat: [0.12, 1], lum: [0.08, 0.95], soft: 0.4, invert: false };
+}
+
+/** Node lesen/ersetzen nach Index (0 = Basis-Node) */
+export function getNode(g: ColorGrade, i: number): ColorGrade | undefined {
+  return i === 0 ? g : g.nodes?.[i - 1];
+}
+export function setNode(g: ColorGrade, i: number, fn: (n: ColorGrade) => ColorGrade): ColorGrade {
+  if (i === 0) {
+    const { nodes, ...rest } = g;
+    const next = fn(rest as ColorGrade);
+    return nodes ? { ...next, nodes } : next;
+  }
+  const list = g.nodes ?? [];
+  if (!list[i - 1]) return g;
+  return { ...g, nodes: list.map((n, k) => (k === i - 1 ? fn(n) : n)) };
+}
+
+const smooth = (e0: number, e1: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** RGB (0..1) → HSV (h 0..1) wie im Shader */
+export function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b),
+    d = mx - mn;
+  let h = 0;
+  if (d > 1e-6) {
+    if (mx === r) h = ((g - b) / d + 6) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return [h, mx > 1e-6 ? d / mx : 0, mx];
+}
+
+/** Maske des Qualifiers für eine Farbe (identisch zum Shader) */
+export function qualifierMask(q: Qualifier, r: number, g: number, b: number): number {
+  const [h, s] = rgbToHsv(Math.max(0, Math.min(1, r)), Math.max(0, Math.min(1, g)), Math.max(0, Math.min(1, b)));
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const soft = Math.max(q.soft, 0.001);
+  const hc = q.hue / 360,
+    hw = q.hueWidth / 360;
+  const dh = Math.abs(((((h - hc + 0.5) % 1) + 1) % 1) - 0.5);
+  const mh = hw >= 0.5 ? 1 : 1 - smooth(hw, hw + soft * 0.15, dh);
+  const ms = (q.sat[0] <= 0 ? 1 : smooth(q.sat[0] - soft * 0.2, q.sat[0], s)) * (q.sat[1] >= 1 ? 1 : 1 - smooth(q.sat[1], q.sat[1] + soft * 0.2, s));
+  const ml = (q.lum[0] <= 0 ? 1 : smooth(q.lum[0] - soft * 0.2, q.lum[0], l)) * (q.lum[1] >= 1 ? 1 : 1 - smooth(q.lum[1], q.lum[1] + soft * 0.2, l));
+  const m = mh * ms * ml;
+  return q.invert ? 1 - m : m;
 }
 export function curvesNeutral(g: ColorGrade): boolean {
   return curveNeutral(g.curves.m) && curveNeutral(g.curves.r) && curveNeutral(g.curves.g) && curveNeutral(g.curves.b);
@@ -126,6 +205,24 @@ export function curveFn(points: CurvePoints): (x: number) => number {
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/** Kurventabellen aller Nodes untereinander (256 × MAX_NODES, RGBA float) */
+export function nodeCurveTable(nodes: ColorGrade[], size = 256): Float32Array {
+  const out = new Float32Array(size * 4 * MAX_NODES);
+  for (let i = 0; i < MAX_NODES; i++) {
+    const row = nodes[i] ? curveTable(nodes[i], size) : null;
+    for (let k = 0; k < size; k++) {
+      const o = (i * size + k) * 4;
+      if (row) out.set(row.subarray(k * 4, k * 4 + 4), o);
+      else {
+        const x = k / (size - 1);
+        out[o] = out[o + 1] = out[o + 2] = x;
+        out[o + 3] = 1;
+      }
+    }
+  }
+  return out;
+}
 
 /** Kurventabelle (256 × RGBA, float): Kanal-Kurve(Gesamtkurve(x)) */
 export function curveTable(g: ColorGrade, size = 256): Float32Array {

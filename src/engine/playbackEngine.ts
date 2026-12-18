@@ -60,6 +60,10 @@ class PlaybackEngine {
         this.requestRender(playback().frame, true);
       }
       if (s.useProxies !== prev.useProxies) this.setProxyMode(s.useProxies);
+      if (s.qualView !== prev.qualView) {
+        this.compositor?.setQualView(s.qualView);
+        this.requestRender(playback().frame, true);
+      }
       if (s.compare !== prev.compare) {
         this.compositor?.setCompare(s.compare);
         this.requestRender(playback().frame, true);
@@ -98,6 +102,7 @@ class PlaybackEngine {
     this.canvas = canvas;
     this.compositor = createCompositor(canvas);
     this.compositor.setCompare(ui().compare);
+    this.compositor.setQualView(ui().qualView);
     playback().set({ effectiveQuality: ui().previewQuality });
     this.applySize();
     this.requestRender(playback().frame, true);
@@ -293,6 +298,20 @@ class PlaybackEngine {
 
   get audioEngine() {
     return this.ensureAudio();
+  }
+
+  /** Rendert das aktuelle Bild neu und kopiert es synchron im Render-Callback (WebGL-Puffer ist danach evtl. leer) */
+  grab(target: OffscreenCanvas | HTMLCanvasElement): Promise<boolean> {
+    return new Promise((res) => {
+      const cb = () => {
+        clearTimeout(to);
+        this.onRendered.delete(cb);
+        res(this.snapshot(target));
+      };
+      const to = setTimeout(() => (this.onRendered.delete(cb), res(false)), 3000);
+      this.onRendered.add(cb);
+      this.requestRender(playback().frame, true);
+    });
   }
 
   /** Liest das aktuell gerenderte Bild in ein kleines Canvas (z. B. für Scopes) */

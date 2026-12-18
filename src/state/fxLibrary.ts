@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { updateClips } from './actions';
 import { getProject } from './projectStore';
 import { DEFAULT_CHROMA, DEFAULT_MASK } from './color';
+import { stabilizeClips } from './stabilize';
 
 export interface FxPreset {
   id: string;
@@ -14,7 +15,7 @@ export interface FxPreset {
   /** geplante Phase, wenn noch nicht verfügbar */
   phase?: number;
   /** Effekte mit eigenem Datenblock */
-  special?: 'chromaKey' | 'mask' | 'mirror';
+  special?: 'chromaKey' | 'mask' | 'mirror' | 'stabilize';
 }
 
 export const EFFECTS: FxPreset[] = [
@@ -36,7 +37,7 @@ export const EFFECTS: FxPreset[] = [
   { id: 'chromaKey', label: 'fx.chromaKey', special: 'chromaKey' },
   { id: 'mask', label: 'fx.masks', special: 'mask' },
   { id: 'mirror', label: 'fx.mirror', special: 'mirror' },
-  { id: 'stabilize', label: 'fx.stabilization', phase: 5 },
+  { id: 'stabilize', label: 'fx.stabilization', special: 'stabilize' },
 ];
 
 export interface TransitionPreset {
@@ -59,6 +60,7 @@ export const TRANSITIONS: TransitionPreset[] = [
 export function applyEffect(ids: ID[], id: string) {
   const fx = EFFECTS.find((e) => e.id === id);
   if (!fx || fx.phase) return;
+  if (fx.special === 'stabilize') return stabilizeClips(ids);
   updateClips(ids, t('undo.effect'), (c) => {
     if (c.kind === 'media' && !getProject().media[c.mediaId!]?.hasVideo) return c;
     if (fx.special === 'chromaKey') return { ...c, chroma: { ...DEFAULT_CHROMA } };

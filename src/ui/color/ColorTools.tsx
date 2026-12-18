@@ -1,12 +1,12 @@
 /** Farbräder, Kurven, LUT – arbeitet auf den ausgewählten Bild-Clips */
 import { useMemo, useRef, useState } from 'react';
-import { curveFn, defaultGrade, polarFromWheel, wheelFromPolar } from '../../core/color';
-import type { Clip, ColorGrade, CurvePoints, Wheel } from '../../core/types';
+import { curveFn, defaultGrade, defaultQualifier, getNode, gradeNodes, MAX_NODES, nodeIsNeutral, polarFromWheel, rgbToHsv, wheelFromPolar } from '../../core/color';
+import type { Clip, ColorGrade, CurvePoints, Qualifier, Wheel } from '../../core/types';
 import { useT, type TKey } from '../../i18n';
-import { copyGradeTo, importLut, pickLut, removeLut, resetGrade, updateGrade } from '../../state/color';
+import { addNode, copyGradeTo, importLut, moveNode, pickLut, removeLut, removeNode, resetGrade, updateNode } from '../../state/color';
 import { useProjectStore, useTimeline } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
-import { ComingSoon, Row, ScrubNumber, Section, Select } from '../common/controls';
+import { Row, ScrubNumber, Section, Select } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { rem } from '../scale';
 import { PropRow } from '../inspector/Inspector';
@@ -26,8 +26,11 @@ export function ColorTools() {
   const t = useT();
   const { clip, ids } = useVisualSelection();
   const compare = useUiStore((s) => s.compare);
+  const nodeSel = useUiStore((s) => s.colorNode);
   if (!clip) return <div className="p-3 text-fg3">{t('color.select')}</div>;
-  const g = clip.grade ?? defaultGrade();
+  const root = clip.grade ?? defaultGrade();
+  const ni = getNode(root, nodeSel) ? nodeSel : 0;
+  const g = getNode(root, ni)!;
   const end = () => useProjectStore.getState().endGesture(t('undo.grade'));
   return (
     <>
@@ -40,7 +43,16 @@ export function ColorTools() {
         </button>
         <div className="flex-1" />
         {ids.length > 1 && (
-          <button className="flex h-8 items-center gap-1 rounded-lg px-2 text-fg3 hover:bg-bg3 hover:text-fg" onClick={() => copyGradeTo(clip, ids.filter((id) => id !== clip.id))} title={t('color.copyTip')}>
+          <button
+            className="flex h-8 items-center gap-1 rounded-lg px-2 text-fg3 hover:bg-bg3 hover:text-fg"
+            onClick={() =>
+              copyGradeTo(
+                clip,
+                ids.filter((id) => id !== clip.id),
+              )
+            }
+            title={t('color.copyTip')}
+          >
             {t('color.copy')}
           </button>
         )}
@@ -55,6 +67,7 @@ export function ColorTools() {
         <PropRow clip={clip} ids={ids} prop="temperature" label={t('prop.temperature')} step={0.005} scale={100} digits={0} min={-1} max={1} />
         <PropRow clip={clip} ids={ids} prop="tint" label={t('prop.tint')} step={0.005} scale={100} digits={0} min={-1} max={1} />
       </Section>
+      <NodeBar clip={clip} ids={ids} sel={ni} />
       <Section title={t('color.wheels')}>
         <div className="grid grid-cols-3 gap-2">
           {(['lift', 'gamma', 'gain'] as const).map((k) => (
@@ -64,26 +77,40 @@ export function ColorTools() {
               value={g[k]}
               onBegin={begin}
               onEnd={end}
-              onChange={(w, live) => updateGrade(ids, (gr) => ({ ...gr, [k]: w }), live)}
-              onReset={() => resetGrade(ids, k)}
+              onChange={(w, live) => updateNode(ids, ni, (gr) => ({ ...gr, [k]: w }), live)}
+              onReset={() => resetGrade(ids, k, ni)}
             />
           ))}
         </div>
       </Section>
       <Section title={t('color.curves')}>
-        <CurvesEditor grade={g} onBegin={begin} onEnd={end} onChange={(curves, live) => updateGrade(ids, (gr) => ({ ...gr, curves }), live)} onReset={() => resetGrade(ids, 'curves')} />
+        <CurvesEditor grade={g} onBegin={begin} onEnd={end} onChange={(curves, live) => updateNode(ids, ni, (gr) => ({ ...gr, curves }), live)} onReset={() => resetGrade(ids, 'curves', ni)} />
       </Section>
       <Section title={t('color.lut')}>
-        <LutControls grade={g} ids={ids} />
+        <LutControls grade={g} ids={ids} node={ni} />
       </Section>
-      <Section title={t('color.more')} defaultOpen={false}>
-        <ComingSoon phase={5}>{t('color.nodes')}</ComingSoon>
+      <Section title={t('qual.title')} key={'q' + ni + !!g.qual?.enabled} defaultOpen={!!g.qual?.enabled || ni > 0}>
+        <QualifierPanel clipId={clip.id} q={g.qual ?? null} ids={ids} node={ni} />
       </Section>
     </>
   );
 }
 
-function WheelControl({ label, value, onChange, onBegin, onEnd, onReset }: { label: string; value: Wheel; onChange: (w: Wheel, live: boolean) => void; onBegin: () => void; onEnd: () => void; onReset: () => void }) {
+function WheelControl({
+  label,
+  value,
+  onChange,
+  onBegin,
+  onEnd,
+  onReset,
+}: {
+  label: string;
+  value: Wheel;
+  onChange: (w: Wheel, live: boolean) => void;
+  onBegin: () => void;
+  onEnd: () => void;
+  onReset: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const { angle, radius } = polarFromWheel(value);
   const set = (e: { clientX: number; clientY: number }, live: boolean, fine: boolean, start?: { x: number; y: number; px: number; py: number }) => {
@@ -146,7 +173,19 @@ function WheelControl({ label, value, onChange, onBegin, onEnd, onReset }: { lab
 type Ch = 'm' | 'r' | 'g' | 'b';
 const CH_COLOR: Record<Ch, string> = { m: '#f5eef6', r: '#ff5a5a', g: '#5ad66b', b: '#5a8dff' };
 
-function CurvesEditor({ grade, onChange, onBegin, onEnd, onReset }: { grade: ColorGrade; onChange: (c: ColorGrade['curves'], live: boolean) => void; onBegin: () => void; onEnd: () => void; onReset: () => void }) {
+function CurvesEditor({
+  grade,
+  onChange,
+  onBegin,
+  onEnd,
+  onReset,
+}: {
+  grade: ColorGrade;
+  onChange: (c: ColorGrade['curves'], live: boolean) => void;
+  onBegin: () => void;
+  onEnd: () => void;
+  onReset: () => void;
+}) {
   const t = useT();
   const [ch, setCh] = useState<Ch>('m');
   const ref = useRef<SVGSVGElement>(null);
@@ -251,7 +290,11 @@ function CurvesEditor({ grade, onChange, onBegin, onEnd, onReset }: { grade: Col
             }}
             onDoubleClick={(e) => {
               e.stopPropagation();
-              if (i > 0 && i < pts.length - 1) setPts(pts.filter((_, j) => j !== i), false);
+              if (i > 0 && i < pts.length - 1)
+                setPts(
+                  pts.filter((_, j) => j !== i),
+                  false,
+                );
             }}
           />
         ))}
@@ -261,7 +304,7 @@ function CurvesEditor({ grade, onChange, onBegin, onEnd, onReset }: { grade: Col
   );
 }
 
-function LutControls({ grade, ids }: { grade: ColorGrade; ids: string[] }) {
+function LutControls({ grade, ids, node }: { grade: ColorGrade; ids: string[]; node: number }) {
   const t = useT();
   const luts = useProjectStore((s) => s.project.luts) ?? {};
   const list = Object.values(luts);
@@ -271,7 +314,7 @@ function LutControls({ grade, ids }: { grade: ColorGrade; ids: string[] }) {
         <Select
           className="flex-1"
           value={grade.lutId ?? ''}
-          onChange={(v) => updateGrade(ids, (g) => ({ ...g, lutId: v || null }))}
+          onChange={(v) => updateNode(ids, node, (g) => ({ ...g, lutId: v || null }))}
           options={[{ value: '', label: t('color.lutNone') }, ...list.map((l) => ({ value: l.id, label: `${l.name} (${l.size}³)` }))]}
         />
       </Row>
@@ -287,7 +330,7 @@ function LutControls({ grade, ids }: { grade: ColorGrade; ids: string[] }) {
             suffix=" %"
             onBegin={begin}
             onEnd={() => useProjectStore.getState().endGesture(t('undo.grade'))}
-            onChange={(v, live) => updateGrade(ids, (g) => ({ ...g, lutMix: v }), live)}
+            onChange={(v, live) => updateNode(ids, node, (g) => ({ ...g, lutMix: v }), live)}
           />
         </Row>
       )}
@@ -298,7 +341,7 @@ function LutControls({ grade, ids }: { grade: ColorGrade; ids: string[] }) {
             const f = await pickLut();
             if (!f) return;
             const id = await importLut(f);
-            if (id) updateGrade(ids, (g) => ({ ...g, lutId: id }));
+            if (id) updateNode(ids, node, (g) => ({ ...g, lutId: id }));
           }}
         >
           <Icon name="import" size={13} /> {t('color.lutImport')}
@@ -310,6 +353,252 @@ function LutControls({ grade, ids }: { grade: ColorGrade; ids: string[] }) {
         )}
       </div>
       <p className="text-[0.88rem] text-fg3">{t('color.lutHint')}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Nodes
+
+/** Node-Kette: Auswahl, An/Aus, Reihenfolge, Deckkraft, Sättigung */
+function NodeBar({ clip, ids, sel }: { clip: Clip; ids: string[]; sel: number }) {
+  const t = useT();
+  const nodes = gradeNodes(clip.grade ?? defaultGrade());
+  const n = nodes[sel];
+  const pick = (i: number) => ui().set({ colorNode: i, qualView: ui().qualView ? { clipId: clip.id, node: i } : null });
+  const end = () => useProjectStore.getState().endGesture(t('undo.grade'));
+  return (
+    <div className="border-b border-line px-3 py-2.5" data-testid="node-bar">
+      <div className="mb-2 flex items-center gap-1">
+        <span className="mr-1 font-semibold text-fg2">{t('node.title')}</span>
+        <div className="flex flex-1 flex-wrap items-center gap-1">
+          {nodes.map((nd, i) => (
+            <div key={i} className="flex items-center">
+              {i > 0 && <span className="mx-0.5 h-px w-2.5 bg-line2" />}
+              <button
+                className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-medium ${i === sel ? 'border-accent bg-accent/15 text-fg' : 'border-line2 text-fg2 hover:text-fg'} ${nd.on === false ? 'opacity-45' : ''}`}
+                onClick={() => pick(i)}
+                title={nodeIsNeutral(nd) ? t('node.neutral') : undefined}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${nodeIsNeutral(nd) ? 'bg-fg3/40' : 'bg-accent'}`} />
+                {nd.name || t('node.n', { n: i + 1 })}
+                {nd.qual?.enabled && <Icon name="target" size={11} />}
+              </button>
+            </div>
+          ))}
+          {nodes.length < MAX_NODES && (
+            <button
+              className="ml-1 flex h-8 items-center gap-1 rounded-lg px-2 text-fg3 hover:bg-bg3 hover:text-fg"
+              onClick={() => {
+                const i = addNode(ids);
+                if (i) pick(i);
+              }}
+              title={t('node.addTip')}
+            >
+              <Icon name="plus" size={12} /> {t('node.add')}
+            </button>
+          )}
+        </div>
+      </div>
+      {n && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label className="flex items-center gap-1.5 text-fg2">
+            <input type="checkbox" checked={n.on !== false} onChange={(e) => updateNode(ids, sel, (x) => ({ ...x, on: e.target.checked }))} />
+            {t('node.on')}
+          </label>
+          <span className="flex items-center gap-1.5 text-fg2">
+            {t('node.mix')}
+            <ScrubNumber
+              value={n.mix ?? 1}
+              step={0.005}
+              min={0}
+              max={1}
+              scale={100}
+              digits={0}
+              suffix=" %"
+              width={62}
+              onBegin={begin}
+              onEnd={end}
+              onChange={(v, live) => updateNode(ids, sel, (x) => ({ ...x, mix: v }), live)}
+            />
+          </span>
+          <span className="flex items-center gap-1.5 text-fg2">
+            {t('prop.saturation')}
+            <ScrubNumber
+              value={n.sat ?? 1}
+              step={0.005}
+              min={0}
+              max={2}
+              scale={100}
+              digits={0}
+              suffix=" %"
+              width={62}
+              onBegin={begin}
+              onEnd={end}
+              onChange={(v, live) => updateNode(ids, sel, (x) => ({ ...x, sat: v }), live)}
+            />
+          </span>
+          <div className="flex-1" />
+          <button className="text-fg3 hover:text-fg disabled:opacity-30" disabled={sel === 0} onClick={() => (moveNode(ids, sel, -1), pick(sel - 1))} title={t('node.left')}>
+            <Icon name="chevronLeft" size={14} />
+          </button>
+          <button className="text-fg3 hover:text-fg disabled:opacity-30" disabled={sel >= nodes.length - 1} onClick={() => (moveNode(ids, sel, 1), pick(sel + 1))} title={t('node.right')}>
+            <Icon name="chevronRight" size={14} />
+          </button>
+          <button
+            className="text-fg3 hover:text-danger"
+            onClick={() => {
+              removeNode(ids, sel);
+              pick(Math.max(0, sel - 1));
+            }}
+            title={t('node.remove')}
+          >
+            <Icon name="trash" size={13} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Qualifier
+
+const HUE_BAR = 'linear-gradient(90deg, #f33 0%, #ff3 16.7%, #3f3 33.3%, #3ff 50%, #33f 66.7%, #f3f 83.3%, #f33 100%)';
+
+/** Bereich [a, b] auf einem Balken mit zwei Griffen (0..1) */
+function RangeBar({
+  value,
+  onChange,
+  background,
+  onBegin,
+  onEnd,
+}: {
+  value: [number, number];
+  onChange: (v: [number, number], live: boolean) => void;
+  background: string;
+  onBegin: () => void;
+  onEnd: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = (which: 0 | 1, e: React.PointerEvent) => {
+    e.preventDefault();
+    onBegin();
+    const move = (ev: PointerEvent) => {
+      const r = ref.current!.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const v: [number, number] = [...value];
+      v[which] = which === 0 ? Math.min(x, value[1] - 0.01) : Math.max(x, value[0] + 0.01);
+      value = v;
+      onChange(v, true);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      onEnd();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div ref={ref} className="relative h-5 flex-1 rounded-md" style={{ background }}>
+      <div className="absolute inset-y-0 left-0 rounded-l-md bg-black/60" style={{ width: `${value[0] * 100}%` }} />
+      <div className="absolute inset-y-0 right-0 rounded-r-md bg-black/60" style={{ width: `${(1 - value[1]) * 100}%` }} />
+      {[0, 1].map((k) => (
+        <div
+          key={k}
+          className="absolute top-[-3px] h-[calc(100%+6px)] w-2.5 -translate-x-1/2 cursor-ew-resize rounded-sm border-2 border-white bg-black/40 shadow"
+          style={{ left: `${value[k] * 100}%` }}
+          onPointerDown={(e) => drag(k as 0 | 1, e)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function QualifierPanel({ clipId, q, ids, node }: { clipId: string; q: Qualifier | null; ids: string[]; node: number }) {
+  const t = useT();
+  const qualView = useUiStore((s) => s.qualView);
+  const picking = useUiStore((s) => !!s.colorPick);
+  const end = () => useProjectStore.getState().endGesture(t('undo.grade'));
+  const set = (patch: Partial<Qualifier>, live = false) => updateNode(ids, node, (n) => ({ ...n, qual: { ...(n.qual ?? defaultQualifier()), ...patch } }), live);
+  const showing = qualView?.clipId === clipId && qualView.node === node;
+  const startPick = () =>
+    ui().set({
+      colorPick: (r: number, g: number, b: number) => {
+        const [h, s2, v] = rgbToHsv(r, g, b);
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        set({
+          enabled: true,
+          hue: Math.round(h * 360),
+          hueWidth: s2 < 0.08 ? 180 : 18,
+          sat: [Math.max(0, s2 - 0.25), Math.min(1, s2 + 0.35)],
+          lum: [Math.max(0, l - 0.3), Math.min(1, l + 0.3)],
+        });
+        void v;
+      },
+    });
+  if (!q?.enabled)
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-[0.88rem] leading-relaxed text-fg3">{t('qual.intro')}</p>
+        <div className="flex gap-1.5">
+          <button className={`flex h-8 items-center gap-1.5 rounded-lg px-3 ${picking ? 'bg-accent text-white' : 'bg-bg3 text-fg hover:bg-bg4'}`} onClick={startPick} data-testid="qual-pick">
+            <Icon name="target" size={13} /> {t('qual.pick')}
+          </button>
+          <button className="flex h-8 items-center gap-1.5 rounded-lg bg-bg3 px-3 text-fg hover:bg-bg4" onClick={() => set({ enabled: true })}>
+            {t('qual.manual')}
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap gap-1.5">
+        <button className={`flex h-8 items-center gap-1.5 rounded-lg px-3 ${picking ? 'bg-accent text-white' : 'bg-bg3 text-fg hover:bg-bg4'}`} onClick={startPick} data-testid="qual-pick">
+          <Icon name="target" size={13} /> {t('qual.pick')}
+        </button>
+        <button
+          className={`flex h-8 items-center gap-1.5 rounded-lg px-3 ${showing ? 'bg-accent text-white' : 'bg-bg3 text-fg hover:bg-bg4'}`}
+          onClick={() => ui().set({ qualView: showing ? null : { clipId, node } })}
+          title={t('qual.showTip')}
+          data-testid="qual-show"
+        >
+          <Icon name="eye" size={13} /> {t('qual.show')}
+        </button>
+        <div className="flex-1" />
+        <button className="flex items-center gap-1 text-fg3 hover:text-fg" onClick={() => (resetGrade(ids, 'qual', node), ui().set({ qualView: null }))}>
+          <Icon name="close" size={11} /> {t('qual.off')}
+        </button>
+      </div>
+      <Row label={t('qual.hue')}>
+        <div className="relative h-5 flex-1 rounded-md" style={{ background: HUE_BAR }}>
+          {q.hueWidth < 180 &&
+            [-1, 0, 1].map((k) => {
+              const c = q.hue / 360 + k,
+                w = q.hueWidth / 360;
+              return <div key={k} className="pointer-events-none absolute inset-y-[-2px] rounded border-2 border-white" style={{ left: `${(c - w) * 100}%`, width: `${w * 200}%` }} />;
+            })}
+          <div className="absolute inset-0 overflow-hidden rounded-md" />
+        </div>
+      </Row>
+      <Row label={t('qual.hueCenter')}>
+        <ScrubNumber value={q.hue} step={0.5} min={0} max={360} digits={0} suffix="°" onBegin={begin} onEnd={end} onChange={(v, live) => set({ hue: ((v % 360) + 360) % 360 }, live)} />
+        <span className="ml-2 text-fg3">{t('qual.hueWidth')}</span>
+        <ScrubNumber value={q.hueWidth} step={0.5} min={1} max={180} digits={0} suffix="°" onBegin={begin} onEnd={end} onChange={(v, live) => set({ hueWidth: v }, live)} />
+      </Row>
+      <Row label={t('qual.sat')}>
+        <RangeBar value={q.sat} background="linear-gradient(90deg, #888, #e33)" onBegin={begin} onEnd={end} onChange={(v, live) => set({ sat: v }, live)} />
+      </Row>
+      <Row label={t('qual.lum')}>
+        <RangeBar value={q.lum} background="linear-gradient(90deg, #000, #fff)" onBegin={begin} onEnd={end} onChange={(v, live) => set({ lum: v }, live)} />
+      </Row>
+      <Row label={t('qual.soft')}>
+        <ScrubNumber value={q.soft} step={0.005} min={0} max={1} scale={100} digits={0} suffix=" %" onBegin={begin} onEnd={end} onChange={(v, live) => set({ soft: v }, live)} />
+        <label className="ml-3 flex items-center gap-1.5 text-fg2">
+          <input type="checkbox" checked={q.invert} onChange={(e) => set({ invert: e.target.checked })} />
+          {t('qual.invert')}
+        </label>
+      </Row>
+      <p className="text-[0.88rem] leading-relaxed text-fg3">{t('qual.hint')}</p>
     </div>
   );
 }

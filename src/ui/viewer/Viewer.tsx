@@ -67,6 +67,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
           {compare > 0 && <CompareSplit x={compare} w={dw} />}
+          <ColorPicker w={dw} h={dh} />
         </div>
         <FpsBadge />
       </div>
@@ -98,6 +99,52 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           <IconButton icon="fullscreen" title={`${t('cmd.fullscreen')} (F)`} onClick={() => viewerView.fullscreen()} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** Pipette: Klick ins Bild liefert die Farbe an ui().colorPick (Mittel aus 5×5 Pixeln) */
+function ColorPicker({ w, h }: { w: number; h: number }) {
+  const t = useT();
+  const pick = useUiStore((s) => s.colorPick);
+  useEffect(() => {
+    if (!pick) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && ui().set({ colorPick: null });
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [pick]);
+  if (!pick) return null;
+  return (
+    <div
+      className="absolute inset-0 z-10 cursor-crosshair outline outline-2 outline-accent"
+      data-testid="color-picker"
+      onPointerDown={async (e) => {
+        e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        const cw = Math.max(1, Math.round(w)),
+          ch = Math.max(1, Math.round(h));
+        const c = document.createElement('canvas');
+        c.width = cw;
+        c.height = ch;
+        if (!(await engine.grab(c))) return;
+        const x = Math.round(((e.clientX - r.left) / r.width) * cw),
+          y = Math.round(((e.clientY - r.top) / r.height) * ch);
+        const d = c.getContext('2d')!.getImageData(Math.max(0, x - 2), Math.max(0, y - 2), 5, 5).data;
+        let R = 0,
+          G = 0,
+          B = 0,
+          n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          R += d[i];
+          G += d[i + 1];
+          B += d[i + 2];
+          n++;
+        }
+        ui().set({ colorPick: null });
+        if (n) pick(R / n / 255, G / n / 255, B / n / 255);
+      }}
+    >
+      <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-md bg-black/70 px-2 py-1 text-[0.88rem] text-white">{t('qual.pickHint')}</div>
     </div>
   );
 }

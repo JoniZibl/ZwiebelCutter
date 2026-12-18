@@ -18,6 +18,8 @@ import { applyStyleToTrack } from '../../state/subtitles';
 import { applyPip, PIP_LAYOUTS, type PipId } from '../../state/templates';
 import { LOUDNESS_TARGETS, normalizeClips } from '../../state/audioFx';
 import { updateChroma, updateMask } from '../../state/color';
+import { cancelStab, stabilizeClips, updateStab, useStabStore } from '../../state/stabilize';
+import { motionCovers, stabAutoZoom } from '../../core/motion';
 
 const begin = () => useProjectStore.getState().beginGesture();
 const end = () => useProjectStore.getState().endGesture('Eigenschaft');
@@ -84,6 +86,79 @@ export function PropRow({
 
 const FX_PROPS = ['blur', 'sharpen', 'glow', 'grain', 'vignette', 'pixelate', 'aberration', 'lens', 'motionBlur', 'shadow'] as const;
 const fxActive = (c: Clip) => FX_PROPS.some((k) => (c.props[k] || 0) !== 0 || (c.keyframes[k]?.length ?? 0) > 0);
+
+function StabSection({ clip, ids }: { clip: Clip; ids: string[] }) {
+  const t = useT();
+  const media = useProjectStore((s) => (clip.mediaId ? s.project.media[clip.mediaId] : undefined));
+  const fps = useSettings().fps;
+  const job = useStabStore((s) => (clip.mediaId ? s.jobs[clip.mediaId] : undefined));
+  if (clip.kind !== 'media' || media?.kind !== 'video') return null;
+  const st = clip.stab;
+  const on = !!st?.enabled;
+  const begin = () => useProjectStore.getState().beginGesture();
+  const end = () => useProjectStore.getState().endGesture(t('undo.stab'));
+  const len = (clip.duration * clip.speed) / fps;
+  const covered = motionCovers(media.motion, clip.sourceIn, clip.sourceIn + len);
+  const auto = st && media.motion ? stabAutoZoom(media.motion, st, (media.width || 16) / (media.height || 9)) : 1;
+  return (
+    <Section
+      key={on ? 's1' : 's0'}
+      title={t('fx.stabilization')}
+      defaultOpen={on || !!job}
+      right={<Toggle checked={on || !!job} onChange={(v) => (v ? stabilizeClips(ids) : (media && cancelStab(media.id), updateStab(ids, { enabled: false })))} />}
+    >
+      {job && (
+        <div className="mb-1 flex items-center gap-2 px-1" data-testid="stab-progress">
+          <span className="flex-1 text-fg2">{t('stab.analyzing', { pct: Math.round(job.progress * 100) })}</span>
+          <button className="text-fg3 hover:text-danger" onClick={() => cancelStab(job.mediaId)}>
+            {t('common.cancel')}
+          </button>
+        </div>
+      )}
+      {job && (
+        <div className="mx-1 mb-2 h-1 overflow-hidden rounded bg-white/10">
+          <div className="h-full bg-accent" style={{ width: `${job.progress * 100}%` }} />
+        </div>
+      )}
+      {!st && !job && <p className="px-1 text-[0.88rem] text-fg3">{t('stab.hint')}</p>}
+      {st && !job && (
+        <>
+          {!covered && (
+            <p className="mb-1 px-1 text-[0.88rem] text-warn">
+              {t('stab.outdated')}{' '}
+              <button className="underline" onClick={() => stabilizeClips(ids)}>
+                {t('stab.reanalyze')}
+              </button>
+            </p>
+          )}
+          <Row label={t('stab.mode')}>
+            <Select
+              className="flex-1"
+              value={st.mode}
+              onChange={(v) => updateStab(ids, { mode: v })}
+              options={[
+                { value: 'smooth', label: t('stab.smoothMode') },
+                { value: 'lock', label: t('stab.lockMode') },
+              ]}
+            />
+          </Row>
+          {st.mode === 'smooth' && (
+            <Row label={t('stab.smooth')}>
+              <ScrubNumber value={st.smooth} step={0.005} min={0} max={1} scale={100} digits={0} suffix=" %" onBegin={begin} onEnd={end} onChange={(v, live) => updateStab(ids, { smooth: v }, live)} />
+            </Row>
+          )}
+          <Row label={t('stab.zoom')}>
+            <ScrubNumber value={st.zoom > 0 ? st.zoom : auto} step={0.002} min={1} max={1.6} scale={100} digits={1} suffix=" %" onBegin={begin} onEnd={end} onChange={(v, live) => updateStab(ids, { zoom: v }, live)} />
+            <button className={`ml-2 rounded-md px-2 text-[0.88rem] ${st.zoom > 0 ? 'text-fg2 hover:bg-bg3' : 'bg-accent/20 text-accenthi'}`} onClick={() => updateStab(ids, { zoom: 0 })}>
+              {t('stab.auto')}
+            </button>
+          </Row>
+          <p className="px-1 text-[0.88rem] text-fg3">{t('stab.zoomHint')}</p>
+        </>
+      )}
+    </Section>
+  );
+}
 
 function ChromaSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const t = useT();
@@ -331,6 +406,7 @@ export function Inspector() {
             )}
             {(clip.props.motionBlur || 0) > 0 && <p className="px-1 text-[0.88rem] text-fg3">{t('fx.motionBlurHint')}</p>}
           </Section>
+          <StabSection clip={clip} ids={vIds} />
           <ChromaSection clip={clip} ids={vIds} />
           <MaskSection clip={clip} ids={vIds} />
           <Section title={t('inspector.transitions')} defaultOpen={false}>
