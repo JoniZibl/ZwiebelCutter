@@ -16,9 +16,10 @@ export type TranscribeMessage =
   | { type: 'error'; id: string; message: string };
 
 const MODELS: Record<WhisperModel, string> = {
-  tiny: 'onnx-community/whisper-tiny',
-  base: 'onnx-community/whisper-base',
-  small: 'onnx-community/whisper-small',
+  // *_timestamped: mit Ausrichtungsköpfen für Wortzeiten (Karaoke)
+  tiny: 'onnx-community/whisper-tiny_timestamped',
+  base: 'onnx-community/whisper-base_timestamped',
+  small: 'onnx-community/whisper-small_timestamped',
 };
 const SR = 16000;
 
@@ -79,7 +80,7 @@ async function run(d: TranscribeRequest) {
     post({ type: 'progress', id: d.id, stage: 'transcribe', progress: i / wins.length, device });
     const [a, b] = wins[i];
     const r = (await pipe(pcm.subarray(a, b), {
-      return_timestamps: true,
+      return_timestamps: 'word',
       ...(d.language ? { language: d.language } : {}),
       task: 'transcribe',
     })) as { text: string; chunks?: AsrChunk[] };

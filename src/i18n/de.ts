@@ -893,6 +893,8 @@ export const de = {
   'undo.beatMarkers': 'Takt-Marker',
   'undo.beatSync': 'Im Takt anordnen',
   'undo.duck': 'Musik absenken',
+  'karaoke.label': 'Karaoke',
+  'karaoke.tip': 'Gesprochene Wörter farbig hervorheben (Wort für Wort, wie bei TikTok/Reels)',
   'track.section': 'Bewegung verfolgen 🎯',
   'track.hint': 'Leg diesen Clip am Anfang über das Objekt in „{name}“ und klicke auf Verfolgen – er bewegt sich dann mit.',
   'track.box': 'Suchbereich',

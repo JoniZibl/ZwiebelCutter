@@ -50,7 +50,7 @@ function addSubtitleTrack(tl: Timeline): [Timeline, ID] {
   return [{ ...tl, tracks: [...vids, tr, ...tl.tracks.filter((x) => x.kind !== 'video')] }, tr.id];
 }
 
-function cuesToClips(cues: Cue[], trackId: ID, fps: number, style?: TextStyle): Clip[] {
+function cuesToClips(cues: Cue[], trackId: ID, fps: number, style?: TextStyle, karaoke?: string | null): Clip[] {
   const out: Clip[] = [];
   const y = subtitleY();
   for (const c of cues) {
@@ -64,17 +64,19 @@ function cuesToClips(cues: Cue[], trackId: ID, fps: number, style?: TextStyle): 
     }
     end = Math.max(end, start + 1);
     const base = makeClip({ trackId, kind: 'text', name: c.text.split('\n')[0], start, duration: end - start });
-    out.push({ ...base, text: style ? { ...style, text: c.text } : subtitleStyle(c.text), props: { ...base.props, y } });
+    const txt = style ? { ...style, text: c.text } : subtitleStyle(c.text);
+    if (c.words?.length) txt.karaoke = { enabled: !!karaoke, color: karaoke || '#ffd23f', words: c.words };
+    out.push({ ...base, text: txt, props: { ...base.props, y } });
   }
   return out;
 }
 
 /** Untertitel (Sekunden auf der Timeline) als neue Untertitelspur anlegen */
-export function addCuesAsTrack(cues: Cue[], label: string) {
+export function addCuesAsTrack(cues: Cue[], label: string, karaoke?: string | null) {
   const fps = getProject().settings.fps;
   useProjectStore.getState().commitTimeline(label, (tl0) => {
     const [tl, id] = addSubtitleTrack(tl0);
-    return placeClips(tl, cuesToClips(cues, id, fps), false);
+    return placeClips(tl, cuesToClips(cues, id, fps, undefined, karaoke), false);
   });
 }
 
@@ -177,7 +179,9 @@ export function applyStyleToTrack(clipId: ID) {
     const clips = { ...tl0.clips };
     for (const c of Object.values(tl0.clips)) {
       if (c.trackId !== src.trackId || c.kind !== 'text' || !c.text || c.id === src.id) continue;
-      clips[c.id] = { ...c, text: { ...src.text!, text: c.text.text }, props: { ...c.props, x: src.props.x, y: src.props.y, scaleX: src.props.scaleX, scaleY: src.props.scaleY }, anim: src.anim ?? null };
+      const own = c.text.karaoke;
+      const karaoke = own ? (src.text!.karaoke ? { ...src.text!.karaoke, words: own.words } : own) : undefined;
+      clips[c.id] = { ...c, text: { ...src.text!, text: c.text.text, karaoke }, props: { ...c.props, x: src.props.x, y: src.props.y, scaleX: src.props.scaleX, scaleY: src.props.scaleY }, anim: src.anim ?? null };
       n++;
     }
     return { ...tl0, clips };

@@ -309,6 +309,8 @@ export interface TextStyle {
   secondaryScale?: number;
   /** Farbe der Zeilen 2+ ('' = wie erste Zeile) */
   secondaryColor?: string;
+  /** Karaoke: gesprochene Wörter einfärben. words[i] = [Beginn, Ende] des i-ten Wortes in Sekunden (Clip-Quellzeit) */
+  karaoke?: { enabled: boolean; color: string; words: [number, number][] };
 }
 
 export type ShapeType = 'rect' | 'ellipse' | 'triangle' | 'line' | 'arrow' | 'star';

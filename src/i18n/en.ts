@@ -894,6 +894,8 @@ export const en: Record<keyof typeof de, string> = {
   'undo.beatMarkers': 'Beat markers',
   'undo.beatSync': 'Arrange to beat',
   'undo.duck': 'Lower music',
+  'karaoke.label': 'Karaoke',
+  'karaoke.tip': 'Highlight spoken words in colour (word by word, like TikTok/Reels)',
   'track.section': 'Motion tracking 🎯',
   'track.hint': 'Place this clip over the object in “{name}” at its start and click Track – it will then move along.',
   'track.box': 'Search area',

@@ -549,6 +549,12 @@ function TextSection({ clip }: { clip: Clip }) {
         onChange={(e) => set({ text: e.target.value }, true)}
         onKeyDown={(e) => e.stopPropagation()}
       />
+      {s.karaoke && (
+        <Row label={t('karaoke.label')} title={t('karaoke.tip')}>
+          <Toggle checked={s.karaoke.enabled} onChange={(v) => set({ karaoke: { ...s.karaoke!, enabled: v } })} />
+          <input type="color" value={s.karaoke.color} onChange={(e) => set({ karaoke: { ...s.karaoke!, color: e.target.value } })} className="h-5 w-8 cursor-pointer bg-transparent" data-testid="karaoke-color" />
+        </Row>
+      )}
       <Row label={t('text.font')}>
         <Select
           value={s.fontFamily}

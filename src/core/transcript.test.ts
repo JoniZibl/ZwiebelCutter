@@ -41,3 +41,17 @@ describe('transcript', () => {
     expect(last.end).toBeCloseTo(20);
   });
 });
+
+import { wordsToCues } from './transcript';
+describe('wordsToCues', () => {
+  it('groups words by sentence, pause and length and keeps word timings', () => {
+    const w = (text: string, a: number, b: number) => ({ text, timestamp: [a, b] as [number, number] });
+    const cues = wordsToCues([w(' Hallo', 0, 0.4), w(' und', 0.45, 0.6), w(' willkommen.', 0.65, 1.2), w(' Heute', 2.5, 2.8), w(' zeige', 2.85, 3.1), w(' ich', 3.15, 3.3)], 10);
+    expect(cues).toHaveLength(2);
+    expect(cues[0].text).toBe('Hallo und willkommen.');
+    expect(cues[0].start).toBeCloseTo(10);
+    expect(cues[0].words).toEqual([[0, 0.4], [0.45, 0.6], [0.65, 1.2]]);
+    expect(cues[1].start).toBeCloseTo(12.5);
+    expect(cues[0].end).toBeLessThanOrEqual(cues[1].start);
+  });
+});

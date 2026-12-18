@@ -17,8 +17,8 @@ const MAX = 24;
  * Zeichnet einen Textclip. `visible` = Anzahl sichtbarer Zeichen (ohne
  * Zeilenumbrüche) für Schreibmaschinen-Animationen; das Layout bleibt dabei stabil.
  */
-export function renderText(style: TextStyle, width: number, height: number, visible?: number): OffscreenCanvas {
-  const key = JSON.stringify(style) + width + 'x' + height + (visible == null ? '' : '#' + visible);
+export function renderText(style: TextStyle, width: number, height: number, visible?: number, highlight?: number): OffscreenCanvas {
+  const key = JSON.stringify(style) + width + 'x' + height + (visible == null ? '' : '#' + visible) + (highlight == null ? '' : '~' + highlight);
   const hit = cache.get(key);
   if (hit) {
     hit.used = performance.now();
@@ -60,6 +60,7 @@ export function renderText(style: TextStyle, width: number, height: number, visi
   // Zeichen links ausgerichtet zeichnen (stabil bei teilweiser Anzeige)
   ctx.textAlign = 'left';
   let remaining = visible ?? Infinity;
+  let hiLeft = highlight ?? 0;
   let y = cy - blockH / 2;
   lines.forEach((full, i) => {
     const lh = lhs[i];
@@ -87,6 +88,14 @@ export function renderText(style: TextStyle, width: number, height: number, visi
     ctx.fillStyle = i > 0 && style.secondaryColor ? style.secondaryColor : style.color;
     ctx.fillText(line, x, yMid);
     ctx.shadowColor = 'transparent';
+    // Karaoke: schon gesprochene Zeichen in der Hervorhebungsfarbe darüber (gleiche Startposition → deckungsgleich)
+    if (hiLeft > 0 && style.karaoke) {
+      const lc = Array.from(line);
+      const n = Math.min(hiLeft, lc.length);
+      ctx.fillStyle = style.karaoke.color;
+      ctx.fillText(lc.slice(0, n).join(''), x, yMid);
+    }
+    hiLeft -= chars.length;
   });
   remember(key, canvas);
   return canvas;

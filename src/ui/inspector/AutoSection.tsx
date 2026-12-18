@@ -174,6 +174,7 @@ function SubsPart({ clipId, busy }: { clipId: string; busy?: { kind: string; pro
   const model = useAutoStore((s) => s.subModel);
   const lang = useAutoStore((s) => s.subLang);
   const stage = useAutoStore((s) => s.subStage);
+  const karaoke = useAutoStore((s) => s.subKaraoke);
   const set = useAutoStore.getState().set;
   const names = new Intl.DisplayNames([useUiLang()], { type: 'language' });
   return (
@@ -184,6 +185,9 @@ function SubsPart({ clipId, busy }: { clipId: string; busy?: { kind: string; pro
       </Row>
       <Row label={t('subs.lang')}>
         <Select className="w-full" value={lang ?? ''} onChange={(v) => set({ subLang: v || null })} options={[...LANGS.map((l) => ({ value: l, label: names.of(l) ?? l })), { value: '', label: t('subs.auto') }]} />
+      </Row>
+      <Row label={t('karaoke.label')} title={t('karaoke.tip')}>
+        <Toggle checked={karaoke} onChange={(v) => set({ subKaraoke: v })} />
       </Row>
       {busy?.kind === 'subs' ? (
         <Progress label={t(`subs.${stage ?? 'decode'}`, { p: Math.round(busy.progress * 100) })} p={busy.progress} />

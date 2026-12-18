@@ -6,6 +6,8 @@ export interface Cue {
   start: number;
   end: number;
   text: string;
+  /** Wortzeiten [Beginn, Ende] in Sekunden relativ zum Untertitelbeginn (Karaoke) */
+  words?: [number, number][];
 }
 
 /** "00:01:02,345" / "01:02.345" / "1:02:03.4" → Sekunden */

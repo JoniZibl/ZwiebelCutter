@@ -2,6 +2,7 @@
  * Ermittelt für einen Timeline-Frame die zu zeichnenden Ebenen inkl. Übergängen.
  * Wird identisch von Vorschau und Export verwendet (gleiches Ergebnis).
  */
+import { karaokeChars } from '../core/karaoke';
 import { angleView } from '../core/multicam';
 import { animStateAt, applyAnim, revealCount } from '../core/clipAnim';
 import { propsAt } from '../core/keyframes';
@@ -33,6 +34,8 @@ export interface Layer {
   key: string;
   /** Text: Anzahl sichtbarer Zeichen (Schreibmaschine / Wort für Wort) */
   visibleChars?: number;
+  /** Karaoke: Anzahl gesprochener (hervorgehobener) Zeichen */
+  highlightChars?: number;
 }
 
 const noFx = (): LayerFx => ({
@@ -186,6 +189,8 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number, key
       props = applyAnim(props, st);
       if (st.revealMode && st.reveal < 1 && clip.kind === 'text' && clip.text) visibleChars = revealCount(clip.text.text, st.reveal, st.revealMode);
     }
+    const k = clip.kind === 'text' ? clip.text?.karaoke : undefined;
+    const highlightChars = k?.enabled && k.words.length ? karaokeChars(clip.text!.text, k.words, clip.sourceIn + (rel * clip.speed) / fps) : undefined;
     layers.push({
       clip,
       media,
@@ -194,6 +199,7 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number, key
       fx,
       key: keyPrefix + clip.id,
       visibleChars,
+      highlightChars,
     });
   }
   return layers;

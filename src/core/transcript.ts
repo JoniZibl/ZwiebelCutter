@@ -75,3 +75,44 @@ export function chunksToCues(chunks: AsrChunk[], offset: number, windowEnd: numb
   });
   return out;
 }
+
+/**
+ * Wörter mit Zeitstempeln (Sekunden ab `offset`) zu Untertiteln bündeln: neuer Untertitel bei Satzende,
+ * bei einer Sprechpause > maxGap oder wenn der Text nicht mehr in maxLines Zeilen passt. Jeder Untertitel
+ * behält die Wortzeiten (relativ zu seinem Beginn) für Karaoke.
+ */
+export function wordsToCues(words: AsrChunk[], offset: number, maxChars = 42, maxLines = 2, maxGap = 0.8): Cue[] {
+  const out: Cue[] = [];
+  let cur: { s: number; e: number; text: string }[] = [];
+  const flush = () => {
+    if (!cur.length) return;
+    const start = cur[0].s;
+    out.push({
+      start,
+      end: cur[cur.length - 1].e,
+      text: wrapLines(cur.map((w) => w.text).join(' '), maxChars).join('\n'),
+      words: cur.map((w) => [+(w.s - start).toFixed(3), +(w.e - start).toFixed(3)] as [number, number]),
+    });
+    cur = [];
+  };
+  words.forEach((w, i) => {
+    const text = w.text.trim();
+    if (!text || /^\[.*\]$|^\(.*\)$/.test(text)) return;
+    const s = offset + w.timestamp[0];
+    const next = words[i + 1]?.timestamp[0];
+    const e = offset + Math.max(w.timestamp[0], w.timestamp[1] ?? (next ?? w.timestamp[0] + 0.3));
+    const last = cur[cur.length - 1];
+    const candidate = [...cur.map((x) => x.text), text].join(' ');
+    if (last && (s - last.e > maxGap || wrapLines(candidate, maxChars).length > maxLines)) flush();
+    cur.push({ s, e, text });
+    // Satzende: abschließen, wenn der Untertitel nicht winzig ist
+    if (/[.!?…]$/.test(text) && cur.map((x) => x.text).join(' ').length >= 12) flush();
+  });
+  flush();
+  // kurze Nachlaufzeit, ohne in den nächsten hineinzuragen
+  for (let i = 0; i < out.length; i++) {
+    const lim = i + 1 < out.length ? out[i + 1].start : Infinity;
+    out[i].end = Math.min(lim, Math.max(out[i].end + 0.25, out[i].start + 0.6));
+  }
+  return out;
+}

@@ -165,7 +165,7 @@ async function collect(project: Project, tl: Timeline, frame: number, pool: Stre
         seed: Math.floor(frame),
       };
       if (l.clip.kind === 'text' && l.clip.text) {
-        const c = renderText(l.clip.text, W, H, l.visibleChars);
+        const c = renderText(l.clip.text, W, H, l.visibleChars, l.highlightChars);
         return {
           ...base,
           source: c,
