@@ -95,6 +95,12 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
   - **Szenen erkennen** – teilt fertige Videos an ihren Schnitten
   - **Hintergrund entfernen** – stellt Personen frei (darunterliegende Spuren werden sichtbar)
   - **Automatisch zuschneiden** – füllt ein anderes Format (z. B. 9:16 für Reels) und folgt dem Gesicht
+- **Kreativ & Social**:
+  - **Beat-Erkennung** (Musikclip auswählen → „Automatisch ✨“ → „Beats erkennen“): Tempo (BPM) und Schläge der Musik; Marker auf jeden Schlag setzen oder ausgewählte Clips **im Takt anordnen** (jeder, jeder 2. oder 4. Schlag)
+  - **Musik automatisch absenken** (Ducking): Musik wird leiser, wo auf den anderen Spuren gesprochen wird – als normale Lautstärke-Keyframes, die du nachbearbeiten kannst
+  - **Bewegung verfolgen** (Inspector → „Bewegung verfolgen“ an einem Text, einer Form oder einem Bild über einem Video): Rahmen auf das Objekt legen, starten – der Clip folgt dem Objekt per Positions-Keyframes
+  - **Karaoke-Untertitel**: Auto-Untertitel mit Wortzeiten; das gerade gesprochene Wort wird farbig hervorgehoben (Farbe im Inspector änderbar)
+  - **Projektvorlagen** (Datei → „Neu aus Vorlage …“): Schnelles Reel, Vorher/Nachher, Story, Sprecher mit Schlagzeile, YouTube-Intro – fertiger Schnitt mit Texten, Animationen und Übergängen. Medien importieren, auswählen und „In Vorlage einsetzen“: die Platzhalter werden der Reihe nach gefüllt (bildfüllend, zu kurze Videos werden verlangsamt)
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 - **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
@@ -124,12 +130,19 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 
 ### KI-Werkzeuge
 
-- **Untertitel**: Das Whisper-Modell wird beim ersten Mal von huggingface.co geladen (Schnell ≈ 41 MB, Ausgewogen ≈ 77 MB, Genau ≈ 249 MB) und danach im Browser-Cache behalten. Ohne WebGPU läuft die Erkennung auf der CPU (ein Kern) – etwa so lange wie der Clip (Ausgewogen), mit WebGPU deutlich schneller. Zeiten sind satzgenau, nicht wortgenau; lange Sätze werden nach Zeichenzahl auf mehrere Untertitel verteilt. Fachbegriffe und Namen bitte gegenlesen. In der eingebetteten claude.ai-Version kann der Modell-Download blockiert sein – dann die GitHub-Pages-Version nutzen.
+- **Untertitel**: Das Whisper-Modell wird beim ersten Mal von huggingface.co geladen (Schnell ≈ 41 MB, Ausgewogen ≈ 77 MB, Genau ≈ 249 MB) und danach im Browser-Cache behalten. Ohne WebGPU läuft die Erkennung auf der CPU (ein Kern) – etwa so lange wie der Clip (Ausgewogen), mit WebGPU deutlich schneller. Die Modelle liefern Wortzeiten; Untertitel werden daraus nach Pausen und Zeichenzahl gebildet. Wortzeiten sind Schätzungen des Modells (typisch ±0,1–0,3 s) – Karaoke-Hervorhebung kann leicht vor- oder nachlaufen. Fachbegriffe und Namen bitte gegenlesen. In der eingebetteten claude.ai-Version kann der Modell-Download blockiert sein – dann die GitHub-Pages-Version nutzen.
 - **Pausen entfernen** arbeitet mit der Wellenform (Spitzenwerte), daher liegt die niedrigste Schwelle bei −42 dB; leises Grundrauschen über der Schwelle zählt als „nicht still“ – vorher „Rauschen entfernen“ hilft.
 - **Rauschen entfernen** ist für Sprache gemacht: Musik und Gesang werden mit entfernt bzw. verfärbt; „Stärke“ mischt das Original wieder bei. Ergebnis ist eine 48-kHz-WAV im Browser-Speicher.
 - **Hintergrund entfernen** erkennt nur Personen (keine Gegenstände). Die Maske hat höchstens 512 px Kantenlänge und wird weich hochskaliert; Haare, Finger und schnelle Bewegungen werden unscharf. In der Canvas-2D-Notlösung (ohne WebGL2) wird die Maske nicht angewendet.
 - **Automatisch zuschneiden** folgt dem größten Gesicht (6 Messungen pro Sekunde, geglättet); ohne erkanntes Gesicht wird mittig zugeschnitten. Mehrere Personen im Wechsel werden nicht erkannt.
 - Die Szenenerkennung findet harte Schnitte; weiche Überblendungen werden selten erkannt.
+
+### Kreativ-Werkzeuge
+
+- **Beat-Erkennung** funktioniert am besten bei Musik mit klarem Rhythmus (Pop, Elektro, Hip-Hop). Bei freiem Tempo, Klassik oder sehr leisen Anfängen sind Schläge ungenau; Tempowechsel innerhalb eines Stücks werden nur grob verfolgt. Die Schläge liegen typisch auf ±20 ms.
+- **Ducking** erkennt Sprache an der Wellenform (Spitzenwerte), nicht inhaltlich: laute Geräusche oder Musik auf anderen Spuren zählen ebenfalls als „Sprache“.
+- **Bewegung verfolgen** folgt nur der Position (keine Drehung, kein Zoom, keine Perspektive), immer ab Clipanfang vorwärts. Wird das Objekt verdeckt, verlässt es das Bild oder ändert es stark sein Aussehen, bricht die Verfolgung ab und meldet die Stelle.
+- **Projektvorlagen**: Nicht gefüllte Platzhalter erscheinen auch im Export als gestrichelte Fläche. Die Füllreihenfolge folgt der Reihenfolge im Media Pool (Sortierung beachten). Keine Musik enthalten.
 
 ## Technik
 

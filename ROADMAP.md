@@ -64,5 +64,13 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Hintergrund entfernen: Personen-Freistellung mit MediaPipe → Maskenvideo, das mit dem Clip gespeichert wird; Schwelle, weiche Kante, umkehren
 - ✅ Automatisch zuschneiden (z. B. 16:9 → 9:16): Gesichtserkennung, geglättete Kamerafahrt als Positions-Keyframes
 - ✅ Untertitel automatisch: Whisper (tiny/base/small) über transformers.js, mit WebGPU wenn vorhanden, sonst CPU; Ergebnis landet als bearbeitbare Untertitelspur
-- ⏭ Nicht enthalten: Wort-genaue Zeitstempel (Karaoke-Untertitel), Übersetzen, Objekte freistellen (nur Personen)
+- ⏭ Nicht enthalten: Übersetzen, Objekte freistellen (nur Personen)
 
+## ✅ Phase 8 – Kreativ & Social (fertig, bereit zum Testen)
+
+- ✅ Beat-Erkennung (Spektralfluss + Tempo-Schätzung + Beat-Tracking im Worker), Marker auf Schläge, Clips im Takt anordnen
+- ✅ Auto-Ducking: Musik unter Sprache absenken (Lautstärke-Keyframes)
+- ✅ Bewegung verfolgen: Vorlagenabgleich (NCC) im Worker, Text/Grafik folgt dem Objekt
+- ✅ Karaoke-Untertitel: Whisper mit Wortzeiten, Hervorhebung des gesprochenen Worts
+- ✅ Projektvorlagen für Reels/Shorts/Story/Intro mit Platzhaltern und „In Vorlage einsetzen“
+- ⏭ Nicht enthalten: Verfolgung von Drehung/Zoom, eigene Vorlagen speichern, Musikbibliothek
