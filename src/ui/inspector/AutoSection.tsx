@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Clip } from '../../core/types';
 import { useT } from '../../i18n';
-import { findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
+import { denoiseClip, findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
 import { getTimeline, useProjectStore } from '../../state/projectStore';
 import { Button, Row, ScrubNumber, Section } from '../common/controls';
 
@@ -12,6 +12,7 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const opts = useAutoStore((s) => s.silence);
   const sens = useAutoStore((s) => s.sceneSensitivity);
   const busy = useAutoStore((s) => s.busy[clip.id]);
+  const strength = useAutoStore((s) => s.denoiseStrength);
   const [found, setFound] = useState<[number, number][] | null | 'loading'>('loading');
   const [working, setWorking] = useState(false);
   const usable = clip.kind === 'media' && !clip.reverse && !clip.freeze;
@@ -60,6 +61,18 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
           >
             {t('auto.removeSilence')}
           </Button>
+          <div className="px-1 pb-0.5 pt-1 font-semibold">{t('auto.denoise')}</div>
+          <Row label={t('auto.strength')}>
+            <ScrubNumber value={strength} step={0.005} min={0.2} max={1} scale={100} digits={0} suffix=" %" onChange={(v) => useAutoStore.getState().set({ denoiseStrength: v })} />
+          </Row>
+          {busy?.kind === 'denoise' ? (
+            <Progress label={t('auto.denoising', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
+          ) : (
+            <Button className="mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center" disabled={!!busy} onClick={() => void denoiseClip(clip.id)} data-testid="denoise">
+              {t('auto.denoiseRun')}
+            </Button>
+          )}
+          <p className="px-1 text-[0.88rem] text-fg3">{t('auto.denoiseHint')}</p>
         </>
       )}
       {hasVideo && (
@@ -68,15 +81,10 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
           <Row label={t('auto.sensitivity')}>
             <ScrubNumber value={sens} step={0.005} min={0} max={1} scale={100} digits={0} suffix=" %" onChange={(v) => useAutoStore.getState().set({ sceneSensitivity: v })} />
           </Row>
-          {busy ? (
-            <div className="mx-1 my-1.5">
-              <div className="mb-1 text-[0.88rem] text-fg2">{t('auto.scanning', { p: Math.round(busy.progress * 100) })}</div>
-              <div className="h-1 overflow-hidden rounded bg-white/10">
-                <div className="h-full bg-accent" style={{ width: `${busy.progress * 100}%` }} />
-              </div>
-            </div>
+          {busy?.kind === 'scenes' ? (
+            <Progress label={t('auto.scanning', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
           ) : (
-            <Button className="mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center" onClick={() => void splitAtScenes(clip.id)} data-testid="scenes-split">
+            <Button className="mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center" disabled={!!busy} onClick={() => void splitAtScenes(clip.id)} data-testid="scenes-split">
               {t('auto.splitScenes')}
             </Button>
           )}
@@ -84,5 +92,16 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
         </>
       )}
     </Section>
+  );
+}
+
+function Progress({ label, p }: { label: string; p: number }) {
+  return (
+    <div className="mx-1 my-1.5">
+      <div className="mb-1 text-[0.88rem] text-fg2">{label}</div>
+      <div className="h-1 overflow-hidden rounded bg-white/10">
+        <div className="h-full bg-accent" style={{ width: `${p * 100}%` }} />
+      </div>
+    </div>
   );
 }

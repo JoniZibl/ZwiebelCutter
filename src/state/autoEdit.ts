@@ -6,6 +6,9 @@ import type { Clip, ID, MediaItem, Timeline } from '../core/types';
 import { t } from '../i18n';
 import { mediaSources } from '../media/registry';
 import type { SceneMessage } from '../media/sceneWorker';
+import type { DenoiseMessage } from '../media/denoiseWorker';
+import { saveOpfsFile } from '../media/storage';
+import { importFiles } from './actions';
 import { PEAKS_PER_SEC } from '../media/waveform';
 import { waveformOf } from './multicam';
 import { getProject, getTimeline, useProjectStore } from './projectStore';
@@ -13,12 +16,13 @@ import { toast } from './toastStore';
 
 interface AutoState {
   /** laufende Analysen je Clip */
-  busy: Record<ID, { kind: 'scenes'; progress: number }>;
+  busy: Record<ID, { kind: 'scenes' | 'denoise'; progress: number }>;
   silence: SilenceOpts;
   sceneSensitivity: number;
+  denoiseStrength: number;
   set: (p: Partial<AutoState>) => void;
 }
-export const useAutoStore = create<AutoState>((set) => ({ busy: {}, silence: DEFAULT_SILENCE, sceneSensitivity: 0.5, set: (p) => set(p) }));
+export const useAutoStore = create<AutoState>((set) => ({ busy: {}, silence: DEFAULT_SILENCE, sceneSensitivity: 0.5, denoiseStrength: 1, set: (p) => set(p) }));
 const auto = () => useAutoStore.getState();
 
 /** Clip und mit ihm verknüpfte Clips */
@@ -31,7 +35,7 @@ const srcEnd = (c: Clip, fps: number) => c.sourceIn + (c.duration * c.speed) / f
 const frameOf = (c: Clip, src: number, fps: number) => c.start + ((src - c.sourceIn) * fps) / c.speed;
 
 /** Clip der Gruppe, dessen Medium Ton hat */
-function audioClip(tl: Timeline, c: Clip): { clip: Clip; media: MediaItem } | null {
+export function audioClip(tl: Timeline, c: Clip): { clip: Clip; media: MediaItem } | null {
   const media = getProject().media;
   const g = groupOf(tl, c).filter(usable);
   const withAudio = g.filter((x) => x.mediaId && media[x.mediaId]?.hasAudio);
@@ -100,6 +104,13 @@ export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence):
   return removed;
 }
 
+function setBusyFor(id: ID, kind: 'scenes' | 'denoise', p: number | null) {
+  const busy = { ...auto().busy };
+  if (p === null) delete busy[id];
+  else busy[id] = { kind, progress: p };
+  auto().set({ busy });
+}
+
 let worker: Worker | null = null;
 const waiting = new Map<string, (m: SceneMessage) => void>();
 function sceneWorker() {
@@ -119,12 +130,7 @@ export async function splitAtScenes(clipId: ID, sensitivity = auto().sceneSensit
   const blob = mediaSources.getBlob(m.id);
   if (!blob || auto().busy[clipId]) return 0;
   const fps = getProject().settings.fps;
-  const setBusy = (p: number | null) => {
-    const busy = { ...auto().busy };
-    if (p === null) delete busy[clipId];
-    else busy[clipId] = { kind: 'scenes', progress: p };
-    auto().set({ busy });
-  };
+  const setBusy = (p: number | null) => setBusyFor(clipId, 'scenes', p);
   setBusy(0);
   const reqId = `${clipId}-${Date.now()}`;
   const res = await new Promise<SceneMessage>((resolve) => {
@@ -154,4 +160,59 @@ export async function splitAtScenes(clipId: ID, sensitivity = auto().sceneSensit
   });
   toast(t('auto.scenesDone', { n: cuts.length }));
   return cuts.length;
+}
+
+// ---------------------------------------------------------------- Rauschunterdrückung
+
+let dnWorker: Worker | null = null;
+const dnWaiting = new Map<string, (m: DenoiseMessage) => void>();
+
+/**
+ * Ton eines Clips entrauschen: erzeugt eine bereinigte WAV-Fassung (im Browser-Speicher) und tauscht die Tonquelle
+ * des Clips aus. Rückgängig stellt das Original wieder her. Liefert true bei Erfolg.
+ */
+export async function denoiseClip(clipId: ID, strength = auto().denoiseStrength): Promise<boolean> {
+  const tl0 = getTimeline();
+  const c = tl0.clips[clipId];
+  if (!c) return false;
+  const a = audioClip(tl0, c);
+  if (!a) return false;
+  const blob = mediaSources.getBlob(a.media.id);
+  if (!blob || auto().busy[clipId]) return false;
+  const fps = getProject().settings.fps;
+  const t0 = Math.max(0, a.clip.sourceIn - 0.5);
+  const t1 = Math.min(a.media.duration || Infinity, srcEnd(a.clip, fps) + 0.5);
+  if (!dnWorker) {
+    dnWorker = new Worker(new URL('../media/denoiseWorker.ts', import.meta.url), { type: 'module' });
+    dnWorker.onmessage = (e: MessageEvent<DenoiseMessage>) => dnWaiting.get(e.data.id)?.(e.data);
+  }
+  setBusyFor(clipId, 'denoise', 0);
+  const reqId = `${clipId}-${Date.now()}`;
+  const res = await new Promise<DenoiseMessage>((resolve) => {
+    dnWaiting.set(reqId, (m) => (m.type === 'progress' ? setBusyFor(clipId, 'denoise', m.progress) : resolve(m)));
+    dnWorker!.postMessage({ id: reqId, blob, t0, t1, strength });
+  });
+  dnWaiting.delete(reqId);
+  setBusyFor(clipId, 'denoise', null);
+  if (res.type !== 'done') {
+    toast(`${t('auto.denoiseFailed')} (${res.type === 'error' ? res.message : ''})`, 'error');
+    return false;
+  }
+  const base = a.media.name.replace(/\.[^.]+$/, '');
+  const name = `${base} (${t('auto.denoisedSuffix')}).wav`;
+  const { file, handle } = await saveOpfsFile('converted', `${Date.now().toString(36)}-${name}`, res.wav);
+  const named = new File([file], name, { type: 'audio/wav', lastModified: file.lastModified });
+  const [item] = await importFiles([{ file: named, handle }], a.media.folderId);
+  if (!item || item.status !== 'ok') return false;
+  const oldMedia = a.media.id;
+  useProjectStore.getState().commitTimeline(t('undo.denoise'), (tl) => {
+    const clips = { ...tl.clips };
+    for (const x of groupOf(tl, a.clip)) {
+      if (x.mediaId !== oldMedia || tl.tracks.find((tr) => tr.id === x.trackId)?.kind !== 'audio') continue;
+      clips[x.id] = { ...x, mediaId: item.id, sourceIn: Math.max(0, x.sourceIn - res.t0) };
+    }
+    return { ...tl, clips };
+  });
+  toast(t('auto.denoiseDone'));
+  return true;
 }

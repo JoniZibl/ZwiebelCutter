@@ -66,3 +66,18 @@ export async function clearExportTemp(): Promise<number> {
 export async function requestPersistent(): Promise<boolean> {
   return (await navigator.storage?.persist?.().catch(() => false)) ?? false;
 }
+
+/** Datei im OPFS ablegen (Ordner wird angelegt); ohne OPFS nur im Speicher */
+export async function saveOpfsFile(dirName: string, name: string, data: BufferSource | Blob): Promise<{ file: File; handle: FileSystemFileHandle | null }> {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle(dirName, { create: true });
+    const h = await dir.getFileHandle(name, { create: true });
+    const w = await h.createWritable();
+    await w.write(data as FileSystemWriteChunkType);
+    await w.close();
+    return { file: await h.getFile(), handle: h };
+  } catch {
+    return { file: new File([data as BlobPart], name), handle: null };
+  }
+}
