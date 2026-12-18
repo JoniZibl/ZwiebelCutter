@@ -1,0 +1,285 @@
+/**
+ * Wiedergabe-Engine der Vorschau. Komplett getrennt von React:
+ * - liest Projekt/Wiedergabezustand über Store-Subscriptions
+ * - rendert über den gemeinsamen FrameRenderer in ein Canvas
+ * - Audio-Uhr als Zeitbasis, adaptive Vorschauqualität, FPS-Messung
+ */
+import { timelineDuration } from '../core/timelineOps';
+import type { Project, Timeline } from '../core/types';
+import { mediaSources } from '../media/registry';
+import { playback, usePlaybackStore } from '../state/playbackStore';
+import { getProject, useProjectStore } from '../state/projectStore';
+import { ui, useUiStore } from '../state/uiStore';
+import { AudioEngine } from './audioEngine';
+import { createCompositor, type Compositor } from './compositor';
+import { renderFrame, StreamPool } from './frameRenderer';
+
+const QUALITY_STEPS = [1, 0.5, 0.25, 0.125];
+
+class PlaybackEngine {
+  readonly pool = new StreamPool(mediaSources);
+  audio: AudioEngine | null = null;
+  compositor: Compositor | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private raf = 0;
+  private rendering = false;
+  private pendingFrame: number | null = null;
+  private lastRenderedFrame = -1;
+  private lastRenderedRevision = -1;
+  private perfStart = 0;
+  private perfStartFrame = 0;
+  private fpsCount = 0;
+  private fpsWindowStart = 0;
+  private slowWindows = 0;
+  private audioResyncTimer = 0;
+  masterVolume = 1;
+  /** Callback nach jedem gerenderten Frame (z. B. Scopes, Overlay) */
+  onRendered = new Set<() => void>();
+
+  constructor() {
+    // Projektänderungen → neu rendern, ggf. Audio neu synchronisieren
+    useProjectStore.subscribe((s, prev) => {
+      if (s.project === prev.project) return;
+      const tl = s.project.timelines[s.project.activeTimelineId];
+      const ptl = prev.project.timelines[prev.project.activeTimelineId];
+      this.audio?.updateMix(s.project, tl, this.masterVolume);
+      if (playback().playing && playback().rate === 1 && (tl.clips !== ptl?.clips || s.project.media !== prev.project.media)) {
+        clearTimeout(this.audioResyncTimer);
+        this.audioResyncTimer = window.setTimeout(() => this.restartAudio(), 120);
+      }
+      if (!playback().playing) this.requestRender(playback().frame, true);
+    });
+    usePlaybackStore.subscribe((s, prev) => {
+      if (!s.playing && s.frame !== prev.frame) this.requestRender(s.frame);
+    });
+    useUiStore.subscribe((s, prev) => {
+      if (s.previewQuality !== prev.previewQuality) {
+        playback().set({ effectiveQuality: s.previewQuality });
+        this.applySize();
+        this.requestRender(playback().frame, true);
+      }
+    });
+  }
+
+  private ensureAudio() {
+    if (!this.audio) {
+      this.audio = new AudioEngine(mediaSources);
+      const p = getProject();
+      this.audio.updateMix(p, p.timelines[p.activeTimelineId], this.masterVolume);
+    }
+    return this.audio;
+  }
+
+  attach(canvas: HTMLCanvasElement) {
+    if (this.canvas === canvas) return;
+    this.compositor?.dispose();
+    this.canvas = canvas;
+    this.compositor = createCompositor(canvas);
+    playback().set({ effectiveQuality: ui().previewQuality });
+    this.applySize();
+    this.requestRender(playback().frame, true);
+  }
+
+  detach(canvas: HTMLCanvasElement) {
+    if (this.canvas !== canvas) return;
+    this.compositor?.dispose();
+    this.compositor = null;
+    this.canvas = null;
+  }
+
+  applySize() {
+    if (!this.compositor) return;
+    const { width, height } = getProject().settings;
+    const q = playback().effectiveQuality;
+    this.compositor.resize(Math.max(2, Math.round(width * q)), Math.max(2, Math.round(height * q)));
+  }
+
+  private get tl(): Timeline {
+    const p = getProject();
+    return p.timelines[p.activeTimelineId];
+  }
+
+  /** Ende der Wiedergabe (Out-Punkt oder Timeline-Ende) */
+  private endFrame(): number {
+    const tl = this.tl;
+    return tl.outPoint ?? Math.max(1, timelineDuration(tl));
+  }
+
+  requestRender(frame: number, force = false) {
+    if (!force && frame === this.lastRenderedFrame && this.lastRenderedRevision === useProjectStore.getState().revision) return;
+    this.pendingFrame = frame;
+    if (!this.rendering) void this.renderLoop();
+  }
+
+  private async renderLoop() {
+    this.rendering = true;
+    try {
+      while (this.pendingFrame !== null && this.compositor) {
+        const f = this.pendingFrame;
+        this.pendingFrame = null;
+        const p: Project = getProject();
+        const rev = useProjectStore.getState().revision;
+        try {
+          await renderFrame(this.compositor, p, p.timelines[p.activeTimelineId], f, this.pool, mediaSources);
+        } catch (e) {
+          console.warn('Renderfehler', e);
+        }
+        this.lastRenderedFrame = f;
+        this.lastRenderedRevision = rev;
+        this.fpsCount++;
+        this.onRendered.forEach((cb) => cb());
+      }
+    } finally {
+      this.rendering = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- Transport
+
+  async play(rate = 1) {
+    const pb = playback();
+    const fps = getProject().settings.fps;
+    let frame = pb.frame;
+    const end = this.endFrame();
+    if (rate > 0 && frame >= end - 1) frame = this.tl.inPoint ?? 0;
+    if (pb.playing) this.stopInternal();
+    pb.set({ playing: true, rate, frame });
+    this.perfStart = performance.now();
+    this.perfStartFrame = frame;
+    this.fpsCount = 0;
+    this.fpsWindowStart = performance.now();
+    this.slowWindows = 0;
+    if (rate === 1) {
+      const audio = this.ensureAudio();
+      const p = getProject();
+      await audio.start(p, p.timelines[p.activeTimelineId], frame / fps);
+    }
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
+  private restartAudio() {
+    const pb = playback();
+    if (!pb.playing || pb.rate !== 1 || !this.audio) return;
+    const p = getProject();
+    const t = this.audio.now();
+    void this.audio.start(p, p.timelines[p.activeTimelineId], t);
+  }
+
+  private tick = () => {
+    const pb = playback();
+    if (!pb.playing) return;
+    const fps = getProject().settings.fps;
+    let frameF: number;
+    if (pb.rate === 1 && this.audio?.playing) frameF = this.audio.now() * fps;
+    else frameF = this.perfStartFrame + ((performance.now() - this.perfStart) / 1000) * fps * pb.rate;
+    const end = this.endFrame();
+    if (pb.rate > 0 && frameF >= end) {
+      this.pause();
+      pb.set({ frame: Math.max(0, end - 1) });
+      return;
+    }
+    if (pb.rate < 0 && frameF <= 0) {
+      this.pause();
+      pb.set({ frame: 0 });
+      return;
+    }
+    const frame = Math.floor(frameF);
+    if (frame !== pb.frame) pb.set({ frame });
+    // Render nur, wenn der vorige fertig ist (sonst Frame verwerfen = adaptive Wiedergabe)
+    if (!this.rendering) this.requestRender(frame);
+    else pb.set({ droppedFrames: pb.droppedFrames + 1 });
+    this.measure(fps);
+    this.raf = requestAnimationFrame(this.tick);
+  };
+
+  private measure(fps: number) {
+    const now = performance.now();
+    const dt = now - this.fpsWindowStart;
+    if (dt < 1000) return;
+    const measured = (this.fpsCount * 1000) / dt;
+    this.fpsCount = 0;
+    this.fpsWindowStart = now;
+    playback().set({ measuredFps: Math.round(measured * 10) / 10 });
+    // Auto-Qualität: bei anhaltend zu niedriger FPS Auflösung reduzieren
+    if (ui().autoQuality && playback().rate === 1) {
+      const target = Math.min(fps, 60) * 0.85;
+      if (measured < target) this.slowWindows++;
+      else this.slowWindows = 0;
+      if (this.slowWindows >= 2) {
+        const q = playback().effectiveQuality;
+        const idx = QUALITY_STEPS.indexOf(q);
+        if (idx >= 0 && idx < QUALITY_STEPS.length - 1) {
+          playback().set({ effectiveQuality: QUALITY_STEPS[idx + 1] });
+          this.applySize();
+        }
+        this.slowWindows = 0;
+      }
+    }
+  }
+
+  private stopInternal() {
+    cancelAnimationFrame(this.raf);
+    this.audio?.stop();
+  }
+
+  pause() {
+    this.stopInternal();
+    playback().set({ playing: false, rate: 0 });
+    // nach der Wiedergabe wieder in gewählter Qualität rendern
+    if (playback().effectiveQuality !== ui().previewQuality) {
+      playback().set({ effectiveQuality: ui().previewQuality });
+      this.applySize();
+    }
+    this.requestRender(playback().frame, true);
+  }
+
+  togglePlay() {
+    if (playback().playing) this.pause();
+    else void this.play(1);
+  }
+
+  /** J/K/L-Shuttle */
+  shuttle(dir: 1 | -1) {
+    const pb = playback();
+    let rate: number;
+    if (!pb.playing || Math.sign(pb.rate) !== dir) rate = dir;
+    else rate = Math.max(-8, Math.min(8, pb.rate * 2));
+    void this.play(rate);
+  }
+
+  seek(frame: number) {
+    const f = Math.max(0, Math.round(frame));
+    const pb = playback();
+    if (pb.playing) {
+      pb.set({ frame: f });
+      void this.play(pb.rate);
+    } else pb.set({ frame: f });
+  }
+
+  step(delta: number) {
+    if (playback().playing) this.pause();
+    this.seek(playback().frame + delta);
+  }
+
+  setMasterVolume(v: number) {
+    this.masterVolume = v;
+    const p = getProject();
+    this.audio?.updateMix(p, p.timelines[p.activeTimelineId], v);
+  }
+
+  get audioEngine() {
+    return this.ensureAudio();
+  }
+
+  /** Liest das aktuell gerenderte Bild in ein kleines Canvas (z. B. für Scopes) */
+  snapshot(target: OffscreenCanvas | HTMLCanvasElement) {
+    if (!this.canvas) return false;
+    const ctx = target.getContext('2d') as CanvasRenderingContext2D | null;
+    if (!ctx) return false;
+    ctx.drawImage(this.canvas, 0, 0, target.width, target.height);
+    return true;
+  }
+}
+
+export const engine = new PlaybackEngine();

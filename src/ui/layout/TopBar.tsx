@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { useT } from '../../i18n';
+import { newProject, openProjectFile, saveProject, saveProjectFile } from '../../project/persistence';
+import * as A from '../../state/actions';
+import { runCommand } from '../../state/commands';
+import { useProjectStore } from '../../state/projectStore';
+import { ui, useUiStore } from '../../state/uiStore';
+import { IconButton, Menu } from '../common/controls';
+import { Icon } from '../common/Icon';
+
+export function TopBar() {
+  const t = useT();
+  const name = useProjectStore((s) => s.project.name);
+  const canUndo = useProjectStore((s) => s.past.length > 0);
+  const canRedo = useProjectStore((s) => s.future.length > 0);
+  const undoLabel = useProjectStore((s) => s.past[s.past.length - 1]?.label);
+  const redoLabel = useProjectStore((s) => s.future[0]?.label);
+  const dirty = useProjectStore((s) => s.revision !== s.savedRevision);
+  const mode = useUiStore((s) => s.mode);
+  const lang = useUiStore((s) => s.lang);
+  const panels = useUiStore((s) => s.panels);
+  const snapping = useUiStore((s) => s.snapping);
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-1 px-3">
+      <div className="mr-1 flex items-center gap-1.5">
+        <img src="/logo.svg" className="h-6 w-6" alt="" />
+        <span className="text-[14px] font-semibold tracking-tight">ZwiebelCutter</span>
+      </div>
+      <Menu
+        label={t('menu.file')}
+        items={[
+          { label: t('menu.newProject'), onClick: () => newProject() },
+          { label: t('menu.projectManager'), onClick: () => ui().set({ dialog: 'project' }) },
+          { label: t('menu.openFile'), onClick: () => openProjectFile() },
+          { separator: true },
+          { label: t('cmd.save'), shortcut: 'Ctrl+S', onClick: () => saveProject() },
+          { label: t('menu.saveAs'), onClick: () => saveProjectFile(true) },
+          { separator: true },
+          { label: t('cmd.import'), shortcut: 'Ctrl+I', onClick: () => A.pickAndImport() },
+          { label: t('menu.projectSettings'), onClick: () => ui().set({ dialog: 'settings' }) },
+          { separator: true },
+          { label: t('menu.export'), onClick: () => ui().set({ page: 'export' }) },
+        ]}
+      />
+      <Menu
+        label={t('menu.edit')}
+        items={[
+          { label: `${t('cmd.undo')}${undoLabel ? ': ' + undoLabel : ''}`, shortcut: 'Ctrl+Z', onClick: () => runCommand('undo'), disabled: !canUndo },
+          { label: `${t('cmd.redo')}${redoLabel ? ': ' + redoLabel : ''}`, shortcut: 'Ctrl+Shift+Z', onClick: () => runCommand('redo'), disabled: !canRedo },
+          { separator: true },
+          { label: t('cmd.cut'), shortcut: 'Ctrl+X', onClick: () => runCommand('cut') },
+          { label: t('cmd.copy'), shortcut: 'Ctrl+C', onClick: () => runCommand('copy') },
+          { label: t('cmd.paste'), shortcut: 'Ctrl+V', onClick: () => runCommand('paste') },
+          { label: t('cmd.duplicate'), shortcut: 'Ctrl+D', onClick: () => runCommand('duplicate') },
+          { label: t('cmd.delete'), shortcut: 'Entf', onClick: () => runCommand('delete') },
+          { label: t('cmd.rippleDelete'), shortcut: 'Shift+Entf', onClick: () => runCommand('rippleDelete') },
+          { separator: true },
+          { label: t('cmd.selectAll'), shortcut: 'Ctrl+A', onClick: () => runCommand('selectAll') },
+          { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
+        ]}
+      />
+      <Menu
+        label={t('menu.timeline')}
+        items={[
+          { label: t('cmd.split'), shortcut: 'Ctrl+B', onClick: () => runCommand('split') },
+          { label: t('cmd.marker'), shortcut: 'M', onClick: () => runCommand('marker') },
+          { label: t('cmd.inPoint'), shortcut: 'I', onClick: () => runCommand('inPoint') },
+          { label: t('cmd.outPoint'), shortcut: 'O', onClick: () => runCommand('outPoint') },
+          { label: t('cmd.clearInOut'), shortcut: 'Alt+X', onClick: () => runCommand('clearInOut') },
+          { separator: true },
+          { label: t('clip.link'), onClick: () => A.linkSelection(true) },
+          { label: t('clip.unlink'), shortcut: 'Ctrl+L', onClick: () => A.linkSelection(false) },
+          { label: t('clip.group'), onClick: () => A.groupSelection(true) },
+          { label: t('clip.ungroup'), onClick: () => A.groupSelection(false) },
+          { separator: true },
+          { label: t('tool.snapping'), shortcut: 'N', checked: snapping, onClick: () => runCommand('snapping') },
+          { label: t('track.addVideo'), onClick: () => A.addTrack('video') },
+          { label: t('track.addAudio'), onClick: () => A.addTrack('audio') },
+          { label: t('cmd.addText'), shortcut: 'Ctrl+T', onClick: () => A.addTextClip() },
+        ]}
+      />
+      <Menu
+        label={t('menu.view')}
+        items={[
+          { label: t('menu.panelLeft'), checked: panels.left, onClick: () => ui().set({ panels: { ...panels, left: !panels.left } }) },
+          { label: t('menu.panelRight'), checked: panels.right, onClick: () => ui().set({ panels: { ...panels, right: !panels.right } }) },
+          { label: t('menu.panelTimeline'), checked: panels.timeline, onClick: () => ui().set({ panels: { ...panels, timeline: !panels.timeline } }) },
+          { label: t('menu.sourceMonitor'), checked: useUiStore.getState().showSourceMonitor, onClick: () => ui().set({ showSourceMonitor: !ui().showSourceMonitor }) },
+          { separator: true },
+          { label: t('cmd.fullscreen'), shortcut: 'F', onClick: () => runCommand('fullscreen') },
+          { label: t('menu.resetLayout'), onClick: () => ui().set({ panels: { left: true, right: true, timeline: true }, sizes: { left: 300, right: 320, timeline: 300 } }) },
+        ]}
+      />
+      <Menu
+        label={t('menu.help')}
+        items={[
+          { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
+          { label: t('menu.about'), onClick: () => ui().set({ dialog: 'about' }) },
+        ]}
+      />
+
+      <div className="flex flex-1 items-center justify-center gap-1.5">
+        {editing ? (
+          <input
+            autoFocus
+            className="zc-input w-56 text-center"
+            defaultValue={name}
+            onBlur={(e) => {
+              if (e.target.value.trim()) A.renameProject(e.target.value.trim());
+              setEditing(false);
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+          />
+        ) : (
+          <button className="max-w-72 truncate rounded-md px-2 text-fg hover:bg-bg3" onClick={() => setEditing(true)} title={t('project.renameTip')}>
+            {name}
+          </button>
+        )}
+        <span className={`text-[10px] ${dirty ? 'text-warn' : 'text-fg3'}`} title={dirty ? t('project.unsavedTip') : t('project.savedTip')}>
+          {dirty ? '●' : t('project.autosaved')}
+        </span>
+      </div>
+
+      <IconButton icon="undo" title={`${t('cmd.undo')} (Ctrl+Z)${undoLabel ? ': ' + undoLabel : ''}`} disabled={!canUndo} onClick={() => runCommand('undo')} />
+      <IconButton icon="redo" title={`${t('cmd.redo')} (Ctrl+Shift+Z)${redoLabel ? ': ' + redoLabel : ''}`} disabled={!canRedo} onClick={() => runCommand('redo')} />
+      <IconButton icon="save" title={`${t('cmd.save')} (Ctrl+S)`} onClick={() => saveProject()} />
+      <IconButton icon="gear" title={t('menu.projectSettings')} onClick={() => ui().set({ dialog: 'settings' })} />
+      <div className="mx-1.5 h-5 w-px bg-line2" />
+      <div className="flex h-8 items-center gap-0.5 rounded-lg bg-bg1 p-0.5" title={t('mode.tip')}>
+        {(['easy', 'pro'] as const).map((m) => (
+          <button key={m} className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition-colors ${mode === m ? 'bg-bg4 text-fg shadow-sm' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
+            {m === 'easy' ? t('mode.easy') : t('mode.pro')}
+          </button>
+        ))}
+      </div>
+      <button className="h-8 rounded-lg px-2 text-[12px] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
+        {lang.toUpperCase()}
+      </button>
+      <button className="ml-1.5 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-4 font-semibold text-white shadow-md shadow-accent/25 transition-colors hover:bg-accent2" onClick={() => ui().set({ page: 'export' })}>
+        <Icon name="export" size={13} />
+        {t('menu.export')}
+      </button>
+    </div>
+  );
+}

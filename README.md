@@ -1,0 +1,85 @@
+# ZwiebelCutter 🧅
+
+Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf deinem Rechner verarbeitet – kein Upload, kein Server, keine Registrierung, kein Wasserzeichen, keine Exportlimits.
+
+Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
+
+> **Stand: Phase 1** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
+
+## Schnellstart
+
+Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer.
+
+```bash
+git clone https://github.com/JoniZibl/ZwiebelCutter.git
+```
+
+```bash
+cd ZwiebelCutter
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Danach **http://localhost:5173** in **Chrome oder Edge** (Version 120+) öffnen.
+
+Produktions-Build (statische Dateien in `dist/`, auf jedem Webserver nutzbar):
+
+```bash
+npm run build
+```
+
+```bash
+npm run preview
+```
+
+Tests der Timeline-Logik: `npm test`
+
+## Browser-Unterstützung
+
+| Browser | Status |
+|---|---|
+| Chrome / Edge (Desktop) | ✅ empfohlen – volle Unterstützung inkl. Dateizugriff (Medien werden nach Neuladen automatisch wiedergefunden) |
+| Firefox (130+) | ⚠️ grundsätzlich lauffähig (WebCodecs vorhanden), aber ohne File System Access API: nach dem Neuladen müssen Medien per „Neu verknüpfen“ wieder ausgewählt werden; Export landet im Download-Ordner |
+| Safari | ⚠️ nicht getestet |
+| Mobilgeräte | ❌ nicht vorgesehen |
+
+Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssystem. Die Export-Seite prüft das live und bietet bei Bedarf automatisch eine funktionierende Alternative an (z. B. Opus statt AAC unter Linux).
+
+## Was funktioniert (Phase 1)
+
+- **Ladebildschirm** mit Zwiebel-Animation und Fortschrittsbalken
+- **Import** per Button, Menü, Strg+I oder Drag & Drop (auch ganze Ordner): MP4, MOV, WebM, MKV, MP3, WAV, AAC/M4A, OGG/Opus, FLAC, PNG, JPG, WebP, SVG, GIF (erstes Bild). Codecs werden beim Import geprüft; nicht abspielbare Dateien werden klar markiert.
+- **Media Pool**: Raster/Liste, echte Vorschaubilder (aus dem Video dekodiert), Hover-Scrubbing, Suche, Sortierung, Ordner, Favoriten, Metadaten, Erkennung fehlender Dateien und Neu-Verknüpfen
+- **Timeline**: beliebig viele Video-/Audiospuren, Thumbnails & Waveforms, Verschieben (mit Spurwechsel), framegenaues Schneiden (Klinge, Strg+B), Trimmen, Ripple-Trim, Roll, Slip, Slide, Ripple-Löschen, Lücken schließen, Snapping (N), Mehrfachauswahl/Rahmenauswahl, Gruppieren, Verknüpfen/Trennen von Bild+Ton, Kopieren/Einfügen/Duplizieren, Alt+Ziehen = Kopie, Strg+Ziehen = Einfügen, Marker, In/Out-Punkte, Geschwindigkeit, Rückwärts, Standbild, Spuren sperren/stumm/solo/ausblenden/Höhe ändern, Zoom, Auto-Scroll
+- **Viewer**: Wiedergabe mit Audio-Uhr, J/K/L-Shuttle, Einzelbild-Schritte, editierbarer Timecode, Vorschauqualität 100/50/25/12,5 % + Auto-Modus (senkt die Auflösung bei zu niedriger FPS), Safe-Area & Drittel-Raster, Transformieren direkt im Bild, Vollbild, optionaler Quellmonitor mit In/Out
+- **Inspector**: Position, Skalierung, Rotation, Anker, Deckkraft, Spiegeln, Mischmodus, Zuschneiden, Farbe (Belichtung, Kontrast, Sättigung, Temperatur, Tönung), Weichzeichner, Vignette, Lautstärke, Panorama, Ein-/Ausblenden – alles mit **Keyframes** und Easing
+- **Texte** (Vorlagen, Schrift, Farbe, Kontur, Schatten, Hintergrund), Farbflächen
+- **Übergänge**: Überblenden, über Schwarz/Weiß, Wischen, Schieben, Push, Zoom
+- **Audio-Mixer** mit echten Pegelanzeigen, Spur-Lautstärke/Panorama/Mute/Solo
+- **Scopes**: Waveform, RGB-Parade, Histogramm, Vektorskop
+- **Export**: MP4 / WebM / MOV / MKV mit H.264, H.265, VP9, AV1 (je nach Browser), WAV, PNG-Sequenz; Vorlagen für YouTube, Reels, TikTok, Shorts, Story, LinkedIn; Auflösung, FPS, Qualität/Bitrate, Bereich (alles oder In/Out); Fortschritt, Restzeit, Abbrechen. Der Export nutzt **dieselbe Render-Engine** wie die Vorschau und läuft in einem Web Worker. Mit „Speicherort wählen“ wird direkt in die Datei geschrieben (spart RAM).
+- **Projekte**: Autosave in IndexedDB, Wiederherstellung nach Absturz/Neuladen, Projektverwaltung, Speichern/Öffnen als `.zcproj`-Datei, Undo/Redo (Strg+Z / Strg+Shift+Z) mit Beschriftung
+- **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
+
+## Ehrliche Grenzen (aktueller Stand)
+
+- **Audio bei Rückwärts/Standbild-Clips ist stumm**; rückwärts abgespielte Clips laufen in der Vorschau deutlich langsamer (jeder Frame muss einzeln dekodiert werden).
+- **Keine Proxy-Dateien** bisher: Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können in der Vorschau ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
+- Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 4/5, z. B. für Formate, die WebCodecs nicht kann).
+- MKV/MOV-Dateien mit Codecs, die der Browser nicht dekodieren kann (z. B. ProRes, DNxHD, AC-3), werden beim Import als „nicht unterstützt“ markiert.
+- Grafik-Kurveneditor, Farbräder/Kurven/LUTs, EQ/Kompressor, Masken, Untertitel-Import u. a. sind sichtbar als „Phase X“ markiert und noch nicht verfügbar.
+- Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
+
+## Technik
+
+React 19 + TypeScript + Vite, Tailwind CSS v4, Zustand. Dekodieren/Enkodieren/Muxen über WebCodecs mit [mediabunny](https://mediabunny.dev) (MPL-2.0). Compositing per WebGL2-Shader (Fallback Canvas 2D), Audio über Web Audio API. Speicherung in IndexedDB/OPFS, Dateizugriff über File System Access API. Details: [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Lizenz
+
+Code © ZwiebelCutter-Autor:innen. Verwendete Bibliotheken unterliegen ihren jeweiligen Lizenzen (u. a. MIT, MPL-2.0).

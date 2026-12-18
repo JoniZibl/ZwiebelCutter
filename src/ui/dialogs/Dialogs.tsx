@@ -1,0 +1,230 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useT } from '../../i18n';
+import { deleteProject, listProjects, newProject, openProjectById, openProjectFile, type ProjectSummary } from '../../project/persistence';
+import { updateSettings } from '../../state/actions';
+import { useProjectStore } from '../../state/projectStore';
+import { COMMANDS, comboFromEvent, useShortcuts, type CommandId } from '../../state/shortcuts';
+import { ui, useUiStore } from '../../state/uiStore';
+import { Button, Row, Select } from '../common/controls';
+import { Icon } from '../common/Icon';
+import { useToastStore } from '../../state/toastStore';
+
+function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55" onPointerDown={onClose}>
+      <div className="flex max-h-[85vh] flex-col rounded-lg border border-line2 bg-bg2 shadow-2xl shadow-black" style={{ width }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex h-9 shrink-0 items-center border-b border-line px-3">
+          <span className="flex-1 font-semibold">{title}</span>
+          <button className="text-fg3 hover:text-fg" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="min-h-0 overflow-y-auto p-3">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Dialogs() {
+  const d = useUiStore((s) => s.dialog);
+  const close = () => ui().set({ dialog: null });
+  if (d === 'project') return <ProjectManager onClose={close} />;
+  if (d === 'settings') return <SettingsDialog onClose={close} />;
+  if (d === 'shortcuts') return <ShortcutsDialog onClose={close} />;
+  if (d === 'about') return <AboutDialog onClose={close} />;
+  return null;
+}
+
+function ProjectManager({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const [list, setList] = useState<ProjectSummary[]>([]);
+  const current = useProjectStore((s) => s.project.id);
+  const refresh = () => listProjects().then(setList);
+  useEffect(() => {
+    refresh();
+  }, []);
+  return (
+    <Modal title={t('menu.projectManager')} onClose={onClose} width={620}>
+      <div className="mb-3 flex gap-2">
+        <Button primary onClick={async () => (await newProject(), onClose())}>
+          <Icon name="plus" size={12} /> {t('menu.newProject')}
+        </Button>
+        <Button onClick={async () => (await openProjectFile(), onClose())}>{t('menu.openFile')}</Button>
+      </div>
+      <div className="mb-1 text-[11px] font-semibold uppercase text-fg3">{t('project.recent')}</div>
+      <div className="flex flex-col">
+        {list.map((p) => (
+          <div key={p.id} className={`flex h-9 items-center gap-2 rounded-md px-2 ${p.id === current ? 'bg-accent/15' : 'hover:bg-bg3'}`}>
+            <Icon name="film" className="text-fg3" />
+            <button className="flex-1 truncate text-left" onClick={async () => (await openProjectById(p.id), onClose())}>
+              {p.name}
+            </button>
+            <span className="text-[11px] text-fg3">
+              {p.clipCount} Clips · {p.mediaCount} {t('tab.media')} · {new Date(p.modifiedAt).toLocaleString()}
+            </span>
+            <button
+              className="text-fg3 hover:text-danger"
+              title={t('project.delete')}
+              onClick={async () => {
+                if (confirm(t('project.deleteConfirm', { name: p.name }))) {
+                  await deleteProject(p.id);
+                  refresh();
+                }
+              }}
+            >
+              <Icon name="trash" size={13} />
+            </button>
+          </div>
+        ))}
+        {!list.length && <div className="p-2 text-fg3">{t('project.none')}</div>}
+      </div>
+    </Modal>
+  );
+}
+
+function SettingsDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const s = useProjectStore((st) => st.project.settings);
+  const [w, setW] = useState(s.width);
+  const [h, setH] = useState(s.height);
+  const [fps, setFps] = useState(s.fps);
+  const [bg, setBg] = useState(s.background);
+  const lang = useUiStore((st) => st.lang);
+  const presets = [
+    ['1920x1080', '1080p HD 16:9'],
+    ['3840x2160', '4K UHD 16:9'],
+    ['1280x720', '720p 16:9'],
+    ['2560x1440', '1440p 16:9'],
+    ['1080x1920', 'Hochformat 9:16'],
+    ['1080x1080', 'Quadrat 1:1'],
+    ['1080x1350', 'Portrait 4:5'],
+  ];
+  return (
+    <Modal title={t('menu.projectSettings')} onClose={onClose}>
+      <Row label={t('settings.preset')}>
+        <Select
+          value={`${w}x${h}`}
+          className="flex-1"
+          onChange={(v) => {
+            const [a, b] = v.split('x').map(Number);
+            if (a) {
+              setW(a);
+              setH(b);
+            }
+          }}
+          options={[...presets.map(([v, l]) => ({ value: v, label: l })), ...(presets.some(([v]) => v === `${w}x${h}`) ? [] : [{ value: `${w}x${h}`, label: t('export.custom') }])]}
+        />
+      </Row>
+      <Row label={t('settings.resolution')}>
+        <input type="number" className="zc-input w-20" value={w} onChange={(e) => setW(Math.round(+e.target.value / 2) * 2)} onKeyDown={(e) => e.stopPropagation()} />×
+        <input type="number" className="zc-input w-20" value={h} onChange={(e) => setH(Math.round(+e.target.value / 2) * 2)} onKeyDown={(e) => e.stopPropagation()} />
+      </Row>
+      <Row label={t('settings.fps')}>
+        <Select<number> value={fps} className="flex-1" onChange={setFps} options={[23.976, 24, 25, 29.97, 30, 50, 59.94, 60].map((f) => ({ value: f, label: `${f}` }))} />
+      </Row>
+      <Row label={t('settings.background')}>
+        <input type="color" value={bg} onChange={(e) => setBg(e.target.value)} className="h-5 w-10 bg-transparent" />
+      </Row>
+      <Row label={t('settings.language')}>
+        <Select value={lang} onChange={(v) => ui().set({ lang: v })} options={[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} />
+      </Row>
+      <p className="mt-2 text-[11px] text-fg3">{t('settings.fpsNote')}</p>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button
+          primary
+          onClick={() => {
+            updateSettings({ width: Math.max(16, w), height: Math.max(16, h), fps, background: bg });
+            onClose();
+          }}
+        >
+          {t('common.apply')}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const bindings = useShortcuts((s) => s.bindings);
+  const [rec, setRec] = useState<CommandId | null>(null);
+  useEffect(() => {
+    if (!rec) return;
+    const h = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') return setRec(null);
+      const c = comboFromEvent(e);
+      if (!c || ['Ctrl', 'Shift', 'Alt'].includes(c)) return;
+      useShortcuts.getState().setBinding(rec, [c]);
+      setRec(null);
+    };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, [rec]);
+  return (
+    <Modal title={t('menu.shortcuts')} onClose={onClose} width={560}>
+      <p className="mb-2 text-fg3">{t('shortcuts.hint')}</p>
+      <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+        {COMMANDS.map((c) => (
+          <div key={c.id} className="contents">
+            <span className="py-0.5 text-fg2">{t(c.label)}</span>
+            <button className={`min-w-28 rounded-md border px-2 py-0.5 text-right font-mono text-[11px] ${rec === c.id ? 'border-accent text-accent' : 'border-line hover:border-line2'}`} onClick={() => setRec(c.id)}>
+              {rec === c.id ? t('shortcuts.press') : bindings[c.id].join(' / ') || '–'}
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex justify-end">
+        <Button onClick={() => useShortcuts.getState().reset()}>{t('shortcuts.reset')}</Button>
+      </div>
+    </Modal>
+  );
+}
+
+function AboutDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const caps = [
+    ['WebCodecs', 'VideoDecoder' in window],
+    ['WebGL2', !!document.createElement('canvas').getContext('webgl2')],
+    ['WebGPU', 'gpu' in navigator],
+    ['File System Access', 'showOpenFilePicker' in window],
+    ['OPFS', 'storage' in navigator && 'getDirectory' in navigator.storage],
+    ['OffscreenCanvas', 'OffscreenCanvas' in window],
+  ] as const;
+  return (
+    <Modal title={t('menu.about')} onClose={onClose}>
+      <p className="mb-2">{t('about.text')}</p>
+      <div className="mb-1 text-[11px] font-semibold uppercase text-fg3">{t('about.caps')}</div>
+      {caps.map(([k, v]) => (
+        <div key={k} className="flex justify-between">
+          <span className="text-fg2">{k}</span>
+          <span className={v ? 'text-ok' : 'text-danger'}>{v ? '✓' : '✕'}</span>
+        </div>
+      ))}
+    </Modal>
+  );
+}
+
+export function Toasts() {
+  const toasts = useToastStore((s) => s.toasts);
+  return (
+    <div className="pointer-events-none fixed bottom-12 right-3 z-[90] flex flex-col gap-1.5">
+      {toasts.map((x) => (
+        <div
+          key={x.id}
+          className={`pointer-events-auto max-w-96 rounded-lg border px-3 py-2 shadow-xl shadow-black/50 ${x.kind === 'error' ? 'border-danger/50 bg-[#2a1416]' : x.kind === 'warn' ? 'border-warn/50 bg-[#2a2214]' : 'border-line2 bg-bg3'}`}
+          onClick={() => useToastStore.getState().remove(x.id)}
+        >
+          {x.text}
+        </div>
+      ))}
+    </div>
+  );
+}

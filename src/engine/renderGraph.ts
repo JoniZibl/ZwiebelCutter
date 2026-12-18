@@ -1,0 +1,170 @@
+/**
+ * Ermittelt für einen Timeline-Frame die zu zeichnenden Ebenen inkl. Übergängen.
+ * Wird identisch von Vorschau und Export verwendet (gleiches Ergebnis).
+ */
+import { propsAt } from '../core/keyframes';
+import { clipEnd, sourceTimeAt } from '../core/timelineOps';
+import type { Clip, ClipProps, MediaItem, Project, Timeline, TransitionType } from '../core/types';
+
+export interface LayerFx {
+  /** Mischung zur Blendfarbe (0 = keine) */
+  fadeAmount: number;
+  fadeColor: [number, number, number];
+  /** Wipe: sichtbarer Anteil von links (1 = voll, <1 = Wipe aktiv) */
+  wipe: number;
+  /** zusätzliche Verschiebung in Projektpixeln */
+  offsetX: number;
+  scaleMul: number;
+  opacityMul: number;
+}
+
+export interface Layer {
+  clip: Clip;
+  media: MediaItem | undefined;
+  /** Quellzeit in Sekunden (für Video) */
+  sourceTime: number;
+  props: ClipProps;
+  fx: LayerFx;
+  /** stabiler Schlüssel für Dekoder-Wiederverwendung */
+  key: string;
+}
+
+const noFx = (): LayerFx => ({ fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 });
+
+const smooth = (p: number) => p * p * (3 - 2 * p);
+
+/** Sortierte Clips je Spur (gecacht pro Clips-Objekt) */
+const trackCache = new WeakMap<Record<string, Clip>, Map<string, Clip[]>>();
+export function clipsByTrack(tl: Timeline): Map<string, Clip[]> {
+  let m = trackCache.get(tl.clips);
+  if (m) return m;
+  m = new Map();
+  for (const t of tl.tracks) m.set(t.id, []);
+  for (const id in tl.clips) {
+    const c = tl.clips[id];
+    m.get(c.trackId)?.push(c);
+  }
+  for (const list of m.values()) list.sort((a, b) => a.start - b.start);
+  trackCache.set(tl.clips, m);
+  return m;
+}
+
+/** Binäre Suche: Clip, der den Frame enthält */
+export function findClipAt(list: Clip[], frame: number): number {
+  let lo = 0,
+    hi = list.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const c = list[mid];
+    if (frame < c.start) hi = mid - 1;
+    else if (frame >= clipEnd(c)) lo = mid + 1;
+    else return mid;
+  }
+  return -1;
+}
+
+function applyTransition(type: TransitionType, p: number, isIncoming: boolean, fx: LayerFx, width: number) {
+  const e = smooth(p);
+  switch (type) {
+    case 'dissolve':
+      if (isIncoming) fx.opacityMul *= e;
+      break;
+    case 'fadeBlack':
+    case 'fadeWhite': {
+      const col: [number, number, number] = type === 'fadeBlack' ? [0, 0, 0] : [1, 1, 1];
+      fx.fadeColor = col;
+      if (isIncoming) {
+        if (p < 0.5) fx.opacityMul = 0;
+        else fx.fadeAmount = 1 - smooth((p - 0.5) * 2);
+      } else {
+        fx.fadeAmount = p < 0.5 ? smooth(p * 2) : 1;
+      }
+      break;
+    }
+    case 'wipe':
+      if (isIncoming) fx.wipe = e;
+      break;
+    case 'slide':
+      if (isIncoming) fx.offsetX = (1 - e) * width;
+      break;
+    case 'push':
+      fx.offsetX = isIncoming ? (1 - e) * width : -e * width;
+      break;
+    case 'zoom':
+      if (isIncoming) {
+        fx.scaleMul = 0.6 + 0.4 * e;
+        fx.opacityMul *= e;
+      }
+      break;
+  }
+}
+
+/**
+ * Ebenen für einen Frame in Compositing-Reihenfolge (unten → oben).
+ * `frame` darf fraktional sein (z. B. bei Wiedergabe zwischen Frames).
+ */
+export function resolveLayers(project: Project, tl: Timeline, frame: number): Layer[] {
+  const fps = project.settings.fps;
+  const W = project.settings.width;
+  const byTrack = clipsByTrack(tl);
+  const layers: Layer[] = [];
+  const f = Math.floor(frame);
+  for (const track of tl.tracks) {
+    if (track.kind !== 'video' || track.muted) continue;
+    const list = byTrack.get(track.id)!;
+    const idx = findClipAt(list, f);
+    if (idx < 0) continue;
+    const clip = list[idx];
+    if (!clip.enabled) continue;
+    const media = clip.mediaId ? project.media[clip.mediaId] : undefined;
+    if (clip.kind === 'media' && (!media || !media.hasVideo)) continue;
+    const rel = frame - clip.start;
+    const fx = noFx();
+    const tr = clip.transitionIn;
+    if (tr && rel < tr.duration) {
+      const p = rel / tr.duration;
+      const prev = idx > 0 ? list[idx - 1] : null;
+      const adjacent = !!prev && clipEnd(prev) === clip.start && prev.enabled;
+      if (prev && adjacent) {
+        // vorheriger Clip wird über seinen Out-Punkt hinaus verlängert (Handles)
+        const pfx = noFx();
+        applyTransition(tr.type, p, false, pfx, W);
+        const pm = prev.mediaId ? project.media[prev.mediaId] : undefined;
+        let st = sourceTimeAt(prev, frame, fps);
+        if (pm && pm.kind === 'video') st = Math.min(st, Math.max(0, pm.duration - 1 / Math.max(1, pm.fps)));
+        layers.push({ clip: prev, media: pm, sourceTime: st, props: propsAt(prev, prev.duration - 1), fx: pfx, key: prev.id + ':tail' });
+        applyTransition(tr.type, p, true, fx, W);
+      } else if (tr.type === 'fadeBlack' || tr.type === 'fadeWhite') {
+        // ohne Vorgänger: aus Schwarz/Weiß einblenden
+        fx.fadeColor = tr.type === 'fadeBlack' ? [0, 0, 0] : [1, 1, 1];
+        fx.fadeAmount = 1 - smooth(p);
+      } else {
+        applyTransition(tr.type, p, true, fx, W);
+      }
+    }
+    const to = clip.transitionOut;
+    if (to && clip.duration - rel <= to.duration) {
+      const p = 1 - (clip.duration - rel) / to.duration;
+      if (to.type === 'fadeBlack' || to.type === 'fadeWhite') {
+        fx.fadeColor = to.type === 'fadeBlack' ? [0, 0, 0] : [1, 1, 1];
+        fx.fadeAmount = Math.max(fx.fadeAmount, smooth(p));
+      } else fx.opacityMul *= 1 - smooth(p);
+    }
+    layers.push({
+      clip,
+      media,
+      sourceTime: sourceTimeAt(clip, frame, fps),
+      props: propsAt(clip, rel),
+      fx,
+      key: clip.id,
+    });
+  }
+  return layers;
+}
+
+/** Aktive Audio-Clips (für den Export-Mixer) */
+export function audioClips(tl: Timeline): Clip[] {
+  const solo = tl.tracks.some((t) => t.kind === 'audio' && t.solo);
+  const ok = new Set(tl.tracks.filter((t) => t.kind === 'audio' && !t.muted && (!solo || t.solo)).map((t) => t.id));
+  return Object.values(tl.clips).filter((c) => ok.has(c.trackId) && c.enabled && c.kind === 'media');
+}

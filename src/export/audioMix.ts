@@ -1,0 +1,174 @@
+/**
+ * Offline-Audio-Mixer für den Export (läuft im Worker, ohne Web Audio API).
+ * Mischt alle hörbaren Audio-Clips blockweise zu Stereo-Float32 mit Lautstärke,
+ * Blenden, Panorama, Spurpegel und linearer Resampling-Interpolation.
+ */
+import { AudioSampleSink, type AudioSample } from 'mediabunny';
+import { clipEnd } from '../core/timelineOps';
+import type { Clip, Project, Timeline } from '../core/types';
+import type { MediaSources } from '../media/mediaSources';
+import { audioClips } from '../engine/renderGraph';
+
+interface ClipReader {
+  clip: Clip;
+  iter: AsyncGenerator<AudioSample, void, unknown>;
+  /** Puffer der dekodierten Quelldaten (Stereo, Quellrate) */
+  l: Float32Array;
+  r: Float32Array;
+  /** Quellzeit des ersten Samples im Puffer */
+  bufStart: number;
+  bufLen: number;
+  sr: number;
+  done: boolean;
+}
+
+export class OfflineMixer {
+  private readers = new Map<string, ClipReader>();
+  private clips: Clip[];
+  private trackGain = new Map<string, { vol: number; pan: number }>();
+
+  constructor(
+    private project: Project,
+    tl: Timeline,
+    private sources: MediaSources,
+    readonly sampleRate: number,
+  ) {
+    this.clips = audioClips(tl).filter((c) => !c.reverse && !c.freeze);
+    for (const t of tl.tracks) this.trackGain.set(t.id, { vol: t.volume, pan: t.pan });
+  }
+
+  private async reader(c: Clip, fromSrc: number): Promise<ClipReader | null> {
+    let r = this.readers.get(c.id);
+    if (r) return r;
+    const track = await this.sources.audioTrack(c.mediaId!);
+    if (!track) return null;
+    const sink = new AudioSampleSink(track);
+    r = { clip: c, iter: sink.samples(Math.max(0, fromSrc)), l: new Float32Array(0), r: new Float32Array(0), bufStart: fromSrc, bufLen: 0, sr: await track.getSampleRate(), done: false };
+    this.readers.set(c.id, r);
+    return r;
+  }
+
+  /** Sorgt dafür, dass der Puffer die Quellzeit `until` abdeckt; verwirft Daten vor `keepFrom` */
+  private async fill(rd: ClipReader, keepFrom: number, until: number) {
+    // alte Daten verwerfen
+    const drop = Math.floor((keepFrom - rd.bufStart) * rd.sr) - 4;
+    if (drop > 0 && drop < rd.bufLen) {
+      rd.l.copyWithin(0, drop, rd.bufLen);
+      rd.r.copyWithin(0, drop, rd.bufLen);
+      rd.bufLen -= drop;
+      rd.bufStart += drop / rd.sr;
+    }
+    let tmp = new Float32Array(0);
+    while (!rd.done && rd.bufStart + rd.bufLen / rd.sr < until) {
+      const n = await rd.iter.next();
+      if (n.done) {
+        rd.done = true;
+        break;
+      }
+      const s = n.value;
+      const frames = s.numberOfFrames;
+      if (rd.bufLen === 0) rd.bufStart = s.timestamp;
+      const need = rd.bufLen + frames;
+      if (rd.l.length < need) {
+        const nl = new Float32Array(Math.max(need, rd.l.length * 2));
+        const nr = new Float32Array(nl.length);
+        nl.set(rd.l.subarray(0, rd.bufLen));
+        nr.set(rd.r.subarray(0, rd.bufLen));
+        rd.l = nl;
+        rd.r = nr;
+      }
+      if (tmp.length < frames) tmp = new Float32Array(frames);
+      s.copyTo(tmp, { planeIndex: 0, format: 'f32-planar' });
+      rd.l.set(tmp.subarray(0, frames), rd.bufLen);
+      if (s.numberOfChannels > 1) s.copyTo(tmp, { planeIndex: 1, format: 'f32-planar' });
+      rd.r.set(tmp.subarray(0, frames), rd.bufLen);
+      rd.bufLen += frames;
+      s.close();
+    }
+  }
+
+  /**
+   * Mischt den Bereich [t0, t0 + frames/sampleRate) (Timeline-Sekunden).
+   * Rückgabe: planar Stereo [L..., R...].
+   */
+  async mix(t0: number, frames: number): Promise<Float32Array> {
+    const fps = this.project.settings.fps;
+    const out = new Float32Array(frames * 2);
+    const t1 = t0 + frames / this.sampleRate;
+    for (const c of this.clips) {
+      const cs = c.start / fps,
+        ce = clipEnd(c) / fps;
+      if (ce <= t0 || cs >= t1) {
+        if (ce <= t0 && this.readers.has(c.id)) {
+          this.readers.get(c.id)!.iter.return(undefined).catch(() => {});
+          this.readers.delete(c.id);
+        }
+        continue;
+      }
+      const m = this.project.media[c.mediaId!];
+      if (!m || !m.hasAudio || !this.sources.has(m.id)) continue;
+      const srcAt = (tl: number) => c.sourceIn + (tl - cs) * c.speed;
+      const a = Math.max(t0, cs),
+        b = Math.min(t1, ce);
+      const rd = await this.reader(c, srcAt(a));
+      if (!rd) continue;
+      await this.fill(rd, srcAt(a), srcAt(b) + 0.05);
+      const tg = this.trackGain.get(c.trackId) ?? { vol: 1, pan: 0 };
+      const pan = Math.max(-1, Math.min(1, c.props.pan + tg.pan));
+      // Equal-Power-Panorama
+      const pl = Math.cos(((pan + 1) * Math.PI) / 4) * Math.SQRT2;
+      const pr = Math.sin(((pan + 1) * Math.PI) / 4) * Math.SQRT2;
+      const fi = c.fadeIn / fps,
+        fo = c.fadeOut / fps;
+      const i0 = Math.max(0, Math.floor((a - t0) * this.sampleRate));
+      const i1 = Math.min(frames, Math.ceil((b - t0) * this.sampleRate));
+      for (let i = i0; i < i1; i++) {
+        const tl = t0 + i / this.sampleRate;
+        if (tl < cs || tl >= ce) continue;
+        const pos = (srcAt(tl) - rd.bufStart) * rd.sr;
+        const p0 = Math.floor(pos);
+        if (p0 < 0 || p0 + 1 >= rd.bufLen) continue;
+        const fr = pos - p0;
+        let g = c.props.volume * tg.vol;
+        if (fi > 0 && tl < cs + fi) g *= (tl - cs) / fi;
+        if (fo > 0 && tl > ce - fo) g *= (ce - tl) / fo;
+        const l = rd.l[p0] + (rd.l[p0 + 1] - rd.l[p0]) * fr;
+        const r = rd.r[p0] + (rd.r[p0 + 1] - rd.r[p0]) * fr;
+        out[i] += l * g * pl;
+        out[frames + i] += r * g * pr;
+      }
+    }
+    return out;
+  }
+
+  dispose() {
+    for (const r of this.readers.values()) r.iter.return(undefined).catch(() => {});
+    this.readers.clear();
+  }
+}
+
+/** Track-Solo/Mute berücksichtigen die Clip-Auswahl in audioClips(); Master-Lautstärke separat */
+export function applyGain(buf: Float32Array, gain: number) {
+  if (gain === 1) return;
+  for (let i = 0; i < buf.length; i++) buf[i] *= gain;
+}
+
+/** Schreibt einen WAV-Header (PCM 16 bit) */
+export function wavHeader(dataBytes: number, sampleRate: number, channels: number): Uint8Array {
+  const h = new DataView(new ArrayBuffer(44));
+  const w = (o: number, s: string) => [...s].forEach((ch, i) => h.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF');
+  h.setUint32(4, 36 + dataBytes, true);
+  w(8, 'WAVE');
+  w(12, 'fmt ');
+  h.setUint32(16, 16, true);
+  h.setUint16(20, 1, true);
+  h.setUint16(22, channels, true);
+  h.setUint32(24, sampleRate, true);
+  h.setUint32(28, sampleRate * channels * 2, true);
+  h.setUint16(32, channels * 2, true);
+  h.setUint16(34, 16, true);
+  w(36, 'data');
+  h.setUint32(40, dataBytes, true);
+  return new Uint8Array(h.buffer);
+}

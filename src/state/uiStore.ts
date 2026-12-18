@@ -1,0 +1,89 @@
+/** UI-Zustand (nicht Teil des Projekts, nicht Teil von Undo) – wird in localStorage gesichert */
+import { create } from 'zustand';
+import type { ID } from '../core/types';
+
+export type Page = 'media' | 'cut' | 'edit' | 'effects' | 'color' | 'audio' | 'export';
+export type Tool = 'select' | 'trim' | 'blade';
+export type PreviewQuality = 1 | 0.5 | 0.25 | 0.125;
+export type LeftTab = 'media' | 'effects' | 'transitions' | 'titles' | 'audio' | 'favorites';
+
+interface UiState {
+  lang: 'de' | 'en';
+  mode: 'easy' | 'pro';
+  page: Page;
+  tool: Tool;
+  snapping: boolean;
+  linkedSelection: boolean;
+  selection: ID[];
+  selectedMarker: ID | null;
+  /** Pixel pro Frame in der Timeline */
+  zoom: number;
+  previewQuality: PreviewQuality;
+  autoQuality: boolean;
+  showSafeAreas: boolean;
+  showGrid: boolean;
+  showTransparency: boolean;
+  showSourceMonitor: boolean;
+  panels: { left: boolean; right: boolean; timeline: boolean };
+  sizes: { left: number; right: number; timeline: number };
+  leftTab: LeftTab;
+  mediaView: 'grid' | 'list';
+  mediaSort: 'name' | 'date' | 'duration' | 'type';
+  currentFolder: ID | null;
+  sourceMediaId: ID | null;
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about';
+
+  set: (p: Partial<UiState>) => void;
+  select: (ids: ID[]) => void;
+}
+
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'panels', 'sizes', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor'] as const;
+
+function loadPersisted(): Partial<UiState> {
+  try {
+    return JSON.parse(localStorage.getItem('zc.ui') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export const useUiStore = create<UiState>((set) => ({
+  lang: 'de',
+  mode: 'pro',
+  page: 'edit',
+  tool: 'select',
+  snapping: true,
+  linkedSelection: true,
+  selection: [],
+  selectedMarker: null,
+  zoom: 4,
+  previewQuality: 0.5,
+  autoQuality: true,
+  showSafeAreas: false,
+  showGrid: false,
+  showTransparency: false,
+  showSourceMonitor: false,
+  panels: { left: true, right: true, timeline: true },
+  sizes: { left: 300, right: 320, timeline: 300 },
+  leftTab: 'media',
+  mediaView: 'grid',
+  mediaSort: 'date',
+  currentFolder: null,
+  sourceMediaId: null,
+  dialog: null,
+  ...loadPersisted(),
+  set: (p) => set(p),
+  select: (ids) => set({ selection: ids }),
+}));
+
+let saveTimer = 0;
+useUiStore.subscribe((s) => {
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    const o: Record<string, unknown> = {};
+    for (const k of PERSIST_KEYS) o[k] = s[k];
+    localStorage.setItem('zc.ui', JSON.stringify(o));
+  }, 300);
+});
+
+export const ui = () => useUiStore.getState();

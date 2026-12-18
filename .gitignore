@@ -1,0 +1,11 @@
+node_modules
+dist
+test-media/*.mp4
+test-media/*.webm
+test-media/*.wav
+test-media/*.mp3
+test-media/*.png
+test-media/*.mov
+*.log
+.DS_Store
+*.tsbuildinfo

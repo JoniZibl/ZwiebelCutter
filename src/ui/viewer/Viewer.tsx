@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState } from 'react';
+import { propsAt } from '../../core/keyframes';
+import { formatTimecode, parseTimecode } from '../../core/time';
+import { clipEnd, timelineDuration } from '../../core/timelineOps';
+import type { Clip } from '../../core/types';
+import { layerGeometry } from '../../engine/compositor';
+import { engine } from '../../engine/playbackEngine';
+import { useT } from '../../i18n';
+import { setClipProps } from '../../state/actions';
+import { viewerView } from '../../state/commands';
+import { playback, usePlaybackStore } from '../../state/playbackStore';
+import { getProject, useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
+import { useUiStore, ui, type PreviewQuality } from '../../state/uiStore';
+import { IconButton, Select } from '../common/controls';
+
+export function Viewer({ compact = false }: { compact?: boolean }) {
+  const t = useT();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const settings = useSettings();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const quality = useUiStore((s) => s.previewQuality);
+  const autoQ = useUiStore((s) => s.autoQuality);
+  const safe = useUiStore((s) => s.showSafeAreas);
+  const grid = useUiStore((s) => s.showGrid);
+  const checker = useUiStore((s) => s.showTransparency);
+  const easy = useUiStore((s) => s.mode === 'easy');
+
+  useEffect(() => {
+    const c = canvasRef.current!;
+    engine.attach(c);
+    viewerView.fullscreen = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else rootRef.current?.requestFullscreen();
+    };
+    return () => engine.detach(c);
+  }, []);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      const r = boxRef.current!.getBoundingClientRect();
+      setBox({ w: r.width, h: r.height });
+    });
+    ro.observe(boxRef.current!);
+    return () => ro.disconnect();
+  }, []);
+
+  // Darstellungsgröße (Seitenverhältnis des Projekts)
+  const aspect = settings.width / settings.height;
+  let dw = box.w - 16,
+    dh = dw / aspect;
+  if (dh > box.h - 16) {
+    dh = box.h - 16;
+    dw = dh * aspect;
+  }
+  dw = Math.max(0, dw);
+  dh = Math.max(0, dh);
+
+  return (
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-bg0">
+      <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
+        <div className={`absolute ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
+          <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
+          <Overlay w={dw} h={dh} safe={safe} grid={grid} />
+        </div>
+        <FpsBadge />
+      </div>
+      <Transport compact={compact} easy={easy} />
+      {!compact && (
+        <div className="flex h-7 shrink-0 items-center gap-2 border-t border-line bg-bg2 px-2 text-fg2">
+          <span>{t('viewer.quality')}</span>
+          <Select<PreviewQuality>
+            value={quality}
+            onChange={(v) => ui().set({ previewQuality: v })}
+            options={[
+              { value: 1, label: '100 %' },
+              { value: 0.5, label: '50 %' },
+              { value: 0.25, label: '25 %' },
+              { value: 0.125, label: '12,5 %' },
+            ]}
+          />
+          <label className="flex items-center gap-1" title={t('viewer.autoQualityTip')}>
+            <input type="checkbox" checked={autoQ} onChange={(e) => ui().set({ autoQuality: e.target.checked })} /> {t('viewer.auto')}
+          </label>
+          <div className="flex-1" />
+          <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />
+          <IconButton icon="grid" title={t('viewer.grid')} active={grid} onClick={() => ui().set({ showGrid: !grid })} />
+          <IconButton icon="image" title={t('viewer.transparency')} active={checker} onClick={() => ui().set({ showTransparency: !checker })} />
+          <IconButton icon="fullscreen" title={`${t('cmd.fullscreen')} (F)`} onClick={() => viewerView.fullscreen()} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FpsBadge() {
+  const t = useT();
+  const fps = usePlaybackStore((s) => s.measuredFps);
+  const playing = usePlaybackStore((s) => s.playing);
+  const eq = usePlaybackStore((s) => s.effectiveQuality);
+  const q = useUiStore((s) => s.previewQuality);
+  const target = useSettings().fps;
+  if (!playing) return null;
+  const ok = fps >= Math.min(target, 60) * 0.9;
+  return (
+    <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px]" title={t('viewer.fpsTip')}>
+      <span className={ok ? 'text-ok' : 'text-warn'}>{fps.toFixed(1)} fps</span>
+      {eq !== q && <span className="ml-1.5 text-warn">{Math.round(eq * 100)} %</span>}
+    </div>
+  );
+}
+
+function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
+  const t = useT();
+  const frame = usePlaybackStore((s) => s.frame);
+  const playing = usePlaybackStore((s) => s.playing);
+  const rate = usePlaybackStore((s) => s.rate);
+  const fps = useSettings().fps;
+  const tl = useTimeline();
+  const dur = timelineDuration(tl);
+  const [edit, setEdit] = useState<string | null>(null);
+  const big = easy;
+  return (
+    <div className={`flex shrink-0 items-center gap-1 border-t border-line bg-bg2 px-2 ${big ? 'h-11' : 'h-9'}`}>
+      {edit !== null ? (
+        <input
+          autoFocus
+          className="zc-input tc w-[104px] text-[13px]"
+          value={edit}
+          onChange={(e) => setEdit(e.target.value)}
+          onBlur={() => setEdit(null)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+              const f = parseTimecode(edit, fps);
+              if (f != null) engine.seek(f);
+              setEdit(null);
+            }
+            if (e.key === 'Escape') setEdit(null);
+          }}
+        />
+      ) : (
+        <button className="tc w-[104px] text-left text-[13px] text-accent hover:text-white" title={t('viewer.timecodeTip')} onClick={() => setEdit(formatTimecode(frame, fps))}>
+          {formatTimecode(frame, fps)}
+        </button>
+      )}
+      <div className="flex flex-1 items-center justify-center gap-0.5">
+        <IconButton big={big} icon="prev" title={t('cmd.home')} onClick={() => engine.seek(0)} />
+        {!compact && <IconButton big={big} icon="rewind" title={`${t('cmd.shuttleBack')} (J)`} active={playing && rate < 0} onClick={() => engine.shuttle(-1)} />}
+        <IconButton big={big} icon="stepBack" title={`${t('cmd.prevFrame')} (←)`} onClick={() => engine.step(-1)} />
+        <button
+          title={`${t('cmd.playPause')} (Leertaste)`}
+          onClick={() => engine.togglePlay()}
+          className={`mx-1 flex items-center justify-center rounded-full bg-bg4 text-fg hover:bg-accent hover:text-white ${big ? 'h-9 w-9' : 'h-7 w-7'}`}
+        >
+          {playing && rate === 1 ? (
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <rect x="2" y="1.5" width="3" height="9" />
+              <rect x="7" y="1.5" width="3" height="9" />
+            </svg>
+          ) : (
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M3 1.5v9l7.5-4.5z" />
+            </svg>
+          )}
+        </button>
+        <IconButton big={big} icon="stepFwd" title={`${t('cmd.nextFrame')} (→)`} onClick={() => engine.step(1)} />
+        {!compact && <IconButton big={big} icon="forward" title={`${t('cmd.shuttleForward')} (L)`} active={playing && rate > 1} onClick={() => engine.shuttle(1)} />}
+        <IconButton big={big} icon="next" title={t('cmd.end')} onClick={() => engine.seek(Math.max(0, dur - 1))} />
+        {playing && rate !== 1 && <span className="ml-1 font-mono text-[11px] text-warn">{rate}×</span>}
+      </div>
+      <span className="tc w-[104px] text-right text-[11px] text-fg3" title={t('viewer.duration')}>
+        {formatTimecode(dur, fps)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Overlay: Safe Areas, Raster und Transformationsrahmen des ausgewählten
+ * Clips. Ziehen verschiebt, Eckpunkte skalieren, oberer Griff rotiert.
+ */
+function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; grid: boolean }) {
+  const settings = useSettings();
+  const selection = useUiStore((s) => s.selection);
+  const frame = usePlaybackStore((s) => s.frame);
+  const tl = useTimeline();
+  const page = useUiStore((s) => s.page);
+  const k = w / settings.width;
+  // ausgewählter, am Playhead sichtbarer Videoclip
+  const vTracks = new Set(tl.tracks.filter((x) => x.kind === 'video').map((x) => x.id));
+  const clip: Clip | undefined = selection.map((id) => tl.clips[id]).find((c) => c && vTracks.has(c.trackId) && frame >= c.start && frame < clipEnd(c));
+  let handles = null;
+  if (clip && page !== 'color') {
+    const p = getProject();
+    const m = clip.mediaId ? p.media[clip.mediaId] : undefined;
+    const fullFrame = clip.kind !== 'media';
+    const width = fullFrame ? settings.width : m?.width || settings.width;
+    const height = fullFrame ? settings.height : m?.height || settings.height;
+    const props = propsAt(clip, frame - clip.start);
+    const geo = layerGeometry(
+      { source: null as unknown as TexImageSource, width, height, rotation: 0, props, fx: { fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 }, flipH: false, flipV: false, blend: 'normal', static: true, fullFrame },
+      settings.width,
+      settings.height,
+    );
+    const pt = (c: [number, number]) => [(c[0] + settings.width / 2) * k, (c[1] + settings.height / 2) * k] as const;
+    const [a, b, c2, d] = geo.corners.map(pt);
+    const poly = [a, b, d, c2].map((q) => q.join(',')).join(' ');
+    const cx = (a[0] + d[0]) / 2,
+      cy = (a[1] + d[1]) / 2;
+    const topMid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+    const rad = (props.rotation * Math.PI) / 180;
+    const rotHandle = [topMid[0] + Math.sin(rad) * 22, topMid[1] - Math.cos(rad) * 22] as const;
+
+    const startDrag = (e: React.PointerEvent, mode: 'move' | 'scale' | 'rotate') => {
+      e.stopPropagation();
+      e.preventDefault();
+      const x0 = e.clientX,
+        y0 = e.clientY;
+      const p0 = { ...props };
+      const store = useProjectStore.getState();
+      store.beginGesture();
+      const svg = (e.currentTarget as SVGElement).ownerSVGElement!.getBoundingClientRect();
+      const centerScreen = { x: svg.left + cx, y: svg.top + cy };
+      const dist0 = Math.hypot(x0 - centerScreen.x, y0 - centerScreen.y) || 1;
+      const ang0 = Math.atan2(y0 - centerScreen.y, x0 - centerScreen.x);
+      const move = (ev: PointerEvent) => {
+        if (mode === 'move') {
+          setClipProps([clip.id], { x: Math.round(p0.x + (ev.clientX - x0) / k), y: Math.round(p0.y + (ev.clientY - y0) / k) }, true);
+        } else if (mode === 'scale') {
+          const dist = Math.hypot(ev.clientX - centerScreen.x, ev.clientY - centerScreen.y);
+          const f = dist / dist0;
+          setClipProps([clip.id], { scaleX: Math.max(0.01, p0.scaleX * f), scaleY: Math.max(0.01, p0.scaleY * f) }, true);
+        } else {
+          const ang = Math.atan2(ev.clientY - centerScreen.y, ev.clientX - centerScreen.x);
+          let r = p0.rotation + ((ang - ang0) * 180) / Math.PI;
+          if (ev.shiftKey) r = Math.round(r / 15) * 15;
+          setClipProps([clip.id], { rotation: Math.round(r * 10) / 10 }, true);
+        }
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        useProjectStore.getState().endGesture('Transformation');
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+    handles = (
+      <g>
+        <polygon points={poly} fill="transparent" stroke="#7c6cff" strokeWidth={1} style={{ cursor: 'move', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'move')} />
+        <line x1={topMid[0]} y1={topMid[1]} x2={rotHandle[0]} y2={rotHandle[1]} stroke="#7c6cff" />
+        <circle cx={rotHandle[0]} cy={rotHandle[1]} r={5} fill="#0e0f12" stroke="#7c6cff" style={{ cursor: 'grab', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'rotate')} />
+        {[a, b, c2, d].map((q, i) => (
+          <rect key={i} x={q[0] - 4} y={q[1] - 4} width={8} height={8} fill="#fff" stroke="#7c6cff" style={{ cursor: 'nwse-resize', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'scale')} />
+        ))}
+        <circle cx={cx} cy={cy} r={3} fill="none" stroke="#7c6cff" />
+      </g>
+    );
+  }
+  void playback;
+  return (
+    <svg className="pointer-events-none absolute inset-0" width={w} height={h} style={{ overflow: 'visible' }}>
+      {safe && (
+        <g fill="none" stroke="rgba(255,255,255,0.4)" strokeDasharray="4 4">
+          <rect x={w * 0.05} y={h * 0.05} width={w * 0.9} height={h * 0.9} />
+          <rect x={w * 0.1} y={h * 0.1} width={w * 0.8} height={h * 0.8} />
+        </g>
+      )}
+      {grid && (
+        <g stroke="rgba(255,255,255,0.25)">
+          <line x1={w / 3} y1={0} x2={w / 3} y2={h} />
+          <line x1={(2 * w) / 3} y1={0} x2={(2 * w) / 3} y2={h} />
+          <line x1={0} y1={h / 3} x2={w} y2={h / 3} />
+          <line x1={0} y1={(2 * h) / 3} x2={w} y2={(2 * h) / 3} />
+          <line x1={w / 2 - 8} y1={h / 2} x2={w / 2 + 8} y2={h / 2} />
+          <line x1={w / 2} y1={h / 2 - 8} x2={w / 2} y2={h / 2 + 8} />
+        </g>
+      )}
+      {handles}
+    </svg>
+  );
+}
