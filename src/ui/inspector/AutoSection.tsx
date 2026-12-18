@@ -2,9 +2,12 @@
 import { useEffect, useState } from 'react';
 import type { Clip } from '../../core/types';
 import { useT } from '../../i18n';
+import { useUiStore } from '../../state/uiStore';
+const useUiLang = () => useUiStore((s) => s.lang);
 import { denoiseClip, findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
 import { getTimeline, useProjectStore } from '../../state/projectStore';
-import { Button, Row, ScrubNumber, Section, Toggle } from '../common/controls';
+import { Button, Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
+import { autoSubtitles, WHISPER_SIZES } from '../../state/transcribe';
 import { autoReframe, removeBackground, removeMatte, updateMatte } from '../../state/vision';
 
 export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
@@ -75,6 +78,7 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
             </Button>
           )}
           <p className="px-1 text-[0.88rem] text-fg3">{t('auto.denoiseHint')}</p>
+          <SubsPart clipId={clip.id} busy={busy} />
         </>
       )}
       {hasVideo && (
@@ -95,6 +99,36 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
         </>
       )}
     </Section>
+  );
+}
+
+const LANGS = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pl', 'tr', 'pt', 'ru', 'uk', 'ar'];
+
+function SubsPart({ clipId, busy }: { clipId: string; busy?: { kind: string; progress: number } }) {
+  const t = useT();
+  const model = useAutoStore((s) => s.subModel);
+  const lang = useAutoStore((s) => s.subLang);
+  const stage = useAutoStore((s) => s.subStage);
+  const set = useAutoStore.getState().set;
+  const names = new Intl.DisplayNames([useUiLang()], { type: 'language' });
+  return (
+    <>
+      <div className="px-1 pb-0.5 pt-1 font-semibold">{t('subs.section')}</div>
+      <Row label={t('subs.model')}>
+        <Select className="w-full" value={model} onChange={(v) => set({ subModel: v })} options={(['tiny', 'base', 'small'] as const).map((m) => ({ value: m, label: t(`subs.${m}`, { mb: WHISPER_SIZES[m] }) }))} />
+      </Row>
+      <Row label={t('subs.lang')}>
+        <Select className="w-full" value={lang ?? ''} onChange={(v) => set({ subLang: v || null })} options={[...LANGS.map((l) => ({ value: l, label: names.of(l) ?? l })), { value: '', label: t('subs.auto') }]} />
+      </Row>
+      {busy?.kind === 'subs' ? (
+        <Progress label={t(`subs.${stage ?? 'decode'}`, { p: Math.round(busy.progress * 100) })} p={busy.progress} />
+      ) : (
+        <Button className="mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center" disabled={!!busy} onClick={() => void autoSubtitles(clipId)} data-testid="subs-run">
+          {t('subs.run')}
+        </Button>
+      )}
+      <p className="px-1 text-[0.88rem] text-fg3">{t('subs.hint')}</p>
+    </>
   );
 }
 

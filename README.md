@@ -88,6 +88,13 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Spurgruppen**: Rechtsklick auf einen Spurkopf → Gruppe 1–4. Sperren, Stumm/Ausblenden, Solo und Lautstärke (relativ) wirken dann auf alle Spuren der Gruppe.
 - **Render-Warteschlange** (Export-Seite → „Zur Warteschlange“): mehrere Exporte mit unterschiedlichen Einstellungen vormerken und nacheinander im Hintergrund rendern. Jeder Auftrag merkt sich den Projektstand beim Hinzufügen – du kannst währenddessen weiter schneiden. Der Fortschritt steht oben im Export-Knopf.
 - **Leistung & Speicher** (Datei → Leistung & Speicher): Profile Sparsam/Ausgewogen/Maximal/Automatisch für Dekoder, Vorausdekodierung und Zwischenspeicher, Live-Anzeige von Dekodern, Speicher und Browser-Speicher, „Speicher freigeben“, temporäre Exporte löschen, Speicher dauerhaft machen
+- **KI-Werkzeuge** (Inspector → „Automatisch ✨“, alles lokal im Browser):
+  - **Pausen entfernen** – stille Stellen finden (Vorschau zeigt, wie viel kürzer der Clip wird) und herausschneiden
+  - **Rauschen entfernen** – RNNoise bereinigt Sprachaufnahmen (Lüfter, Brummen, Rauschen)
+  - **Untertitel automatisch** – Spracherkennung mit Whisper, Modell Schnell/Ausgewogen/Genau, viele Sprachen; ergibt eine normale Untertitelspur zum Gegenlesen
+  - **Szenen erkennen** – teilt fertige Videos an ihren Schnitten
+  - **Hintergrund entfernen** – stellt Personen frei (darunterliegende Spuren werden sichtbar)
+  - **Automatisch zuschneiden** – füllt ein anderes Format (z. B. 9:16 für Reels) und folgt dem Gesicht
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 - **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
@@ -108,13 +115,21 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Audio-Effekte der Spuren **innerhalb** einer verschachtelten Sequenz werden nicht angewendet (der Ton läuft über die Spur der übergeordneten Timeline und deren Effekte). Der Limiter verzögert seine Spur um 5 ms (in Vorschau und Export gleich).
 - Die LUFS-Anzeige misst, was gerade abgespielt wird; „Zurücksetzen“ startet die integrierte Messung neu. Die Master-Lautstärke im Mixer ist nur die Abhörlautstärke und wirkt nicht auf den Export.
 - **SRT-Export geht nur in der lokalen Version**: Der eingebettete claude.ai-Rahmen erlaubt keine `.srt`-Downloads. Der Import funktioniert überall.
-- Untertitel-Formatierung (kursiv, Farben, Positionen aus der SRT/VTT-Datei) wird beim Import entfernt; Stil und Position legst du in ZwiebelCutter fest. Automatische Untertitel per Spracherkennung gibt es nicht.
+- Untertitel-Formatierung (kursiv, Farben, Positionen aus der SRT/VTT-Datei) wird beim Import entfernt; Stil und Position legst du in ZwiebelCutter fest.
 - Animationen haben feste Kurven; für eigene Bewegungen weiterhin Keyframes nutzen. Schreibmaschine/Wort für Wort zeigt einen Texthintergrund sofort in voller Größe.
-- Was noch fehlt (z. B. Stabilisierung, Node-Kette), ist sichtbar als „Phase X“ markiert und noch nicht anklickbar.
 - Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
 - **Live-Zusammenarbeit**: Die Browser verbinden sich direkt (WebRTC). Zum Finden werden öffentliche Nostr-Relays genutzt; sind die gerade schlecht erreichbar, dauert der Verbindungsaufbau länger. Es gibt keinen eigenen Weiterleitungs-Server (TURN) – in sehr strengen Firmen- oder Mobilfunknetzen kann die direkte Verbindung scheitern. Die geteilte Online-Version auf GitHub Pages ist dafür am besten geeignet; im eingebetteten claude.ai-Rahmen kann der Browser WebRTC blockieren.
 - Medienübertragung zwischen Mitarbeitern hält die Datei während der Übertragung im Arbeitsspeicher; sehr große Videos (mehrere GB) besser von beiden Seiten selbst importieren. Wer den Link hat, kann beitreten – nur an vertraute Personen schicken.
 - Projekteinstellungen wie Auflösung werden mit geteilt, die gerade geöffnete Timeline und die Ansicht nicht (jeder kann woanders arbeiten).
+
+### KI-Werkzeuge
+
+- **Untertitel**: Das Whisper-Modell wird beim ersten Mal von huggingface.co geladen (Schnell ≈ 41 MB, Ausgewogen ≈ 77 MB, Genau ≈ 249 MB) und danach im Browser-Cache behalten. Ohne WebGPU läuft die Erkennung auf der CPU (ein Kern) – etwa so lange wie der Clip (Ausgewogen), mit WebGPU deutlich schneller. Zeiten sind satzgenau, nicht wortgenau; lange Sätze werden nach Zeichenzahl auf mehrere Untertitel verteilt. Fachbegriffe und Namen bitte gegenlesen. In der eingebetteten claude.ai-Version kann der Modell-Download blockiert sein – dann die GitHub-Pages-Version nutzen.
+- **Pausen entfernen** arbeitet mit der Wellenform (Spitzenwerte), daher liegt die niedrigste Schwelle bei −42 dB; leises Grundrauschen über der Schwelle zählt als „nicht still“ – vorher „Rauschen entfernen“ hilft.
+- **Rauschen entfernen** ist für Sprache gemacht: Musik und Gesang werden mit entfernt bzw. verfärbt; „Stärke“ mischt das Original wieder bei. Ergebnis ist eine 48-kHz-WAV im Browser-Speicher.
+- **Hintergrund entfernen** erkennt nur Personen (keine Gegenstände). Die Maske hat höchstens 512 px Kantenlänge und wird weich hochskaliert; Haare, Finger und schnelle Bewegungen werden unscharf. In der Canvas-2D-Notlösung (ohne WebGL2) wird die Maske nicht angewendet.
+- **Automatisch zuschneiden** folgt dem größten Gesicht (6 Messungen pro Sekunde, geglättet); ohne erkanntes Gesicht wird mittig zugeschnitten. Mehrere Personen im Wechsel werden nicht erkannt.
+- Die Szenenerkennung findet harte Schnitte; weiche Überblendungen werden selten erkannt.
 
 ## Technik
 

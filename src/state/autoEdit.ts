@@ -21,9 +21,14 @@ interface AutoState {
   silence: SilenceOpts;
   sceneSensitivity: number;
   denoiseStrength: number;
+  subModel: 'tiny' | 'base' | 'small';
+  /** null = Sprache automatisch erkennen */
+  subLang: string | null;
+  /** Fortschrittsphase der Spracherkennung */
+  subStage: 'download' | 'decode' | 'transcribe' | null;
   set: (p: Partial<AutoState>) => void;
 }
-export const useAutoStore = create<AutoState>((set) => ({ busy: {}, silence: DEFAULT_SILENCE, sceneSensitivity: 0.5, denoiseStrength: 1, set: (p) => set(p) }));
+export const useAutoStore = create<AutoState>((set) => ({ busy: {}, silence: DEFAULT_SILENCE, sceneSensitivity: 0.5, denoiseStrength: 1, subModel: 'base', subLang: 'de', subStage: null, set: (p) => set(p) }));
 const auto = () => useAutoStore.getState();
 
 /** Clip und mit ihm verknüpfte Clips */

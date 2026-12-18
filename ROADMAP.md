@@ -53,3 +53,16 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - ✅ Rückgängig/Wiederholen nimmt nur die eigenen Änderungen zurück
 - ✅ Fehlende Medien auf Wunsch direkt von einem Mitarbeiter laden (mit Fortschritt) oder selbst importieren – gleiche Datei (Name + Größe) wird automatisch verknüpft
 - ✅ Nach Neuladen verbindet die Seite sich von selbst wieder
+
+## ✅ Phase 7 – KI-Werkzeuge, lokal im Browser (fertig, bereit zum Testen)
+
+Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und Bild verlassen den Browser nicht.
+
+- ✅ Pausen entfernen: findet stille Stellen in der Tonspur (Schwelle, Mindestlänge, Polster einstellbar, Vorschau „x Pausen – y s kürzer“) und schneidet sie mit geschlossenen Lücken heraus
+- ✅ Szenenerkennung: findet harte Schnitte im Material (Farb-Histogramme im Worker) und teilt den Clip dort
+- ✅ Rauschen entfernen: RNNoise (neuronales Netz, WebAssembly) erzeugt eine bereinigte Tonfassung; Rückgängig stellt das Original wieder her
+- ✅ Hintergrund entfernen: Personen-Freistellung mit MediaPipe → Maskenvideo, das mit dem Clip gespeichert wird; Schwelle, weiche Kante, umkehren
+- ✅ Automatisch zuschneiden (z. B. 16:9 → 9:16): Gesichtserkennung, geglättete Kamerafahrt als Positions-Keyframes
+- ✅ Untertitel automatisch: Whisper (tiny/base/small) über transformers.js, mit WebGPU wenn vorhanden, sonst CPU; Ergebnis landet als bearbeitbare Untertitelspur
+- ⏭ Nicht enthalten: Wort-genaue Zeitstempel (Karaoke-Untertitel), Übersetzen, Objekte freistellen (nur Personen)
+

@@ -69,6 +69,15 @@ function cuesToClips(cues: Cue[], trackId: ID, fps: number, style?: TextStyle): 
   return out;
 }
 
+/** Untertitel (Sekunden auf der Timeline) als neue Untertitelspur anlegen */
+export function addCuesAsTrack(cues: Cue[], label: string) {
+  const fps = getProject().settings.fps;
+  useProjectStore.getState().commitTimeline(label, (tl0) => {
+    const [tl, id] = addSubtitleTrack(tl0);
+    return placeClips(tl, cuesToClips(cues, id, fps), false);
+  });
+}
+
 /** SRT/VTT-Dateien als neue Untertitelspur(en) importieren */
 export async function importSubtitleFiles(files: File[]) {
   for (const f of files) {
