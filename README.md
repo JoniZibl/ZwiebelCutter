@@ -40,6 +40,10 @@ npm run preview
 
 Tests der Timeline-Logik: `npm test`
 
+## Öffentliche Webseite (GitHub Pages)
+
+Der Workflow `.github/workflows/pages.yml` baut die App bei jedem Push und stellt sie auf GitHub Pages bereit – öffentlich, ohne Anmeldung. Einmalig einschalten: Repository → **Settings → Pages → Source: GitHub Actions**. Adresse danach: `https://jonizibl.github.io/ZwiebelCutter/`.
+
 ## Browser-Unterstützung
 
 | Browser | Status |
