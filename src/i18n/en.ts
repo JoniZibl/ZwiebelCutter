@@ -386,6 +386,8 @@ export const en: Record<keyof typeof de, string> = {
   'collab.joinText': "You\'ve been invited to work on a project live. Your current project stays saved in your browser.",
   'collab.join': "Join",
   'collab.notFound': "Nobody reachable yet. Is the host online? Still searching …",
+  'collab.relays': "Connected to {open} of {total} signaling servers.",
+  'collab.relaysBlocked': "No signaling server reachable – an ad blocker, firewall or VPN may be blocking the connection.",
   'collab.undoOwn': "Undo only reverts your own changes.",
   'export.unsupported': 'unavailable',
   'export.videoCodec': 'Video Codec',

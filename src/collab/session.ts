@@ -7,7 +7,7 @@
  * Anwesenheit: Name, Farbe, Mauszeiger, Auswahl, Playhead (Trystero-UserState).
  * Medien: auf Wunsch Datei-Übertragung von Browser zu Browser.
  */
-import { joinRoom } from 'trystero';
+import { getRelaySockets, joinRoom } from 'trystero';
 import * as Y from 'yjs';
 import type { ID, Project } from '../core/types';
 import { engine } from '../engine/playbackEngine';
@@ -29,6 +29,17 @@ const APP_ID = 'zwiebelcutter.jonizibl/live-v1';
 const SESSION_KEY = 'zc.collab.session';
 /** Wartezeit auf den Projektstand anderer, bevor ein zurückkehrender Gastgeber seinen eigenen nimmt */
 const REJOIN_WAIT_MS = 5000;
+const RELAY_REDUNDANCY = 12;
+
+/** Verbindungsstand zu den Vermittlungs-Servern (für die Anzeige) */
+export function relayStatus(): { open: number; total: number } {
+  try {
+    const all = Object.values(getRelaySockets());
+    return { open: all.filter((w) => w.readyState === WebSocket.OPEN).length, total: all.length };
+  } catch {
+    return { open: 0, total: 0 };
+  }
+}
 
 type Room = ReturnType<typeof joinRoom>;
 interface PresenceState {
@@ -154,7 +165,8 @@ function connect(roomId: string, pw: string, projectId: ID | null) {
       password: pw,
       identity: 'none',
       maxReceiveBytes: 2 ** 32,
-      ...(urls ? { relayConfig: { urls, redundancy: urls.length } } : {}),
+      // Mehr Relays gleichzeitig: fallen einzelne aus, finden sich die Browser trotzdem
+      relayConfig: urls ? { urls, redundancy: urls.length } : { redundancy: RELAY_REDUNDANCY },
     },
     roomId,
   );

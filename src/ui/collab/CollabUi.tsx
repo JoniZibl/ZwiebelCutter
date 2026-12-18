@@ -1,6 +1,6 @@
 /** Oberfläche der Live-Zusammenarbeit: Teilen-Knopf, Dialoge, Mauszeiger der anderen */
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
-import { joinFromInvite, leaveSession, parseInvite, peerWith, refreshPresence, requestAllMissing, startSession } from '../../collab/session';
+import { joinFromInvite, leaveSession, parseInvite, peerWith, refreshPresence, relayStatus, requestAllMissing, startSession } from '../../collab/session';
 import { useT } from '../../i18n';
 import { mediaSources } from '../../media/registry';
 import { collab, myColor, myName, PEER_COLORS, setMyColor, setMyName, useCollabStore, type Presence } from '../../state/collabStore';
@@ -202,6 +202,7 @@ export function CollabDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
+      <RelayInfo />
       <p className="mb-2 text-[0.88rem] text-fg3">{t('collab.undoOwn')}</p>
       <p className="mb-4 text-[0.88rem] leading-relaxed text-fg3">{t('collab.privacy')}</p>
       <Button
@@ -213,6 +214,23 @@ export function CollabDialog({ onClose }: { onClose: () => void }) {
         {host ? t('collab.end') : t('collab.leave')}
       </Button>
     </Shell>
+  );
+}
+
+/** Verbindung zu den Vermittlungs-Servern – hilft bei der Fehlersuche */
+function RelayInfo() {
+  const t = useT();
+  const [r, setR] = useState(relayStatus());
+  useEffect(() => {
+    const id = window.setInterval(() => setR(relayStatus()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const bad = r.total > 0 && r.open === 0;
+  return (
+    <p className={`mb-2 text-[0.88rem] ${bad ? 'text-danger' : 'text-fg3'}`} data-testid="relay-info">
+      {t('collab.relays', { open: r.open, total: r.total })}
+      {bad && ' ' + t('collab.relaysBlocked')}
+    </p>
   );
 }
 

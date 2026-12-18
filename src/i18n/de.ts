@@ -385,6 +385,8 @@ export const de = {
   'collab.joinText': "Du wurdest eingeladen, live an einem Projekt mitzuarbeiten. Dein aktuelles Projekt bleibt in deinem Browser gespeichert.",
   'collab.join': "Beitreten",
   'collab.notFound': "Noch niemand erreichbar. Ist der Gastgeber online? Es wird weiter gesucht …",
+  'collab.relays': "Vermittlungs-Server verbunden: {open} von {total}.",
+  'collab.relaysBlocked': "Kein Vermittlungs-Server erreichbar – blockiert evtl. ein Werbeblocker, eine Firewall oder ein VPN die Verbindung?",
   'collab.undoOwn': "Rückgängig nimmt nur deine eigenen Änderungen zurück.",
   'export.unsupported': 'nicht verfügbar',
   'export.videoCodec': 'Videocodec',
