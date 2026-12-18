@@ -301,6 +301,7 @@ export function insertMedia(mediaIds: ID[], start: number, opts: { videoIndex?: 
   const p = getProject();
   const items = mediaIds.map((id) => p.media[id]).filter((m) => m && m.status !== 'unsupported');
   if (!items.length) return;
+  const wasEmpty = Object.keys(getTimeline().clips).length === 0;
   store().commitTimeline(t('undo.addClip'), (tl0) => {
     let tl = tl0;
     let vId: ID, aId: ID;
@@ -315,6 +316,28 @@ export function insertMedia(mediaIds: ID[], start: number, opts: { videoIndex?: 
     }
     return placeClips(tl, all, !!opts.insert);
   });
+  // Erstes Video in leerer Timeline mit anderem Format → Projekt anpassen anbieten
+  if (wasEmpty) {
+    const v = items.find((m) => m.kind === 'video' && m.width && m.height);
+    if (v && projectFormatDiffers(v)) ui().set({ dialog: 'matchMedia', matchMediaId: v.id });
+  }
+}
+
+const STANDARD_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 120];
+
+/** Projektformat, das zu einem Medium passt (gerade Maße für Encoder, Standard-FPS) */
+export function formatForMedia(m: MediaItem) {
+  const even = (x: number) => Math.max(2, Math.round(x / 2) * 2);
+  // nächstliegende Standard-Bildrate (gemessene Werte schwanken leicht, z. B. 29,99 → 30)
+  const best = m.fps ? STANDARD_FPS.reduce((x, y) => (Math.abs(y - m.fps!) < Math.abs(x - m.fps!) ? y : x)) : undefined;
+  const near = best != null && Math.abs(best - m.fps!) < 0.06 ? best : undefined;
+  return { width: even(m.width ?? 1920), height: even(m.height ?? 1080), fps: near ?? (m.fps ? Math.round(m.fps * 100) / 100 : getProject().settings.fps) };
+}
+
+export function projectFormatDiffers(m: MediaItem) {
+  const s = getProject().settings;
+  const f = formatForMedia(m);
+  return f.width !== s.width || f.height !== s.height || f.fps !== s.fps;
 }
 
 /** Platziert neue Clips mit Overwrite- (Standard) oder Insert-Semantik */

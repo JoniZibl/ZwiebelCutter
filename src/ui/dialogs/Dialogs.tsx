@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { deleteProject, listProjects, newProject, openProjectById, openProjectFile, type ProjectSummary } from '../../project/persistence';
-import { updateSettings } from '../../state/actions';
+import { formatForMedia, updateSettings } from '../../state/actions';
 import { useProjectStore } from '../../state/projectStore';
 import { COMMANDS, comboFromEvent, useShortcuts, type CommandId } from '../../state/shortcuts';
 import { ui, useUiStore } from '../../state/uiStore';
@@ -16,15 +16,15 @@ function Modal({ title, children, onClose, width = 520 }: { title: string; child
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55" onPointerDown={onClose}>
-      <div className="flex max-h-[85vh] flex-col rounded-lg border border-line2 bg-bg2 shadow-2xl shadow-black" style={{ width }} onPointerDown={(e) => e.stopPropagation()}>
-        <div className="flex h-9 shrink-0 items-center border-b border-line px-3">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-[2px]" onPointerDown={onClose}>
+      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex h-12 shrink-0 items-center px-4 text-[14px]">
           <span className="flex-1 font-semibold">{title}</span>
           <button className="text-fg3 hover:text-fg" onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
-        <div className="min-h-0 overflow-y-auto p-3">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-4 pb-4">{children}</div>
       </div>
     </div>
   );
@@ -37,6 +37,7 @@ export function Dialogs() {
   if (d === 'settings') return <SettingsDialog onClose={close} />;
   if (d === 'shortcuts') return <ShortcutsDialog onClose={close} />;
   if (d === 'about') return <AboutDialog onClose={close} />;
+  if (d === 'matchMedia') return <MatchMediaDialog onClose={close} />;
   return null;
 }
 
@@ -226,5 +227,62 @@ export function Toasts() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Beim ersten Video: Projektformat übernehmen? (z. B. Hochformat 1080×1920) */
+function MatchMediaDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const id = useUiStore((s) => s.matchMediaId);
+  const m = useProjectStore((s) => (id ? s.project.media[id] : undefined));
+  const cur = useProjectStore((s) => s.project.settings);
+  const [withFps, setWithFps] = useState(true);
+  if (!m) return null;
+  const f = formatForMedia(m);
+  const fpsDiffers = f.fps !== cur.fps;
+  const shape = (w: number, h: number, accent: boolean) => {
+    const k = 72 / Math.max(w, h);
+    return <div className={`rounded-md border-2 ${accent ? 'border-accent bg-accent/15' : 'border-line2 bg-bg3'}`} style={{ width: w * k, height: h * k }} />;
+  };
+  const orient = (w: number, h: number) => (h > w ? t('match.portrait') : w > h ? t('match.landscape') : t('match.square'));
+  const apply = () => {
+    updateSettings({ width: f.width, height: f.height, ...(withFps && fpsDiffers ? { fps: f.fps } : {}) });
+    onClose();
+  };
+  return (
+    <Modal title={t('match.title')} onClose={onClose} width={440}>
+      <p className="mb-4 text-fg2">{t('match.text', { name: m.name })}</p>
+      <div className="mb-4 flex items-end justify-center gap-8">
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex h-20 items-end">{shape(cur.width, cur.height, false)}</div>
+          <div className="text-center text-[11px] text-fg3">
+            {t('match.current')}
+            <br />
+            <span className="text-fg2">{cur.width}×{cur.height} · {orient(cur.width, cur.height)}</span>
+          </div>
+        </div>
+        <Icon name="chevronRight" className="mb-10 text-fg3" />
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex h-20 items-end">{shape(f.width, f.height, true)}</div>
+          <div className="text-center text-[11px] text-fg3">
+            {t('match.video')}
+            <br />
+            <span className="text-fg">{f.width}×{f.height} · {orient(f.width, f.height)}</span>
+          </div>
+        </div>
+      </div>
+      {fpsDiffers && (
+        <label className="mb-4 flex cursor-pointer items-center gap-2 text-fg2">
+          <input type="checkbox" checked={withFps} onChange={(e) => setWithFps(e.target.checked)} className="accent-[var(--color-accent)]" />
+          {t('match.fps', { a: cur.fps, b: f.fps })}
+        </label>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button onClick={onClose}>{t('match.keep')}</Button>
+        <Button primary onClick={apply}>
+          {t('match.apply')}
+        </Button>
+      </div>
+    </Modal>
   );
 }

@@ -32,7 +32,9 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia';
+  /** Medium, dessen Format beim ersten Einfügen angeboten wird */
+  matchMediaId: ID | null;
 
   set: (p: Partial<UiState>) => void;
   select: (ids: ID[]) => void;
@@ -72,6 +74,7 @@ export const useUiStore = create<UiState>((set) => ({
   currentFolder: null,
   sourceMediaId: null,
   dialog: null,
+  matchMediaId: null,
   ...loadPersisted(),
   set: (p) => set(p),
   select: (ids) => set({ selection: ids }),
