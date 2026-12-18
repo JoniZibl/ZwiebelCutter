@@ -2,6 +2,7 @@
  * Ermittelt für einen Timeline-Frame die zu zeichnenden Ebenen inkl. Übergängen.
  * Wird identisch von Vorschau und Export verwendet (gleiches Ergebnis).
  */
+import { animStateAt, applyAnim, revealCount } from '../core/clipAnim';
 import { propsAt } from '../core/keyframes';
 import { clipEnd, sourceTimeAt } from '../core/timelineOps';
 import type { Clip, ClipProps, MediaItem, Project, Timeline, TransitionType } from '../core/types';
@@ -27,6 +28,8 @@ export interface Layer {
   fx: LayerFx;
   /** stabiler Schlüssel für Dekoder-Wiederverwendung */
   key: string;
+  /** Text: Anzahl sichtbarer Zeichen (Schreibmaschine / Wort für Wort) */
+  visibleChars?: number;
 }
 
 const noFx = (): LayerFx => ({ fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 });
@@ -151,13 +154,21 @@ export function resolveLayers(project: Project, tl: Timeline, frame: number, key
         fx.fadeAmount = Math.max(fx.fadeAmount, smooth(p));
       } else fx.opacityMul *= 1 - smooth(p);
     }
+    let props = propsAt(clip, rel);
+    let visibleChars: number | undefined;
+    const st = animStateAt(clip.anim, Math.floor(rel), clip.duration, W, project.settings.height);
+    if (st) {
+      props = applyAnim(props, st);
+      if (st.revealMode && st.reveal < 1 && clip.kind === 'text' && clip.text) visibleChars = revealCount(clip.text.text, st.reveal, st.revealMode);
+    }
     layers.push({
       clip,
       media,
       sourceTime: sourceTimeAt(clip, frame, fps),
-      props: propsAt(clip, rel),
+      props,
       fx,
       key: keyPrefix + clip.id,
+      visibleChars,
     });
   }
   return layers;

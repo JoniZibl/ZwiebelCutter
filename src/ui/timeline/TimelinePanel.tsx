@@ -175,7 +175,9 @@ function TrackHeader({ row }: { row: RowLayout }) {
   return (
     <div className="group relative flex flex-col justify-center border-b border-line px-1.5" style={{ position: 'absolute', top: row.y, height: row.h, left: 0, right: 0 }}>
       <div className="flex items-center gap-0.5">
-        <span className={`w-6 text-[11px] font-semibold ${isAudio ? 'text-ok' : 'text-accent'}`}>{tr.name}</span>
+        <span className={`w-6 truncate text-[11px] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accent'}`} title={tr.name}>
+          {tr.subtitle ? t('sub.short') : tr.name}
+        </span>
         <IconButton size={12} icon={tr.locked ? 'lock' : 'unlock'} title={t('track.lock')} active={tr.locked} onClick={() => A.updateTrack(tr.id, { locked: !tr.locked })} />
         {isAudio ? (
           <>

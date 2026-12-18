@@ -52,11 +52,22 @@ src/
 - **Verschachtelte Sequenzen**: Clip-Art `compound` mit `timelineId`. Bild: `frameRenderer` baut rekursiv einen Plan und rendert jede Sequenz in einen transparenten Zwischen-Compositor (`NestedPool`, OffscreenCanvas), max. Tiefe 4. Ton: `flattenAudioClips()` rechnet verschachtelte Audio-Clips auf die Haupt-Timeline um (zugeschnitten, Lautstärken multipliziert). Navigation (`state/compound.ts`) ändert nur `activeTimelineId` – nicht Teil von Undo. Exporte nutzen immer `mainTimelineId`.
 - **Proxies** (`media/proxies.ts`, `media/proxyWorker.ts`): mediabunny-`Conversion` im Worker → H.264 960 px, Keyframe alle 1 s, ohne Ton → OPFS `zc-proxies/<mediaId>.mp4`. `MediaSources.previewVideoTrack()` liefert im Proxy-Modus die Proxy-Spur; nur der `StreamPool` der Vorschau (`preview = true`) nutzt sie. Das Seitenverhältnis bleibt gleich, daher stimmt die Einpassung im Compositor ohne Änderungen.
 - **Audio-DSP** (`engine/audioDsp.ts`, `engine/clipAudio.ts`): Rückwärts und Tonhöhenerhalt werden blockweise (0,5 s) berechnet – in der Vorschau (`ClipStreamer.runDsp`) und im Export (`OfflineMixer.mixDsp`) mit derselben Blockeinteilung. WSOLA setzt die Ausrichtung alle 32 Blöcke an festen Positionen zurück, damit unabhängig berechnete Blöcke exakt aneinanderpassen (Unit-Test). Clips ohne Tempo/Rückwärts laufen weiter über den schnellen Direktpfad.
+- **Animationen** (`core/clipAnim.ts`): rein rechnerisch; `resolveLayers()` wendet sie auf die Eigenschaften an (Deckkraft, Position, Skalierung, Unschärfe) und liefert für Texte `visibleChars`. `renderText()` zeichnet bei teilweiser Anzeige zeichenweise im fertigen Layout (kein Springen). Beim Teilen bekommt der linke Teil nur die Ein-, der rechte nur die Ausblendung.
+- **Formen** (`kind: 'shape'`, `textRenderer.renderShape`): wie Texte als Fläche in Projektgröße gerendert und gecacht. `textBounds()` liefert den Umriss für den Auswahlrahmen (`layerGeometry(..., box)`).
+- **Vorlagen** (`state/templates.ts`, `actions.insertLayers`): Bauchbinden = gruppierte Text-/Form-Clips. Einfügen auf freien Spuren über dem Material, immer unterhalb der Untertitelspur.
+- **Untertitel** (`core/subtitles.ts` Parser/SRT, `state/subtitles.ts`): normale Textclips auf einer Spur mit `subtitle: true`. Überlappende Cues werden beim Import gekürzt.
 - **Medien-Wiederfinden**: `FileSystemFileHandle`s werden in IndexedDB gespeichert; nach dem Neuladen werden sie (nach Berechtigung) automatisch wieder verbunden.
 
 ## Design-System
 
 Tokens in `src/index.css` (`@theme`): dunkle, leicht violett-blaue Neutraltöne (`bg0`–`bg4`), Akzent `#7c6cff` (passend zur Zwiebel). Panels sind schwebende Karten (`.zc-card`, 12 px Radius) mit 8 px Abstand; Bedienelemente 6–8 px Radius. Die Canvas-Timeline hat ihre eigenen Farben in `src/ui/timeline/timelineView.ts` (Konstante `C`) – bei Farbänderungen beides anpassen.
+
+## Getestet (Phase 3)
+
+- Bauchbinde, Stern, Titel mit Schreibmaschine, SRT-Import (3 Cues, inkl. Emoji und Zweizeiler), Bild-im-Bild oben rechts – Vorschau-Screenshots und Export (MP4) Bild für Bild geprüft; im Export erscheint z. B. 0,1 s nach Beginn der Schreibmaschine nur „D“.
+- Untertitel-Liste: Bearbeiten per Doppelklick, Stil übertragen, SRT-Export → Datei inhaltlich geprüft.
+- Unit-Tests: SRT/VTT-Parser (CRLF, BOM, Tags, VTT-Einstellungen, kaputte Blöcke), Animationen, Wortgrenzen, Bild-im-Bild-Geometrie.
+- Regression Phase 2: Sequenzen, Kurveneditor, Proxies.
 
 ## Getestet (Phase 2)
 

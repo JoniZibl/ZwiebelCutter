@@ -2,7 +2,7 @@
  * Editor-Befehle. Bündeln Store-Änderungen (mit Undo) und Seiteneffekte
  * (Import, Engine). UI-Komponenten und Tastaturkürzel rufen nur diese Funktionen auf.
  */
-import { DEFAULT_TEXT, makeClip, makeTrack, MARKER_COLORS, uid } from '../core/defaults';
+import { DEFAULT_PROPS, DEFAULT_TEXT, makeClip, makeTrack, MARKER_COLORS, uid } from '../core/defaults';
 import { upsertKeyframe } from '../core/keyframes';
 import {
   bladeAt,
@@ -20,7 +20,7 @@ import {
   unlinkClips,
   type MediaLookup,
 } from '../core/timelineOps';
-import type { AnimatableProp, Clip, ClipProps, Folder, ID, MediaItem, Project, Timeline, TrackKind } from '../core/types';
+import type { AnimatableProp, Clip, ClipAnim, ClipProps, Folder, ID, MediaItem, Project, ShapeStyle, TextStyle, Timeline, Track, TrackKind } from '../core/types';
 import { engine } from '../engine/playbackEngine';
 import { t } from '../i18n';
 import { guessKind, probeFile } from '../media/probe';
@@ -46,6 +46,13 @@ export interface ImportEntry {
 
 /** Importiert Dateien parallel (begrenzt), prüft Codecs, erzeugt Thumbnails/Waveforms */
 export async function importFiles(entries: ImportEntry[], folderId: ID | null = ui().currentFolder): Promise<MediaItem[]> {
+  // Untertiteldateien landen als Untertitelspur in der Timeline, nicht im Media Pool
+  const subs = entries.filter((e) => /\.(srt|vtt)$/i.test(e.file.name));
+  if (subs.length) {
+    entries = entries.filter((e) => !subs.includes(e));
+    void import('./subtitles').then((m) => m.importSubtitleFiles(subs.map((e) => e.file)));
+    if (!entries.length) return [];
+  }
   const rt = useMediaRuntime.getState();
   rt.set({ importing: rt.importing + entries.length });
   const results: MediaItem[] = [];
@@ -92,7 +99,7 @@ export async function pickAndImport() {
     try {
       const handles = await w.showOpenFilePicker({
         multiple: true,
-        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'] } }],
+        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], 'text/plain': ['.srt', '.vtt'] } }],
       });
       const entries = await Promise.all(handles.map(async (h) => ({ file: await h.getFile(), handle: h })));
       return importFiles(entries);
@@ -104,7 +111,7 @@ export async function pickAndImport() {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.multiple = true;
-    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov';
+    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov,.srt,.vtt';
     inp.onchange = () => resolve(importFiles([...(inp.files ?? [])].map((file) => ({ file }))));
     inp.click();
   });
@@ -270,7 +277,7 @@ export function moveMediaToFolder(ids: ID[], folderId: ID | null) {
 
 // ------------------------------------------------------------------ Timeline: Clips einfügen
 
-function ensureTrack(tl: Timeline, kind: TrackKind, index: number): [Timeline, ID] {
+export function ensureTrack(tl: Timeline, kind: TrackKind, index: number): [Timeline, ID] {
   let list = tracksOfKind(tl, kind);
   let tracks = tl.tracks;
   while (list.length <= index) {
@@ -354,23 +361,82 @@ export function appendMedia(mediaIds: ID[]) {
   insertMedia(mediaIds, timelineDuration(getTimeline()));
 }
 
-export function addTextClip(text = t('text.default')) {
-  const f = fps();
-  const frame = playback().frame;
-  store().commitTimeline(t('undo.addText'), (tl0) => {
-    // oberste Videospur verwenden, die am Playhead frei ist – sonst neue Spur
-    let tl = tl0;
+/** Ebene einer Vorlage (unten → oben) */
+export interface LayerSpec {
+  kind: 'text' | 'shape';
+  name: string;
+  text?: Partial<TextStyle>;
+  shape?: ShapeStyle;
+  props: Partial<ClipProps>;
+  anim?: Partial<ClipAnim>;
+}
+
+/**
+ * Fügt Ebenen (Texte/Formen) auf freien Spuren oberhalb des Materials am Playhead ein
+ * (eine Spur pro Ebene) und gruppiert sie.
+ */
+export function insertLayers(label: string, layers: LayerSpec[], seconds: number) {
+  const f = getProject().settings.fps;
+  const start = playback().frame;
+  const dur = Math.round(seconds * f);
+  const groupId = layers.length > 1 ? uid('g') : null;
+  useProjectStore.getState().commitTimeline(label, (tl0) => {
+    let tl: Timeline = tl0;
+    const busy = (tr: Track) => Object.values(tl.clips).some((c) => c.trackId === tr.id && c.start < start + dur && clipEnd(c) > start);
     const vids = tracksOfKind(tl, 'video');
-    let track = [...vids].reverse().find((tr) => !Object.values(tl.clips).some((c) => c.trackId === tr.id && c.start < frame + 3 * f && clipEnd(c) > frame));
-    if (!track) {
-      let id: ID;
-      [tl, id] = ensureTrack(tl, 'video', vids.length);
-      track = tl.tracks.find((x) => x.id === id)!;
+    // höchste belegte (Nicht-Untertitel-)Spur im Zielbereich
+    let top = -1;
+    vids.forEach((tr, i) => {
+      if (!tr.subtitle && busy(tr)) top = i;
+    });
+    // freie Spuren darüber nutzen – aber unterhalb der ersten Untertitelspur bleiben
+    const made: Clip[] = [];
+    let cursor = top + 1;
+    for (const L of layers) {
+      const list = tracksOfKind(tl, 'video');
+      let id: ID | null = null;
+      for (let i = cursor; i < list.length; i++) {
+        if (list[i].subtitle) break;
+        if (!busy(list[i])) {
+          id = list[i].id;
+          cursor = i + 1;
+          break;
+        }
+      }
+      if (!id) {
+        // neue Spur direkt unter der ersten Untertitelspur oberhalb (bzw. ganz oben)
+        const subIdx = list.findIndex((x, i) => i >= cursor && x.subtitle);
+        const at = subIdx >= 0 ? subIdx : list.length;
+        const nt = makeTrack('video', list.filter((x) => !x.subtitle).length + 1);
+        const others = tl.tracks.filter((x) => x.kind !== 'video');
+        tl = { ...tl, tracks: [...list.slice(0, at), nt, ...list.slice(at), ...others] };
+        id = nt.id;
+        cursor = at + 1;
+      }
+      made.push(
+        makeClip({
+          trackId: id,
+          kind: L.kind,
+          name: L.name,
+          start,
+          duration: dur,
+          groupId,
+          text: L.kind === 'text' ? { ...DEFAULT_TEXT, ...L.text } : undefined,
+          shape: L.shape,
+          props: { ...DEFAULT_PROPS, ...L.props },
+          anim: L.anim ? { in: 'none', out: 'none', inDur: Math.round(f * 0.5), outDur: Math.round(f * 0.4), ...L.anim } : null,
+        }),
+      );
+      // für die nächste Ebene als belegt betrachten
+      tl = { ...tl, clips: { ...tl.clips, [made[made.length - 1].id]: made[made.length - 1] } };
     }
-    const c = makeClip({ trackId: track.id, kind: 'text', name: text, start: frame, duration: 3 * f, text: { ...DEFAULT_TEXT, text } });
-    ui().select([c.id]);
-    return placeClips(tl, [c], false);
+    ui().select(made.map((c) => c.id));
+    return placeClips(tl, made, false);
   });
+}
+
+export function addTextClip(text = t('text.default')) {
+  insertLayers(t('undo.addText'), [{ kind: 'text', name: text.split('\n')[0], text: { text }, props: {} }], 3);
 }
 
 export function addSolidClip(color = '#1d4ed8') {

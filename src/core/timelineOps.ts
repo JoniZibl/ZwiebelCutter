@@ -89,8 +89,8 @@ export function applyTrim(c: Clip, edge: 'left' | 'right', delta: number, fps: n
 export function splitClip(c: Clip, frame: number, fps: number): [Clip, Clip] | null {
   if (frame <= c.start || frame >= clipEnd(c)) return null;
   const leftDur = frame - c.start;
-  const left: Clip = { ...c, duration: leftDur, transitionOut: null };
-  const right: Clip = { ...c, id: uid('c'), start: frame, duration: c.duration - leftDur, transitionIn: null };
+  const left: Clip = { ...c, duration: leftDur, transitionOut: null, anim: c.anim ? { ...c.anim, out: 'none' } : c.anim };
+  const right: Clip = { ...c, id: uid('c'), start: frame, duration: c.duration - leftDur, transitionIn: null, anim: c.anim ? { ...c.anim, in: 'none' } : c.anim };
   if (!c.freeze) {
     if (c.reverse) {
       left.sourceIn = c.sourceIn + ((c.duration - leftDur) * c.speed) / fps;

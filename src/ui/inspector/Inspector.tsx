@@ -2,7 +2,8 @@ import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
 import { clipEnd } from '../../core/timelineOps';
-import type { AnimatableProp, BlendMode, Clip, Easing, TextStyle, TransitionType } from '../../core/types';
+import type { AnimatableProp, BlendMode, Clip, ClipAnim, ClipAnimType, Easing, ShapeStyle, ShapeType, TextStyle, TransitionType } from '../../core/types';
+import { ANIM_TYPES, TEXT_ONLY_ANIMS } from '../../core/clipAnim';
 import { engine } from '../../engine/playbackEngine';
 import { useT, type TKey } from '../../i18n';
 import * as A from '../../state/actions';
@@ -12,6 +13,8 @@ import { useUiStore } from '../../state/uiStore';
 import { Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { GraphEditor } from './GraphEditor';
+import { applyStyleToTrack } from '../../state/subtitles';
+import { applyPip, PIP_LAYOUTS, type PipId } from '../../state/templates';
 
 const begin = () => useProjectStore.getState().beginGesture();
 const end = () => useProjectStore.getState().endGesture('Eigenschaft');
@@ -120,6 +123,8 @@ export function Inspector() {
       {visual.length > 0 && (
         <>
           {clip.kind === 'text' && clip.text && <TextSection clip={clip} />}
+          {clip.kind === 'shape' && clip.shape && <ShapeSection clip={clip} />}
+          <AnimSection clip={clip} ids={vIds} />
           <Section title={t('inspector.transform')}>
             <PropRow clip={clip} ids={vIds} prop="x" label={t('prop.x')} digits={0} />
             <PropRow clip={clip} ids={vIds} prop="y" label={t('prop.y')} digits={0} />
@@ -152,6 +157,7 @@ export function Inspector() {
                 />
               </Row>
             )}
+            {clip.kind === 'media' && <PipRow ids={vIds} />}
             {!easy && <KeyframeEasing clip={clip} />}
           </Section>
           {!easy && (
@@ -245,9 +251,15 @@ function TransitionRow({ clip, ids, where }: { clip: Clip; ids: string[]; where:
 function TextSection({ clip }: { clip: Clip }) {
   const t = useT();
   const s = clip.text!;
+  const onSubTrack = useTimeline().tracks.find((x) => x.id === clip.trackId)?.subtitle;
   const set = (patch: Partial<TextStyle>, live = false) => A.updateClips([clip.id], t('undo.text'), (c) => ({ ...c, name: (patch.text ?? c.text!.text).split('\n')[0], text: { ...c.text!, ...patch } }), live);
   return (
     <Section title={t('inspector.text')}>
+      {onSubTrack && (
+        <button className="mb-1.5 flex h-6 w-full items-center justify-center gap-1 rounded-md bg-accent/15 text-[11px] text-accent hover:bg-accent/25" onClick={() => applyStyleToTrack(clip.id)}>
+          {t('sub.applyStyle')}
+        </button>
+      )}
       <textarea
         className="zc-input mb-1 w-full resize-y"
         rows={3}
@@ -305,7 +317,131 @@ function TextSection({ clip }: { clip: Clip }) {
       </Row>
       <Row label={t('text.background')}>
         <Toggle checked={!!s.background} onChange={(v) => set({ background: v ? 'rgba(0,0,0,0.6)' : '' })} />
-        {s.background && <ScrubNumber value={s.backgroundPadding} min={0} max={200} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ backgroundPadding: Math.round(v) }, live)} />}
+        {s.background && <input type="color" value={rgbaToHex(s.background)} onChange={(e) => set({ background: hexWithAlpha(e.target.value, s.background) })} className="h-5 w-8 cursor-pointer bg-transparent" title={t('text.bgColor')} />}
+        {s.background && <ScrubNumber value={s.backgroundPadding} min={0} max={200} digits={0} width={52} title={t('text.bgPadding')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ backgroundPadding: Math.round(v) }, live)} />}
+        {s.background && <ScrubNumber value={s.backgroundRadius ?? 0} min={0} max={200} digits={0} width={52} title={t('text.bgRadius')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ backgroundRadius: Math.round(v) }, live)} />}
+      </Row>
+      <Row label={t('text.origin')}>
+        <Select
+          value={s.originX ?? 'center'}
+          className="flex-1"
+          onChange={(v) => set({ originX: v as TextStyle['originX'] })}
+          options={[
+            { value: 'left', label: t('text.originLeft') },
+            { value: 'center', label: t('text.center') },
+            { value: 'right', label: t('text.originRight') },
+          ]}
+        />
+      </Row>
+      {s.text.includes('\n') && (
+        <Row label={t('text.secondary')}>
+          <ScrubNumber value={s.secondaryScale ?? 1} step={0.005} scale={100} min={0.2} max={2} digits={0} suffix=" %" title={t('text.secondaryScale')} onBegin={begin} onEnd={end} onChange={(v, live) => set({ secondaryScale: v }, live)} />
+          <input type="color" value={s.secondaryColor || s.color} onChange={(e) => set({ secondaryColor: e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" title={t('text.secondaryColor')} />
+        </Row>
+      )}
+    </Section>
+  );
+}
+
+/** rgba()/hex → #rrggbb für Farbwähler */
+function rgbaToHex(c: string): string {
+  if (c.startsWith('#')) return c.slice(0, 7);
+  const m = c.match(/rgba?\(([^)]+)\)/);
+  if (!m) return '#000000';
+  const [r, g, b] = m[1].split(',').map((x) => parseInt(x));
+  return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v || 0)).toString(16).padStart(2, '0')).join('');
+}
+/** Neue Farbe übernehmen, Deckkraft der alten behalten */
+function hexWithAlpha(hex: string, old: string): string {
+  const m = old.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+  const a = m ? parseFloat(m[1]) : 1;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function ShapeSection({ clip }: { clip: Clip }) {
+  const t = useT();
+  const s = clip.shape!;
+  const set = (patch: Partial<ShapeStyle>, live = false) => A.updateClips([clip.id], t('undo.property'), (c) => ({ ...c, shape: { ...c.shape!, ...patch } }), live);
+  const types: ShapeType[] = ['rect', 'ellipse', 'triangle', 'star', 'line', 'arrow'];
+  return (
+    <Section title={t('inspector.shape')}>
+      <Row label={t('shape.type')}>
+        <Select<ShapeType> value={s.type} className="flex-1" onChange={(v) => set({ type: v })} options={types.map((x) => ({ value: x, label: t(`shape.${x}` as TKey) }))} />
+      </Row>
+      <Row label={t('shape.size')}>
+        <ScrubNumber value={s.width} min={1} max={8000} digits={0} width={60} onBegin={begin} onEnd={end} onChange={(v, live) => set({ width: Math.round(v) }, live)} />
+        <span className="text-fg3">×</span>
+        <ScrubNumber value={s.height} min={1} max={8000} digits={0} width={60} onBegin={begin} onEnd={end} onChange={(v, live) => set({ height: Math.round(v) }, live)} />
+      </Row>
+      {s.type !== 'line' && s.type !== 'arrow' && (
+        <Row label={t('shape.fill')}>
+          <Toggle checked={!!s.fill} onChange={(v) => set({ fill: v ? '#7c6cff' : '' })} />
+          {s.fill && <input type="color" value={rgbaToHex(s.fill)} onChange={(e) => set({ fill: s.fill.startsWith('rgba') ? hexWithAlpha(e.target.value, s.fill) : e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" />}
+        </Row>
+      )}
+      <Row label={s.type === 'line' || s.type === 'arrow' ? t('shape.line') : t('shape.stroke')}>
+        <input type="color" value={rgbaToHex(s.stroke || '#ffffff')} onChange={(e) => set({ stroke: e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" />
+        <ScrubNumber value={s.strokeWidth} min={0} max={200} digits={0} width={52} onBegin={begin} onEnd={end} onChange={(v, live) => set({ strokeWidth: Math.round(v) }, live)} />
+      </Row>
+      {s.type === 'rect' && (
+        <Row label={t('shape.radius')}>
+          <ScrubNumber value={s.radius} min={0} max={4000} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ radius: Math.round(v) }, live)} />
+        </Row>
+      )}
+    </Section>
+  );
+}
+
+/** Bild-im-Bild: Schnell-Layouts für Videoclips */
+function PipRow({ ids }: { ids: string[] }) {
+  const t = useT();
+  return (
+    <div className="mb-1 mt-1">
+      <div className="mb-1 text-[11px] text-fg2">{t('pip.title')}</div>
+      <div className="grid grid-cols-8 gap-1">
+        {PIP_LAYOUTS.map((id) => (
+          <button key={id} className="flex h-7 items-center justify-center rounded-md border border-line bg-bg2 hover:border-accent" title={t(`pip.${id}` as TKey)} onClick={() => applyPip(ids, id)}>
+            <PipGlyph id={id} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PipGlyph({ id }: { id: PipId }) {
+  const a = '#7c6cff';
+  const small = { tl: [2, 2], tr: [12, 2], bl: [2, 10], br: [12, 10] } as Record<string, [number, number]>;
+  return (
+    <svg width="22" height="16" viewBox="0 0 22 16">
+      <rect x="0.5" y="0.5" width="21" height="15" rx="2" fill="none" stroke="#6d7382" />
+      {small[id] && <rect x={small[id][0]} y={small[id][1]} width="8" height="4.5" rx="0.8" fill={a} />}
+      {id === 'center' && <rect x="5" y="4" width="12" height="8" rx="1" fill={a} />}
+      {id === 'full' && <rect x="2" y="2" width="18" height="12" rx="1" fill={a} />}
+      {id === 'splitL' && <rect x="2" y="2" width="8.5" height="12" rx="1" fill={a} />}
+      {id === 'splitR' && <rect x="11.5" y="2" width="8.5" height="12" rx="1" fill={a} />}
+    </svg>
+  );
+}
+
+/** Ein-/Ausblend-Animation (Texte, Formen, Medien) */
+function AnimSection({ clip, ids }: { clip: Clip; ids: string[] }) {
+  const t = useT();
+  const fps = useSettings().fps;
+  const a: ClipAnim = clip.anim ?? { in: 'none', out: 'none', inDur: Math.round(fps * 0.6), outDur: Math.round(fps * 0.5) };
+  const set = (patch: Partial<ClipAnim>) => A.updateClips(ids, t('undo.anim'), (c) => ({ ...c, anim: { ...(c.anim ?? a), ...patch } }));
+  const opts = ANIM_TYPES.filter((x) => clip.kind === 'text' || !TEXT_ONLY_ANIMS.has(x)).map((x) => ({ value: x, label: t(`anim.${x}` as TKey) }));
+  const active = a.in !== 'none' || a.out !== 'none';
+  return (
+    <Section title={t('inspector.anim')} defaultOpen={active || clip.kind === 'text'}>
+      <Row label={t('anim.in')}>
+        <Select<ClipAnimType> value={a.in} className="flex-1" onChange={(v) => set({ in: v })} options={opts} />
+        {a.in !== 'none' && <ScrubNumber value={a.inDur / fps} step={0.02} min={0.05} max={clip.duration / fps} digits={2} suffix=" s" width={60} onChange={(v, live) => !live && set({ inDur: Math.max(1, Math.round(v * fps)) })} />}
+      </Row>
+      <Row label={t('anim.out')}>
+        <Select<ClipAnimType> value={a.out} className="flex-1" onChange={(v) => set({ out: v })} options={opts} />
+        {a.out !== 'none' && <ScrubNumber value={a.outDur / fps} step={0.02} min={0.05} max={clip.duration / fps} digits={2} suffix=" s" width={60} onChange={(v, live) => !live && set({ outDur: Math.max(1, Math.round(v * fps)) })} />}
       </Row>
     </Section>
   );

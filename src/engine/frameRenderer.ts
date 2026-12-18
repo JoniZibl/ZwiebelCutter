@@ -7,7 +7,7 @@ import type { MediaSources } from '../media/mediaSources';
 import type { VideoSample } from 'mediabunny';
 import { createCompositor, type Compositor, type DrawItem } from './compositor';
 import { resolveLayers, type Layer } from './renderGraph';
-import { renderSolid, renderText } from './textRenderer';
+import { renderShape, renderSolid, renderText } from './textRenderer';
 import { VideoStream } from './videoStream';
 
 export class StreamPool {
@@ -145,7 +145,11 @@ async function collect(
         blend: l.clip.blendMode,
       };
       if (l.clip.kind === 'text' && l.clip.text) {
-        const c = renderText(l.clip.text, W, H);
+        const c = renderText(l.clip.text, W, H, l.visibleChars);
+        return { ...base, source: c, width: W, height: H, rotation: 0, static: true, fullFrame: true };
+      }
+      if (l.clip.kind === 'shape' && l.clip.shape) {
+        const c = renderShape(l.clip.shape, W, H);
         return { ...base, source: c, width: W, height: H, rotation: 0, static: true, fullFrame: true };
       }
       if (l.clip.kind === 'solid') {

@@ -1,3 +1,4 @@
+import { textBounds } from '../../engine/textRenderer';
 import { useEffect, useRef, useState } from 'react';
 import { propsAt } from '../../core/keyframes';
 import { formatTimecode, parseTimecode } from '../../core/time';
@@ -207,6 +208,7 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
       { source: null as unknown as TexImageSource, width, height, rotation: 0, props, fx: { fadeAmount: 0, fadeColor: [0, 0, 0], wipe: 1, offsetX: 0, scaleMul: 1, opacityMul: 1 }, flipH: false, flipV: false, blend: 'normal', static: true, fullFrame },
       settings.width,
       settings.height,
+      clip.kind === 'text' && clip.text ? textBounds(clip.text) : clip.kind === 'shape' && clip.shape ? [-clip.shape.width / 2, -clip.shape.height / 2, clip.shape.width / 2, clip.shape.height / 2] : undefined,
     );
     const pt = (c: [number, number]) => [(c[0] + settings.width / 2) * k, (c[1] + settings.height / 2) * k] as const;
     const [a, b, c2, d] = geo.corners.map(pt);

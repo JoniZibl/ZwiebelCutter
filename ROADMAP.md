@@ -7,7 +7,7 @@ Jede Phase wird erst nach einem Testlauf durch dich freigegeben, bevor die näch
 Oberfläche mit Arbeitsbereichen, Ladebildschirm, Import, Media Pool, mehrspurige Timeline, Wiedergabe mit Ton, Playhead, Schneiden, Trimmen, Verschieben, Audio, funktionierender Export.
 Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo/Redo, Autosave/Projektdateien, Mixer, Scopes, modernes Design.
 
-## ✅ Phase 2 – Bearbeiten komfortabler (fertig, bereit zum Testen)
+## ✅ Phase 2 – Bearbeiten komfortabler (fertig)
 
 - ✅ Grafischer Keyframe-/Kurveneditor mit Bezier-Griffen („Eigene Kurve“)
 - ✅ Verschachtelte Sequenzen (Compound Clips): Strg+Alt+G, Doppelklick öffnet, Strg+Shift+↑ zurück, Auflösen
@@ -17,12 +17,13 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - ✅ Format-Abfrage beim ersten Video (z. B. Hochformat übernehmen)
 - ⏭ Verschoben: Wiedergabe-Engine in einen Worker (OffscreenCanvas) – kommt zusammen mit dem WebGPU-Compositor in Phase 4, da beide denselben Umbau brauchen
 
-## Phase 3 – Texte & Grafik
+## ✅ Phase 3 – Texte & Grafik (fertig, bereit zum Testen)
 
-- Textanimationen (Einblenden, Schreibmaschine, …)
-- Formen, Bauchbinden-Vorlagen
-- Untertitel: SRT-Import/-Export, Stile
-- Bild-im-Bild-Vorlagen
+- ✅ Ein-/Ausblend-Animationen für alle Bild-Clips: Blende, Schieben (4 Richtungen), Pop, Zoom, Unschärfe; für Texte zusätzlich Schreibmaschine und Wort für Wort
+- ✅ Formen: Rechteck (mit Eckenradius), Ellipse, Dreieck, Stern, Linie, Pfeil – Füllung, Kontur, Größe
+- ✅ Bauchbinden-Vorlagen (Klassisch, Modern, Band, Pille) als gruppierte, frei bearbeitbare Ebenen; Texte mit kleinerer zweiter Zeile, Bezugspunkt links/rechts, abgerundetem Hintergrund
+- ✅ Untertitel: SRT/VTT-Import (Knopf oder Drag & Drop), eigene Untertitelspur, Liste mit Bearbeitung, neue Untertitel am Playhead, Stil auf alle übertragen, SRT-Export (lokale Version)
+- ✅ Bild-im-Bild-Layouts: vier Ecken, Mitte, Vollbild, geteilter Bildschirm links/rechts
 
 ## Phase 4 – Farbe, Effekte & Audio
 

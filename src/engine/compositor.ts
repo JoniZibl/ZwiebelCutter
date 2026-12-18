@@ -91,7 +91,7 @@ function parseColor(hex: string): [number, number, number] {
 }
 
 /** Berechnet die 4 Eckpunkte (Projektpixel, Mitte = 0) und UVs eines Items */
-export function layerGeometry(it: DrawItem, W: number, H: number) {
+export function layerGeometry(it: DrawItem, W: number, H: number, box?: [number, number, number, number]) {
   const p = it.props;
   let baseW: number, baseH: number;
   if (it.fullFrame) {
@@ -102,10 +102,11 @@ export function layerGeometry(it: DrawItem, W: number, H: number) {
     baseW = it.width * s;
     baseH = it.height * s;
   }
-  const x0 = -baseW / 2 + p.cropL * baseW;
-  const x1 = baseW / 2 - p.cropR * baseW;
-  const y0 = -baseH / 2 + p.cropT * baseH;
-  const y1 = baseH / 2 - p.cropB * baseH;
+  // box: optionaler Inhaltsbereich (z. B. Textblock/Form) statt der ganzen Fläche – nur für Overlays
+  const x0 = box ? box[0] : -baseW / 2 + p.cropL * baseW;
+  const x1 = box ? box[2] : baseW / 2 - p.cropR * baseW;
+  const y0 = box ? box[1] : -baseH / 2 + p.cropT * baseH;
+  const y1 = box ? box[3] : baseH / 2 - p.cropB * baseH;
   const sx = p.scaleX * it.fx.scaleMul;
   const sy = p.scaleY * it.fx.scaleMul;
   const rad = (p.rotation * Math.PI) / 180;

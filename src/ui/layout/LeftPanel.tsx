@@ -1,8 +1,11 @@
-import { useT } from '../../i18n';
+import { useT, type TKey } from '../../i18n';
 import { addSolidClip, addTextClip } from '../../state/actions';
 import { EFFECTS, TRANSITIONS, applyEffect, applyTransition } from '../../state/fxLibrary';
 import { ui, useUiStore, type LeftTab } from '../../state/uiStore';
 import { Badge, ComingSoon } from '../common/controls';
+import type { ShapeType } from '../../core/types';
+import { addLowerThird, addShape, LOWER_THIRDS, type LowerThirdId } from '../../state/templates';
+import { SubtitlePanel } from './SubtitlePanel';
 import { Icon, type IconName } from '../common/Icon';
 import { MediaPool } from '../mediaPool/MediaPool';
 
@@ -162,28 +165,97 @@ function TitleList() {
   const t = useT();
   const presets = [
     { label: t('titles.title'), text: t('text.default') },
-    { label: t('titles.lowerThird'), text: 'Name\nFunktion' },
     { label: t('titles.subtitle'), text: t('titles.subtitleText') },
   ];
+  const head = (s: string) => <div className="mb-1 mt-2 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg3 first:mt-0">{s}</div>;
+  const shapes: ShapeType[] = ['rect', 'ellipse', 'triangle', 'star', 'line', 'arrow'];
   return (
-    <div className="flex h-full flex-col gap-1 overflow-y-auto p-2">
-      {presets.map((p) => (
-        <button key={p.label} className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addTextClip(p.text)}>
-          <Icon name="text" size={14} className="text-[#a68be0]" />
-          <span className="flex-1">{p.label}</span>
+    <div className="flex h-full flex-col overflow-y-auto p-2">
+      {head(t('titles.text'))}
+      <div className="flex flex-col gap-1">
+        {presets.map((p) => (
+          <button key={p.label} className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addTextClip(p.text)}>
+            <Icon name="text" size={14} className="text-[#a68be0]" />
+            <span className="flex-1">{p.label}</span>
+            <Badge>+</Badge>
+          </button>
+        ))}
+        <button className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addSolidClip()}>
+          <span className="h-3.5 w-3.5 rounded bg-[#1d4ed8]" />
+          <span className="flex-1">{t('titles.solid')}</span>
           <Badge>+</Badge>
         </button>
-      ))}
-      <button className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addSolidClip()}>
-        <span className="h-3.5 w-3.5 rounded bg-[#1d4ed8]" />
-        <span className="flex-1">{t('titles.solid')}</span>
-        <Badge>+</Badge>
-      </button>
-      <div className="mt-2 flex flex-col gap-1">
-        <ComingSoon phase={3}>{t('titles.shapes')}</ComingSoon>
-        <ComingSoon phase={3}>{t('titles.srt')}</ComingSoon>
-        <ComingSoon phase={3}>{t('titles.textAnim')}</ComingSoon>
       </div>
+      {head(t('titles.lowerThirds'))}
+      <div className="grid grid-cols-2 gap-1.5">
+        {LOWER_THIRDS.map((id) => (
+          <button key={id} className="flex flex-col items-stretch gap-1 rounded-md border border-line bg-bg2 p-1.5 text-left hover:border-accent" onClick={() => addLowerThird(id)} title={t(`lt.${id}` as TKey)}>
+            <LowerThirdGlyph id={id} />
+            <span className="text-[11px]">{t(`lt.${id}` as TKey)}</span>
+          </button>
+        ))}
+      </div>
+      {head(t('titles.shapesHead'))}
+      <div className="grid grid-cols-3 gap-1.5">
+        {shapes.map((s) => (
+          <button key={s} className="flex flex-col items-center gap-1 rounded-md border border-line bg-bg2 py-2 hover:border-accent" onClick={() => addShape(s)} title={t(`shape.${s}` as TKey)}>
+            <ShapeGlyph type={s} />
+            <span className="text-[10px] text-fg2">{t(`shape.${s}` as TKey)}</span>
+          </button>
+        ))}
+      </div>
+      <SubtitlePanel />
     </div>
+  );
+}
+
+function LowerThirdGlyph({ id }: { id: LowerThirdId }) {
+  const a = '#7c6cff';
+  return (
+    <svg viewBox="0 0 96 54" className="w-full rounded bg-[#2a2f3a]">
+      <rect width="96" height="54" fill="#2a2f3a" />
+      {id === 'classic' && (
+        <>
+          <rect x="8" y="34" width="52" height="13" rx="1.5" fill="#0c0d12" opacity="0.85" />
+          <rect x="8" y="34" width="2" height="13" fill={a} />
+          <rect x="13" y="37" width="24" height="3" rx="1" fill="#fff" />
+          <rect x="13" y="42" width="16" height="2" rx="1" fill="#d6d3ff" />
+        </>
+      )}
+      {id === 'modern' && (
+        <>
+          <rect x="8" y="34" width="1.5" height="12" fill={a} />
+          <rect x="12" y="35" width="26" height="3.5" rx="1" fill="#fff" />
+          <rect x="12" y="41" width="18" height="2" rx="1" fill="#fff" />
+        </>
+      )}
+      {id === 'band' && (
+        <>
+          <rect x="0" y="36" width="96" height="13" fill={a} />
+          <rect x="35" y="39" width="26" height="3" rx="1" fill="#fff" />
+          <rect x="40" y="44" width="16" height="2" rx="1" fill="#efeaff" />
+        </>
+      )}
+      {id === 'pill' && (
+        <>
+          <rect x="8" y="38" width="44" height="9" rx="4.5" fill="#fff" />
+          <rect x="13" y="41.5" width="30" height="2.5" rx="1" fill="#14151b" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function ShapeGlyph({ type }: { type: ShapeType }) {
+  const c = '#7c6cff';
+  return (
+    <svg width="28" height="20" viewBox="0 0 28 20">
+      {type === 'rect' && <rect x="3" y="3" width="22" height="14" rx="3" fill={c} />}
+      {type === 'ellipse' && <ellipse cx="14" cy="10" rx="11" ry="7.5" fill={c} />}
+      {type === 'triangle' && <path d="M14 2l11 16H3z" fill={c} />}
+      {type === 'star' && <path d="M14 1.5l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z" fill={c} />}
+      {type === 'line' && <path d="M3 10h22" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />}
+      {type === 'arrow' && <path d="M3 10h17M16 5l6 5-6 5" stroke="#ffd23f" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+    </svg>
   );
 }

@@ -1,0 +1,12 @@
+1
+00:00:00,500 --> 00:00:02,000
+Hallo und willkommen!
+
+2
+00:00:02,200 --> 00:00:04,000
+Das ist <i>ZwiebelCutter</i>
+mit zwei Zeilen
+
+3
+00:00:04,500 --> 00:00:06,000
+Tschüss 👋

@@ -65,10 +65,12 @@ export interface Track {
   volume: number;
   /** Panorama -1..1 */
   pan: number;
+  /** Videospur enthält Untertitel (SRT-Import/-Export) */
+  subtitle?: boolean;
 }
 
 /** compound = verschachtelte Sequenz (verweist auf eine eigene Timeline) */
-export type ClipKind = 'media' | 'text' | 'solid' | 'compound';
+export type ClipKind = 'media' | 'text' | 'solid' | 'compound' | 'shape';
 export type BlendMode = 'normal' | 'add' | 'screen' | 'multiply';
 
 /** Animierbare numerische Clip-Eigenschaften */
@@ -129,6 +131,39 @@ export interface TextStyle {
   shadowOffsetY: number;
   background: string; // '' = kein Hintergrund
   backgroundPadding: number;
+  /** Eckenradius des Hintergrunds (px) */
+  backgroundRadius?: number;
+  /** Horizontaler Bezugspunkt des Textblocks: Mitte (Standard) oder linke/rechte Kante an der Position */
+  originX?: 'center' | 'left' | 'right';
+  /** Größe der Zeilen 2+ relativ zur ersten (z. B. Bauchbinde: Name groß, Funktion klein) */
+  secondaryScale?: number;
+  /** Farbe der Zeilen 2+ ('' = wie erste Zeile) */
+  secondaryColor?: string;
+}
+
+export type ShapeType = 'rect' | 'ellipse' | 'triangle' | 'line' | 'arrow' | 'star';
+
+export interface ShapeStyle {
+  type: ShapeType;
+  /** Größe in Projektpixeln */
+  width: number;
+  height: number;
+  fill: string; // '' = keine Füllung
+  stroke: string;
+  strokeWidth: number;
+  /** Eckenradius (Rechteck) */
+  radius: number;
+}
+
+/** Ein-/Ausblend-Animationen von Clips (Texte, Formen, Medien) */
+export type ClipAnimType = 'none' | 'fade' | 'slideUp' | 'slideDown' | 'slideLeft' | 'slideRight' | 'pop' | 'zoom' | 'blur' | 'typewriter' | 'words';
+
+export interface ClipAnim {
+  in: ClipAnimType;
+  out: ClipAnimType;
+  /** Dauer in Frames */
+  inDur: number;
+  outDur: number;
 }
 
 export interface Clip {
@@ -172,6 +207,10 @@ export interface Clip {
   /** Übergang am Clipanfang (Blende von darunterliegenden Ebenen bzw. Schwarz) */
   transitionIn?: { type: TransitionType; duration: number } | null;
   transitionOut?: { type: TransitionType; duration: number } | null;
+  /** Ein-/Ausblend-Animation */
+  anim?: ClipAnim | null;
+  /** Form (kind = shape) */
+  shape?: ShapeStyle;
 }
 
 export type TransitionType = 'dissolve' | 'fadeBlack' | 'fadeWhite' | 'wipe' | 'slide' | 'push' | 'zoom';

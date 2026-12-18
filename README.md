@@ -4,7 +4,7 @@ Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf de
 
 Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
 
-> **Stand: Phase 2** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
+> **Stand: Phase 3** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
 
 ## Schnellstart
 
@@ -68,6 +68,10 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Kurveneditor** (Inspector → Keyframe-Editor): Keyframes als Kurve, Ziehen verschiebt Zeit und Wert (Shift = nur Wert, Alt = nur Zeit), Bezier-Griffe für eigene Verläufe
 - **Verschachtelte Sequenzen**: Clips auswählen → Strg+Alt+G (oder Rechtsklick → „Verschachtelte Sequenz erstellen“). Doppelklick öffnet die Sequenz, die Leiste oben bzw. Strg+Shift+↑ führt zurück, „Sequenz auflösen“ legt die Clips wieder in die Timeline.
 - **Proxies**: Rechtsklick auf ein Video im Media Pool → „Proxy erstellen“. Eine kleine H.264-Kopie (960 px, kurze Keyframe-Abstände) wird im Hintergrund erzeugt und im Browser-Speicher (OPFS) abgelegt; „P“ zeigt einen fertigen Proxy. Mit dem Schalter **Proxy** unter dem Viewer wählst du, ob die Vorschau sie nutzt. Der Export verwendet immer die Originale.
+- **Texte & Grafik** (Tab „Titel“): Titel, Untertitel-Text, Farbflächen, **Bauchbinden** (Klassisch, Modern, Band, Pille) und **Formen** (Rechteck, Ellipse, Dreieck, Stern, Linie, Pfeil). Texte haben jetzt auch eine kleinere zweite Zeile, einen Bezugspunkt (linke/rechte Kante) und abgerundete Hintergründe. Der Auswahlrahmen im Viewer umschließt Text und Form genau.
+- **Animationen** (Inspector → Animation): Einblenden/Ausblenden mit Blende, Schieben, Pop, Zoom, Unschärfe – bei Texten zusätzlich Schreibmaschine und Wort für Wort. Funktioniert auch bei Videos und Bildern.
+- **Untertitel**: `.srt`/`.vtt` importieren (Knopf im Titel-Tab oder einfach in den Media Pool ziehen) → eigene Untertitelspur „UT“ ganz oben. Liste im Titel-Tab: Klick springt hin, Doppelklick bearbeitet. „Stil auf alle Untertitel der Spur“ im Inspector überträgt Schrift, Hintergrund und Position. Export als `.srt`.
+- **Bild im Bild** (Inspector → Transformation): Ecken, Mitte, Vollbild und geteilter Bildschirm mit einem Klick.
 - **Tempo & Ton**: Rückwärts-Clips haben Ton (rückwärts), bei Tempoänderung bleibt die Tonhöhe erhalten („Tonhöhe beibehalten“ im Inspector abschaltbar)
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 
@@ -80,6 +84,9 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können ohne Proxies ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
 - Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 4/5, z. B. für Formate, die WebCodecs nicht kann).
 - MKV/MOV-Dateien mit Codecs, die der Browser nicht dekodieren kann (z. B. ProRes, DNxHD, AC-3), werden beim Import als „nicht unterstützt“ markiert.
+- **SRT-Export geht nur in der lokalen Version**: Der eingebettete claude.ai-Rahmen erlaubt keine `.srt`-Downloads. Der Import funktioniert überall.
+- Untertitel-Formatierung (kursiv, Farben, Positionen aus der SRT/VTT-Datei) wird beim Import entfernt; Stil und Position legst du in ZwiebelCutter fest. Automatische Untertitel per Spracherkennung gibt es nicht.
+- Animationen haben feste Kurven; für eigene Bewegungen weiterhin Keyframes nutzen. Schreibmaschine/Wort für Wort zeigt einen Texthintergrund sofort in voller Größe.
 - Farbräder/Kurven/LUTs, EQ/Kompressor, Masken, Untertitel-Import u. a. sind sichtbar als „Phase X“ markiert und noch nicht verfügbar.
 - Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
 
