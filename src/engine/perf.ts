@@ -35,10 +35,11 @@ export function deviceInfo() {
 /** „Automatisch“: nach Arbeitsspeicher und Prozessorkernen des Geräts */
 export function resolveProfile(p: PerfProfile, dev = deviceInfo()): ResolvedProfile {
   if (p !== 'auto') return p;
+  // Chrome meldet höchstens 8 GB (Datenschutz); Firefox/Safari melden gar nichts → dann ausgewogen
   const mem = dev.memoryGb ?? 8;
-  const cores = dev.cores ?? 4;
+  const cores = dev.cores ?? 8;
   if (mem <= 4 || cores <= 4) return 'eco';
-  if (mem >= 16 && cores >= 8) return 'max';
+  if (mem >= 8 && cores >= 12) return 'max';
   return 'balanced';
 }
 

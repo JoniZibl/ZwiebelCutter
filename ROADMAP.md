@@ -33,14 +33,17 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - ✅ Lautheitsmessung nach EBU R128 (Momentary, Short-term, Integrated, Peak) am Master, Normalisieren von Clips auf −14/−16/−23 LUFS
 - ⏭ Verschoben nach Phase 5: Node-Kette (mehrere Korrekturen hintereinander), Stabilisierung (braucht Bewegungsanalyse), WebGPU-Compositor + Wiedergabe im Worker (WebGL2 reicht für alle aktuellen Effekte; Umbau zusammen mit den Profi-Funktionen)
 
-## Phase 5 – Profi-Funktionen & Formate
+## ✅ Phase 5 – Profi-Funktionen & Formate (fertig, bereit zum Testen)
 
-- FFmpeg.wasm für Formate, die WebCodecs nicht kann (Import/Export), z. B. ProRes, AC-3
-- Mehrkamera-Schnitt, Spurgruppen
-- Renderwarteschlange, Hintergrund-Export mehrerer Formate
-- Leistungsprofile und Speicherverwaltung für sehr lange Projekte
-- Node-Kette für die Farbkorrektur, Stabilisierung
-- WebGPU-Compositor (mit WebGL2-Fallback), Wiedergabe-Engine im Worker
+- ✅ FFmpeg.wasm (bei Bedarf geladen) wandelt beim Import, was WebCodecs nicht kann – ProRes, DNxHD, AC-3, DTS, MPEG-2, WMV, AVI, MXF … – in H.264/AAC bzw. WAV; das Ergebnis bleibt im Browser-Speicher (OPFS), die Clips behalten ihre Verweise
+- ✅ Mehrkamera-Schnitt: automatische Synchronisation über den Ton, Rasteransicht im Viewer, Umschalten per Klick oder Taste 1–9 (auch während der Wiedergabe), Ton folgt dem Bild oder einem festen Winkel
+- ✅ Spurgruppen (Sperren, Stumm/Ausblenden, Solo, relative Lautstärke)
+- ✅ Render-Warteschlange: mehrere Exporte vormerken und nacheinander im Hintergrund rendern, mit eingefrorenem Projektstand
+- ✅ Leistungsprofile und Speicherverwaltung (Dekoder-Obergrenze, Vorauspuffer, Filmstreifen-Zwischenspeicher mit Nachladen, Speicherübersicht, dauerhafter Speicher)
+- ✅ Node-Kette für die Farbkorrektur (bis 4 Nodes) mit HSL-Qualifier und Pipette
+- ✅ Bildstabilisierung (Bewegungsanalyse im Worker, Glätten/Stativ, Auto-Zoom)
+- ⏭ Zurückgestellt: WebGPU-Compositor und Wiedergabe-Engine im Worker. WebGL2 deckt alle Effekte ab und läuft in mehr Browsern; der Umbau lohnt sich erst, wenn Effekte kommen, die WebGL2 nicht schafft.
+- ⏭ Nicht geplant: Export in ProRes/DNxHD (FFmpeg.wasm wäre dafür mit einem Kern zu langsam)
 
 ## ✅ Phase 6 – Live-Zusammenarbeit (fertig, bereit zum Testen)
 

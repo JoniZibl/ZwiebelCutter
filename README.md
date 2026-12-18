@@ -4,7 +4,7 @@ Ein Videoeditor, der komplett im Browser läuft. Alle Medien werden lokal auf de
 
 Funktional orientiert er sich an professionellen Schnittprogrammen (Arbeitsbereiche, Inspector, Keyframes, mehrspurige Timeline), soll aber so einfach zu bedienen sein wie ein Social-Media-Editor. Mit dem Schalter **Einfach / Profi** oben rechts blendest du fortgeschrittene Werkzeuge ein oder aus.
 
-> **Stand: Phase 4** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, ist in der Oberfläche als „Phase X“ markiert und lässt sich noch nicht anklicken.
+> **Stand: Phasen 1–6** (siehe [ROADMAP.md](ROADMAP.md)). Was noch fehlt, steht unten unter „Ehrliche Grenzen“.
 
 ## Schnellstart
 
@@ -58,7 +58,7 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 ## Was funktioniert
 
 - **Ladebildschirm** mit Zwiebel-Animation und Fortschrittsbalken
-- **Import** per Button, Menü, Strg+I oder Drag & Drop (auch ganze Ordner): MP4, MOV, WebM, MKV, MP3, WAV, AAC/M4A, OGG/Opus, FLAC, PNG, JPG, WebP, SVG, GIF (erstes Bild). Codecs werden beim Import geprüft; nicht abspielbare Dateien werden klar markiert.
+- **Import** per Button, Menü, Strg+I oder Drag & Drop (auch ganze Ordner): MP4, MOV, WebM, MKV, MP3, WAV, AAC/M4A, OGG/Opus, FLAC, PNG, JPG, WebP, SVG, GIF (erstes Bild). Codecs werden beim Import geprüft; was der Browser nicht selbst lesen kann (z. B. ProRes, DNxHD, AC-3, DTS, MPEG-2, WMV, AVI, MXF), lässt sich per Rechtsklick → **„Umwandeln (FFmpeg)“** in eine lesbare Fassung umwandeln.
 - **Media Pool**: Raster/Liste, echte Vorschaubilder (aus dem Video dekodiert), Hover-Scrubbing, Suche, Sortierung, Ordner, Favoriten, Metadaten, Erkennung fehlender Dateien und Neu-Verknüpfen
 - **Timeline**: beliebig viele Video-/Audiospuren, Thumbnails & Waveforms, Verschieben (mit Spurwechsel), framegenaues Schneiden (Klinge, Strg+B), Trimmen, Ripple-Trim, Roll, Slip, Slide, Ripple-Löschen, Lücken schließen, Snapping (N), Mehrfachauswahl/Rahmenauswahl, Gruppieren, Verknüpfen/Trennen von Bild+Ton, Kopieren/Einfügen/Duplizieren, Alt+Ziehen = Kopie, Strg+Ziehen = Einfügen, Marker, In/Out-Punkte, Geschwindigkeit, Rückwärts, Standbild, Spuren sperren/stumm/solo/ausblenden/Höhe ändern, Zoom, Auto-Scroll
 - **Viewer**: Wiedergabe mit Audio-Uhr, J/K/L-Shuttle, Einzelbild-Schritte, editierbarer Timecode, Vorschauqualität 100/50/25/12,5 % + Auto-Modus (senkt die Auflösung bei zu niedriger FPS), Safe-Area & Drittel-Raster, Transformieren direkt im Bild, Vollbild, optionaler Quellmonitor mit In/Out
@@ -82,6 +82,12 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Audio-Effekte** (Arbeitsbereich „Audio“ → „FX“ an einer Spur oder am Master): Noise Gate, 6-Band-Equalizer mit ziehbarer Kurve, Kompressor mit Kennlinie und Pegelreduktions-Anzeige, Limiter mit 5 ms Vorausschau. Vorschau (AudioWorklet) und Export verwenden denselben Code.
 - **Lautheit**: LUFS-Anzeige nach EBU R128 am Master (Momentary/Short-term/Integrated/Peak); **Normalisieren** im Inspector misst einen Clip und setzt die Lautstärke auf −14, −16 oder −23 LUFS (Spitzen bleiben unter −1 dBFS)
 - **Live-Zusammenarbeit** („Live teilen“ oben rechts): Einladungslink an Mitarbeiter schicken – wer ihn öffnet, arbeitet sofort im selben Projekt mit, ohne Anmeldung. Ihr seht gegenseitig Mauszeiger (mit Name und Farbe), ausgewählte Clips und Playhead. Änderungen landen bei allen ohne Konflikte (Yjs), Rückgängig betrifft nur eigene Schritte. Fehlende Medien lassen sich direkt vom Mitarbeiter laden („Alle von Mitarbeitern laden“) oder selbst importieren – gleiche Dateien werden automatisch verknüpft.
+- **Farb-Node-Kette** (Arbeitsbereich „Farbe“): bis zu 4 Korrekturen hintereinander, jede mit eigenen Rädern, Kurven, LUT, Sättigung, Mischung und An/Aus. **Qualifier** (HSL-Auswahl) pro Node: Farbe per Pipette im Viewer aufnehmen oder Farbton/Sättigung/Helligkeit von Hand eingrenzen, weiche Kante, umkehren, „Maske zeigen“
+- **Bildstabilisierung** (Inspector → Bildstabilisierung): Bewegungsanalyse im Hintergrund (Worker), dann „Glätten“ (ruhige Kamerafahrt) oder „Stativ“ (feststehendes Bild), Stärke und Zoom (automatisch oder fest). Das Ergebnis wird mit dem Medium gespeichert.
+- **Mehrkamera-Schnitt**: mehrere Videos im Media Pool auswählen → Rechtsklick → „Mehrkamera-Clip erstellen“. Synchronisiert automatisch über den Ton (oder über den Anfang). Im Viewer zeigt **Mehrkamera-Ansicht** alle Winkel nebeneinander; ein Klick auf einen Winkel oder die Tasten **1–9** schneiden an der Abspielposition um – auch während der Wiedergabe. Ton kann einem festen Winkel folgen.
+- **Spurgruppen**: Rechtsklick auf einen Spurkopf → Gruppe 1–4. Sperren, Stumm/Ausblenden, Solo und Lautstärke (relativ) wirken dann auf alle Spuren der Gruppe.
+- **Render-Warteschlange** (Export-Seite → „Zur Warteschlange“): mehrere Exporte mit unterschiedlichen Einstellungen vormerken und nacheinander im Hintergrund rendern. Jeder Auftrag merkt sich den Projektstand beim Hinzufügen – du kannst währenddessen weiter schneiden. Der Fortschritt steht oben im Export-Knopf.
+- **Leistung & Speicher** (Datei → Leistung & Speicher): Profile Sparsam/Ausgewogen/Maximal/Automatisch für Dekoder, Vorausdekodierung und Zwischenspeicher, Live-Anzeige von Dekodern, Speicher und Browser-Speicher, „Speicher freigeben“, temporäre Exporte löschen, Speicher dauerhaft machen
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 - **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
@@ -92,11 +98,15 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Die Tonhöhenkorrektur (WSOLA) ist auf Sprache und Musik in normalen Tempi (ca. 50–200 %) ausgelegt; bei extremen Werten klingt sie hörbar „gerührt“.
 - Proxies werden nicht automatisch gelöscht, wenn ein Medium entfernt wird (Rechtsklick → „Proxy löschen“ vorher). In der eingebetteten Online-Version kann der Browser-Speicher (OPFS) gesperrt sein – Proxies bleiben dann nur bis zum Neuladen erhalten.
 - Sehr hohe Auflösungen (4K+) oder viele Spuren gleichzeitig können ohne Proxies ruckeln. Der Auto-Qualitätsmodus reduziert dann die Vorschau-Auflösung; der Export ist davon nicht betroffen.
-- Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); nur der Export läuft in einem Worker. WebGPU und FFmpeg.wasm werden noch nicht genutzt (geplant für Phase 5).
-- Bewegungsunschärfe rendert jedes Bild 8-mal und kostet entsprechend Leistung (Vorschau ggf. auf 50 % stellen). Stabilisierung und die Node-Kette der Farbkorrektur folgen in Phase 5.
+- Die Vorschau-Engine läuft im Haupt-Thread (WebGL2); Export, Proxies, Bewegungsanalyse und FFmpeg laufen in Workern. **Kein WebGPU-Compositor**: WebGL2 reicht für alle Effekte und läuft in mehr Browsern; der Umbau (samt Wiedergabe im Worker) ist zurückgestellt.
+- Bewegungsunschärfe rendert jedes Bild 8-mal und kostet entsprechend Leistung (Vorschau ggf. auf 50 % stellen).
+- Stabilisierung gleicht Verschiebung, Drehung und Zoom aus – keinen Rolling-Shutter („Wackelpudding“) und keine Perspektive. Sehr schnelle Schwenks mit Bewegungsunschärfe können die Analyse verwirren.
+- Die Qualifier-Pipette nimmt die Farbe aus dem fertig korrigierten Bild; bei stark veränderten Bildern ggf. die Werte von Hand anpassen.
+- Mehrkamera-Synchronisation über den Ton braucht gemeinsamen Umgebungston auf allen Kameras; ohne Ton nach „Anfang“ ausrichten und von Hand verschieben (Doppelklick öffnet die Mehrkamera-Sequenz). Ton-Versatz bis ca. ±10 ms genau.
+- FFmpeg.wasm (ca. 31 MB, nur beim ersten Umwandeln geladen) arbeitet mit einem Prozessorkern: Umwandeln dauert ungefähr so lange wie der Clip, bei 4K deutlich länger. Ergebnis ist H.264/AAC (Video) bzw. WAV (nur Ton). Export in ProRes o. Ä. gibt es nicht.
+- Die Render-Warteschlange kann keine PNG-Sequenzen (die brauchen beim Start einen Zielordner).
 - Audio-Effekte der Spuren **innerhalb** einer verschachtelten Sequenz werden nicht angewendet (der Ton läuft über die Spur der übergeordneten Timeline und deren Effekte). Der Limiter verzögert seine Spur um 5 ms (in Vorschau und Export gleich).
 - Die LUFS-Anzeige misst, was gerade abgespielt wird; „Zurücksetzen“ startet die integrierte Messung neu. Die Master-Lautstärke im Mixer ist nur die Abhörlautstärke und wirkt nicht auf den Export.
-- MKV/MOV-Dateien mit Codecs, die der Browser nicht dekodieren kann (z. B. ProRes, DNxHD, AC-3), werden beim Import als „nicht unterstützt“ markiert.
 - **SRT-Export geht nur in der lokalen Version**: Der eingebettete claude.ai-Rahmen erlaubt keine `.srt`-Downloads. Der Import funktioniert überall.
 - Untertitel-Formatierung (kursiv, Farben, Positionen aus der SRT/VTT-Datei) wird beim Import entfernt; Stil und Position legst du in ZwiebelCutter fest. Automatische Untertitel per Spracherkennung gibt es nicht.
 - Animationen haben feste Kurven; für eigene Bewegungen weiterhin Keyframes nutzen. Schreibmaschine/Wort für Wort zeigt einen Texthintergrund sofort in voller Größe.
