@@ -34,18 +34,35 @@ async function prepare() {
   (self as unknown as { ModuleFactory: unknown }).ModuleFactory = await factory;
 }
 
+const OFFICIAL = {
+  seg: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+  face: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite',
+};
+/** Mitgeliefertes Modell laden; fehlt es (z. B. auf Hosts ohne .tflite), von der offiziellen MediaPipe-Adresse */
+async function model(local: string, official: string): Promise<Uint8Array> {
+  for (const url of [abs(local), official]) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+    } catch {
+      /* nächste Quelle */
+    }
+  }
+  throw new Error('model download failed');
+}
+
 let segmenter: Promise<ImageSegmenter> | null = null;
 let faces: Promise<FaceDetector> | null = null;
 const getSegmenter = () =>
-  (segmenter ??= prepare().then(() => ImageSegmenter.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: abs(segModel), delegate: 'CPU' },
+  (segmenter ??= prepare().then(async () => ImageSegmenter.createFromOptions(fileset, {
+    baseOptions: { modelAssetBuffer: await model(segModel, OFFICIAL.seg), delegate: 'CPU' },
     runningMode: 'VIDEO',
     outputConfidenceMasks: true,
     outputCategoryMask: false,
   })));
 const getFaces = () =>
-  (faces ??= prepare().then(() => FaceDetector.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: abs(faceModel), delegate: 'CPU' },
+  (faces ??= prepare().then(async () => FaceDetector.createFromOptions(fileset, {
+    baseOptions: { modelAssetBuffer: await model(faceModel, OFFICIAL.face), delegate: 'CPU' },
     runningMode: 'VIDEO',
     minDetectionConfidence: 0.5,
   })));
