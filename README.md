@@ -81,6 +81,7 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Effekte** (Inspector → Effekte oder Effekt-Bibliothek): Schärfen, Glühen, Filmkorn, Chromatische Aberration, Verpixeln, Objektivverzerrung, Schlagschatten, Bewegungsunschärfe (aus echten Zwischenbildern), **Chromakey** (Grün/Blau oder eigene Farbe, Toleranz, Weichheit, Spill), **Masken** (Rechteck/Ellipse, Größe, Drehung, weiche Kante, umkehren), Übergang „Unschärfe“
 - **Audio-Effekte** (Arbeitsbereich „Audio“ → „FX“ an einer Spur oder am Master): Noise Gate, 6-Band-Equalizer mit ziehbarer Kurve, Kompressor mit Kennlinie und Pegelreduktions-Anzeige, Limiter mit 5 ms Vorausschau. Vorschau (AudioWorklet) und Export verwenden denselben Code.
 - **Lautheit**: LUFS-Anzeige nach EBU R128 am Master (Momentary/Short-term/Integrated/Peak); **Normalisieren** im Inspector misst einen Clip und setzt die Lautstärke auf −14, −16 oder −23 LUFS (Spitzen bleiben unter −1 dBFS)
+- **Live-Zusammenarbeit** („Live teilen“ oben rechts): Einladungslink an Mitarbeiter schicken – wer ihn öffnet, arbeitet sofort im selben Projekt mit, ohne Anmeldung. Ihr seht gegenseitig Mauszeiger (mit Name und Farbe), ausgewählte Clips und Playhead. Änderungen landen bei allen ohne Konflikte (Yjs), Rückgängig betrifft nur eigene Schritte. Fehlende Medien lassen sich direkt vom Mitarbeiter laden („Alle von Mitarbeitern laden“) oder selbst importieren – gleiche Dateien werden automatisch verknüpft.
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
 - **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
@@ -101,6 +102,9 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Animationen haben feste Kurven; für eigene Bewegungen weiterhin Keyframes nutzen. Schreibmaschine/Wort für Wort zeigt einen Texthintergrund sofort in voller Größe.
 - Was noch fehlt (z. B. Stabilisierung, Node-Kette), ist sichtbar als „Phase X“ markiert und noch nicht anklickbar.
 - Sehr lange Projekte (> 1 h) wurden noch nicht ausgiebig getestet.
+- **Live-Zusammenarbeit**: Die Browser verbinden sich direkt (WebRTC). Zum Finden werden öffentliche Nostr-Relays genutzt; sind die gerade schlecht erreichbar, dauert der Verbindungsaufbau länger. Es gibt keinen eigenen Weiterleitungs-Server (TURN) – in sehr strengen Firmen- oder Mobilfunknetzen kann die direkte Verbindung scheitern. Die geteilte Online-Version auf GitHub Pages ist dafür am besten geeignet; im eingebetteten claude.ai-Rahmen kann der Browser WebRTC blockieren.
+- Medienübertragung zwischen Mitarbeitern hält die Datei während der Übertragung im Arbeitsspeicher; sehr große Videos (mehrere GB) besser von beiden Seiten selbst importieren. Wer den Link hat, kann beitreten – nur an vertraute Personen schicken.
+- Projekteinstellungen wie Auflösung werden mit geteilt, die gerade geöffnete Timeline und die Ansicht nicht (jeder kann woanders arbeiten).
 
 ## Technik
 

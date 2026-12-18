@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 
 const P: Record<string, string> = {
   play: 'M5 3.5v9l7-4.5z',
+  users: 'M6 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 2.7a2.5 2.5 0 0 1 0 4.6M12 9.8c1.5.5 2.5 1.8 2.5 3.7',
   pause: 'M5 3.5v9M11 3.5v9',
   stop: 'M4 4h8v8H4z',
   prev: 'M4 3.5v9M12 3.5v9L6 8z',

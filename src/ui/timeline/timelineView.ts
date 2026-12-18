@@ -19,6 +19,7 @@ import { useMediaRuntime } from '../../state/mediaStore';
 import { playback, usePlaybackStore } from '../../state/playbackStore';
 import { getProject, useProjectStore } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
+import { useCollabStore } from '../../state/collabStore';
 import { applyEffect, applyTransition } from '../../state/fxLibrary';
 import { onUiScale, uiScale } from '../scale';
 
@@ -82,6 +83,9 @@ export interface RowLayout {
   h: number;
 }
 
+/** Aktive Timeline-Ansicht (für Live-Cursor der Mitarbeiter) */
+export let activeTimelineView: TimelineView | null = null;
+
 export class TimelineView {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -108,6 +112,7 @@ export class TimelineView {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
+    activeTimelineView = this;
     this.ctx = canvas.getContext('2d', { alpha: false })!;
     const redraw = () => this.invalidate();
     this.unsubs.push(
@@ -133,6 +138,12 @@ export class TimelineView {
         }
       }),
       useMediaRuntime.subscribe(redraw),
+      // Auswahl und Playhead der Mitarbeiter (nur neu zeichnen, wenn sich dafür etwas ändert)
+      useCollabStore.subscribe((st, prev) => {
+        if (st.peers === prev.peers) return;
+        const sig = (ps: typeof st.peers) => Object.values(ps).map((x) => `${x.tl}|${x.frame}|${x.color}|${x.name}|${x.sel.join(',')}`).join(';');
+        if (sig(st.peers) !== sig(prev.peers)) redraw();
+      }),
       onThumbs(redraw),
       onWaveform(redraw),
     );
@@ -156,6 +167,7 @@ export class TimelineView {
   }
 
   dispose() {
+    if (activeTimelineView === this) activeTimelineView = null;
     this.unsubs.forEach((u) => u());
     cancelAnimationFrame(this.raf);
   }
@@ -177,6 +189,28 @@ export class TimelineView {
   }
   xToFrame(x: number) {
     return (x + this.scrollX) / this.zoom;
+  }
+
+  /** Bildschirmpunkt → Timeline-Position (Bild, Spur, Höhe in der Spur 0..1); null außerhalb der Spuren */
+  clientToTimeline(cx: number, cy: number): { frame: number; trackId: string; fy: number } | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = (cx - rect.left) / this.k,
+      y = (cy - rect.top) / this.k;
+    if (x < 0 || x > this.w || y < 0 || y > this.h) return null;
+    const r = this.rowAt(y);
+    if (!r) return null;
+    return { frame: this.xToFrame(x), trackId: r.track.id, fy: (y + this.scrollY - r.y) / r.h };
+  }
+
+  /** Timeline-Position → Bildschirmpunkt (null, wenn die Spur fehlt oder nicht sichtbar ist) */
+  timelineToClient(frame: number, trackId: string, fy: number): { x: number; y: number } | null {
+    const r = this.layout().find((row) => row.track.id === trackId);
+    if (!r) return null;
+    const x = this.frameToX(frame),
+      y = r.y - this.scrollY + fy * r.h;
+    if (x < 0 || x > this.w || y < RULER_H || y > this.h) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + x * this.k, y: rect.top + y * this.k };
   }
 
   /** Spurlayout: Videospuren (oberste zuerst), Trenner, Audiospuren */
@@ -370,6 +404,7 @@ export class TimelineView {
         ctx.fillRect(0, y, w, r.h - 1);
       }
     }
+    this.drawRemoteSelections(rows);
     // Drop-Vorschau
     if (this.dropGhost) {
       const r = rows.find((x) => x.track.id === this.dropGhost!.trackId);
@@ -416,6 +451,7 @@ export class TimelineView {
       ctx.lineTo(x, h);
       ctx.stroke();
     }
+    this.drawRemotePlayheads();
     // Playhead
     const px = Math.round(this.frameToX(playback().frame)) + 0.5;
     if (px >= -10 && px <= w + 10) {
@@ -443,6 +479,70 @@ export class TimelineView {
       ctx.moveTo(px, t0 + 3);
       ctx.bezierCurveTo(px - 3, t0 + 8, px - 3, t0 + 16, px, t0 + 20);
       ctx.stroke();
+    }
+  }
+
+  /** Von Mitarbeitern ausgewählte Clips: Rahmen und Namensschild in ihrer Farbe */
+  private drawRemoteSelections(rows: RowLayout[]) {
+    const peers = useCollabStore.getState().peers;
+    const { ctx, w } = this;
+    const tl = this.tl;
+    for (const id in peers) {
+      const p = peers[id];
+      if (p.tl !== tl.id || !p.sel.length) continue;
+      let labelled = false;
+      for (const cid of p.sel) {
+        const c = tl.clips[cid];
+        if (!c) continue;
+        const r = rows.find((x) => x.track.id === c.trackId);
+        if (!r) continue;
+        const y = r.y - this.scrollY;
+        const x0 = this.frameToX(c.start),
+          x1 = this.frameToX(clipEnd(c));
+        if (x1 < 0 || x0 > w) continue;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0 + 1, y + 2, Math.max(2, x1 - x0 - 2), r.h - 5);
+        if (!labelled) {
+          labelled = true;
+          ctx.font = '600 10.5px "Figtree Variable", system-ui, sans-serif';
+          const tw = ctx.measureText(p.name).width + 8;
+          const lx = Math.max(0, Math.min(w - tw, x1 - tw - 1));
+          ctx.fillStyle = p.color;
+          ctx.fillRect(lx, y + 2, tw, 14);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(p.name, lx + 4, y + 3.5);
+          ctx.font = '600 11.5px "Figtree Variable", system-ui, sans-serif';
+        }
+      }
+    }
+    ctx.lineWidth = 1;
+  }
+
+  /** Playhead-Positionen der Mitarbeiter (dünn, in ihrer Farbe) */
+  private drawRemotePlayheads() {
+    const peers = useCollabStore.getState().peers;
+    const { ctx, w, h } = this;
+    for (const id in peers) {
+      const p = peers[id];
+      if (p.tl !== this.tl.id) continue;
+      const x = Math.round(this.frameToX(p.frame)) + 0.5;
+      if (x < 0 || x > w) continue;
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = 0.85;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x, RULER_H - 8);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(x - 4.5, RULER_H - 9);
+      ctx.lineTo(x + 4.5, RULER_H - 9);
+      ctx.lineTo(x, RULER_H - 3);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 

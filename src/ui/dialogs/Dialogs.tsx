@@ -9,6 +9,7 @@ import { ui, useUiStore } from '../../state/uiStore';
 import { Button, Row, Select } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { useToastStore } from '../../state/toastStore';
+import { CollabDialog, JoinDialog } from '../collab/CollabUi';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -39,6 +40,8 @@ export function Dialogs() {
   if (d === 'shortcuts') return <ShortcutsDialog onClose={close} />;
   if (d === 'about') return <AboutDialog onClose={close} />;
   if (d === 'matchMedia') return <MatchMediaDialog onClose={close} />;
+  if (d === 'collab') return <CollabDialog onClose={close} />;
+  if (d === 'join') return <JoinDialog onClose={close} />;
   return null;
 }
 

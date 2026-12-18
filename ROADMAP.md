@@ -42,9 +42,11 @@ Zusätzlich bereits enthalten: Inspector mit Keyframes, Texte, Übergänge, Undo
 - Node-Kette für die Farbkorrektur, Stabilisierung
 - WebGPU-Compositor (mit WebGL2-Fallback), Wiedergabe-Engine im Worker
 
-## Phase 6 – Zusammenarbeit (Wunsch)
+## ✅ Phase 6 – Live-Zusammenarbeit (fertig, bereit zum Testen)
 
-- Einladungslink: Mitarbeiter öffnet den Link und arbeitet live im selben Projekt
-- Live-Cursor und Auswahl der anderen (Name/Farbe), „wer bearbeitet gerade welchen Clip“
-- Gleichzeitiges Bearbeiten ohne Konflikte (CRDT, z. B. Yjs), Verbindung Browser-zu-Browser (WebRTC)
-- Benötigt einen kleinen Vermittlungsdienst (Signaling) – Medien werden nicht übertragen, jeder nutzt lokale Kopien (automatisches Verknüpfen per Dateiname)
+- ✅ „Live teilen“ oben rechts → Einladungslink; wer ihn öffnet, arbeitet ohne Anmeldung im selben Projekt mit
+- ✅ Gleichzeitiges Bearbeiten ohne Konflikte (Yjs-CRDT), Verbindung direkt von Browser zu Browser (WebRTC, Ende-zu-Ende verschlüsselt); zum gegenseitigen Finden dienen öffentliche Nostr-Relays – kein eigener Server
+- ✅ Mauszeiger der anderen mit Name und Farbe (in der Timeline genau auf Bild und Spur), ihre Auswahl als farbiger Rahmen, ihr Playhead als gestrichelte Linie, Arbeitsbereich in der Teilnehmerliste
+- ✅ Rückgängig/Wiederholen nimmt nur die eigenen Änderungen zurück
+- ✅ Fehlende Medien auf Wunsch direkt von einem Mitarbeiter laden (mit Fortschritt) oder selbst importieren – gleiche Datei (Name + Größe) wird automatisch verknüpft
+- ✅ Nach Neuladen verbindet die Seite sich von selbst wieder

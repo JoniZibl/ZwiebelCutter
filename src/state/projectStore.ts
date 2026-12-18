@@ -8,6 +8,19 @@ import type { Project, Timeline } from '../core/types';
 
 const MAX_HISTORY = 300;
 
+/**
+ * Während einer Live-Sitzung übernimmt die Zusammenarbeit Rückgängig/Wiederholen
+ * (es werden nur eigene Änderungen zurückgenommen, nicht die der anderen).
+ */
+export interface UndoProvider {
+  undo: () => void;
+  redo: () => void;
+}
+let undoProvider: UndoProvider | null = null;
+export function setUndoProvider(p: UndoProvider | null) {
+  undoProvider = p;
+}
+
 interface HistoryEntry {
   project: Project;
   label: string;
@@ -97,6 +110,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   undo: () => {
+    if (undoProvider) return undoProvider.undo();
     const { past, future, project } = get();
     const prev = past[past.length - 1];
     if (!prev) return;
@@ -109,6 +123,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
   redo: () => {
+    if (undoProvider) return undoProvider.redo();
     const { past, future, project } = get();
     const next = future[0];
     if (!next) return;

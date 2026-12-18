@@ -7,6 +7,8 @@ import { reconnectMedia } from '../../project/persistence';
 import * as A from '../../state/actions';
 import { useMediaRuntime } from '../../state/mediaStore';
 import { mediaSources } from '../../media/registry';
+import { peerWith, requestAllMissing, requestMedia } from '../../collab/session';
+import { useCollabStore } from '../../state/collabStore';
 import { createProxies, deleteProxy, useProxyStore } from '../../media/proxies';
 import { useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
@@ -45,6 +47,8 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   }, [media, folder, query, sort, filter]);
 
   const missingCount = Object.values(media).filter((m) => m.status !== 'unsupported' && !mediaSources.has(m.id)).length;
+  const peers = useCollabStore((s) => s.peers);
+  const peerCanSend = missingCount > 0 && Object.keys(peers).length > 0 && Object.values(media).some((m) => !mediaSources.has(m.id) && peerWith(m.id));
   const subfolders = Object.values(folders).filter((f) => f.parentId === folder);
 
   const onDrop = async (e: React.DragEvent) => {
@@ -141,6 +145,11 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
           >
             {t('media.reconnect')}
           </button>
+          {peerCanSend && (
+            <button className="rounded-md px-1.5 underline hover:bg-warn/20" onClick={() => void requestAllMissing()}>
+              {t('collab.loadAll')}
+            </button>
+          )}
         </div>
       )}
       {importing > 0 && <div className="border-b border-line px-2 py-1 text-accenthi">{t('media.importing', { n: importing })}</div>}
@@ -386,6 +395,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
       {item(t('media.openSource'), () => ui().set({ sourceMediaId: id, showSourceMonitor: true }))}
       {item(m.favorite ? t('media.unfavorite') : t('media.favorite'), () => A.toggleFavorite(id))}
       {item(t('media.relink'), () => A.relinkMedia(id))}
+      {!mediaSources.has(id) && peerWith(id) && item(t('collab.loadOne'), () => void requestMedia(id))}
       {m.kind === 'video' &&
         (proxy
           ? item(proxy.state === 'running' ? t('proxy.cancel') : t('proxy.delete'), () => sel.forEach((s) => void deleteProxy(s)))

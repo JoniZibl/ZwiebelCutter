@@ -78,7 +78,7 @@ function resetRuntime() {
   ui().set({ selection: [], currentFolder: null, sourceMediaId: null, timelineStack: [] });
 }
 
-async function activate(p: Project, playhead = 0) {
+export async function activateProject(p: Project, playhead = 0) {
   resetRuntime();
   useProjectStore.getState().load(p);
   playback().set({ frame: playhead });
@@ -100,7 +100,7 @@ export async function restoreLast(): Promise<boolean> {
     if (!id) return false;
     const s = await idbGet<StoredProject>('projects', id);
     if (!s) return false;
-    await activate(s.project, s.playhead);
+    await activateProject(s.project, s.playhead);
     return true;
   } catch (e) {
     console.warn('Wiederherstellung fehlgeschlagen', e);
@@ -111,12 +111,12 @@ export async function restoreLast(): Promise<boolean> {
 export async function openProjectById(id: ID) {
   await saveToIdb();
   const s = await idbGet<StoredProject>('projects', id);
-  if (s) await activate(s.project, s.playhead);
+  if (s) await activateProject(s.project, s.playhead);
 }
 
 export async function newProject(name?: string) {
   await saveToIdb();
-  await activate(makeProject(name || t('project.untitled')));
+  await activateProject(makeProject(name || t('project.untitled')));
   await saveToIdb();
 }
 
@@ -210,7 +210,7 @@ export async function openProjectFile() {
     if (data.format !== 'zwiebelcutter-project' || !data.timelines) throw new Error(t('project.invalidFile'));
     delete data.format;
     await saveToIdb();
-    await activate(data as Project);
+    await activateProject(data as Project);
     fileHandle = handle;
     await saveToIdb();
     const missing = Object.keys(data.media).filter((id) => !mediaSources.has(id)).length;

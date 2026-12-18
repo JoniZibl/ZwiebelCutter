@@ -42,7 +42,7 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join';
   /** Medium, dessen Format beim ersten Einfügen angeboten wird */
   matchMediaId: ID | null;
   /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */

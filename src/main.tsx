@@ -2,6 +2,7 @@ import './platform/host';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
+import { initCollabFromUrl } from './collab/session';
 import { startAutosave, restoreLast } from './project/persistence';
 import { installKeyboard } from './state/commands';
 import { t } from './i18n';
@@ -29,6 +30,7 @@ async function boot() {
   installAppearance();
   loader?.set(0.85, t('boot.ui'));
   createRoot(document.getElementById('root')!).render(<App caps={caps} />);
+  initCollabFromUrl();
   // nach dem ersten Frame der Oberfläche ausblenden
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {

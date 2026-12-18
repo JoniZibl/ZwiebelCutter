@@ -30,17 +30,19 @@ function Layout({ left, center, right, timeline = true }: { left?: ReactNode; ce
       <div className="flex min-h-0 flex-1">
         {left && panels.left && (
           <>
-            <div style={{ width: rem(sizes.left) }} className="zc-card min-w-0 shrink-0">
+            <div data-collab="left" style={{ width: rem(sizes.left) }} className="zc-card min-w-0 shrink-0">
               {left}
             </div>
             <Splitter dir="h" onDrag={(d) => resize('left', d, 200, 700)} />
           </>
         )}
-        <div className="zc-card min-w-0 flex-1">{center}</div>
+        <div data-collab="center" className="zc-card min-w-0 flex-1">
+          {center}
+        </div>
         {right && panels.right && (
           <>
             <Splitter dir="h" onDrag={(d) => resize('right', -d, 240, 600)} />
-            <div style={{ width: rem(sizes.right) }} className="zc-card flex min-w-0 shrink-0 flex-col">
+            <div data-collab="right" style={{ width: rem(sizes.right) }} className="zc-card flex min-w-0 shrink-0 flex-col">
               {right}
             </div>
           </>
@@ -49,7 +51,7 @@ function Layout({ left, center, right, timeline = true }: { left?: ReactNode; ce
       {timeline && panels.timeline && (
         <>
           <Splitter dir="v" onDrag={(d) => resize('timeline', -d, 140, window.innerHeight / uiScale() - 260)} />
-          <div style={{ height: rem(sizes.timeline) }} className="zc-card shrink-0">
+          <div data-collab="timeline" style={{ height: rem(sizes.timeline) }} className="zc-card shrink-0">
             <TimelinePanel />
           </div>
         </>

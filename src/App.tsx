@@ -1,5 +1,6 @@
 import { useT } from './i18n';
 import { Dialogs, Toasts } from './ui/dialogs/Dialogs';
+import { RemoteCursors } from './ui/collab/CollabUi';
 import { PageNav } from './ui/layout/PageNav';
 import { TopBar } from './ui/layout/TopBar';
 import { PageContent } from './ui/pages/Workspaces';
@@ -15,6 +16,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
         <PageContent />
       </div>
       <PageNav />
+      <RemoteCursors />
       <Dialogs />
       <Toasts />
     </div>

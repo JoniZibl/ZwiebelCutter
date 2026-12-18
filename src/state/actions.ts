@@ -24,7 +24,7 @@ import type { AnimatableProp, Clip, ClipAnim, ClipProps, Folder, ID, MediaItem, 
 import { engine } from '../engine/playbackEngine';
 import { t } from '../i18n';
 import { guessKind, probeFile } from '../media/probe';
-import { registerFile, unregisterMedia } from '../media/registry';
+import { mediaSources, registerFile, unregisterMedia } from '../media/registry';
 import { requestThumbs } from '../media/thumbnails';
 import { requestWaveform } from '../media/waveform';
 import { useMediaRuntime } from './mediaStore';
@@ -63,7 +63,11 @@ export async function importFiles(entries: ImportEntry[], folderId: ID | null = 
       if (!e) return;
       try {
         // bereits importiert? (gleicher Fingerabdruck)
-        const existing = Object.values(getProject().media).find((m) => m.name === e.file.name && m.size === e.file.size && m.lastModified === e.file.lastModified);
+        // Fehlt die Datei hier (z. B. Projekt eines Mitarbeiters), reichen Name + Größe – das Änderungsdatum ist auf jedem Rechner anders
+        const all = Object.values(getProject().media);
+        const existing =
+          all.find((m) => m.name === e.file.name && m.size === e.file.size && m.lastModified === e.file.lastModified) ??
+          all.find((m) => m.name === e.file.name && m.size === e.file.size && !mediaSources.has(m.id));
         if (existing) {
           registerFile(existing.id, e.file, e.handle);
           results.push(existing);

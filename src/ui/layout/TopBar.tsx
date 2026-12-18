@@ -5,16 +5,24 @@ import * as A from '../../state/actions';
 import { runCommand } from '../../state/commands';
 import { useProjectStore } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
+import { useCollabStore } from '../../state/collabStore';
+import { CollabButton } from '../collab/CollabUi';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
 
 export function TopBar() {
   const t = useT();
   const name = useProjectStore((s) => s.project.name);
-  const canUndo = useProjectStore((s) => s.past.length > 0);
-  const canRedo = useProjectStore((s) => s.future.length > 0);
-  const undoLabel = useProjectStore((s) => s.past[s.past.length - 1]?.label);
-  const redoLabel = useProjectStore((s) => s.future[0]?.label);
+  const live = useCollabStore((s) => s.status !== 'off');
+  const cu = useCollabStore((s) => s.undo);
+  const lUndo = useProjectStore((s) => s.past.length > 0);
+  const lRedo = useProjectStore((s) => s.future.length > 0);
+  const lUndoLabel = useProjectStore((s) => s.past[s.past.length - 1]?.label);
+  const lRedoLabel = useProjectStore((s) => s.future[0]?.label);
+  const canUndo = live ? cu.canUndo : lUndo;
+  const canRedo = live ? cu.canRedo : lRedo;
+  const undoLabel = live ? cu.undoLabel : lUndoLabel;
+  const redoLabel = live ? cu.redoLabel : lRedoLabel;
   const dirty = useProjectStore((s) => s.revision !== s.savedRevision);
   const mode = useUiStore((s) => s.mode);
   const lang = useUiStore((s) => s.lang);
@@ -127,6 +135,8 @@ export function TopBar() {
         </span>
       </div>
 
+      <CollabButton />
+      <div className="mx-1 h-5 w-px bg-white/10" />
       <IconButton icon="undo" title={`${t('cmd.undo')} (Ctrl+Z)${undoLabel ? ': ' + undoLabel : ''}`} disabled={!canUndo} onClick={() => runCommand('undo')} />
       <IconButton icon="redo" title={`${t('cmd.redo')} (Ctrl+Shift+Z)${redoLabel ? ': ' + redoLabel : ''}`} disabled={!canRedo} onClick={() => runCommand('redo')} />
       <IconButton icon="save" title={`${t('cmd.save')} (Ctrl+S)`} onClick={() => saveProject()} />
