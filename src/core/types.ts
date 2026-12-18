@@ -41,6 +41,8 @@ export interface MediaItem {
   error?: string;
   /** Masken-Video (Hintergrund entfernen) für dieses Medium – im Media Pool ausgeblendet */
   matteFor?: ID;
+  /** erkannter Takt (Quellsekunden) */
+  beats?: { bpm: number; times: number[]; confidence: number };
   /** Mit FFmpeg.wasm umgewandelt (ursprüngliche Codecs) */
   converted?: { from: string; at: number };
   addedAt: number;

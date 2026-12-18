@@ -6,8 +6,10 @@ import { useUiStore } from '../../state/uiStore';
 const useUiLang = () => useUiStore((s) => s.lang);
 import { denoiseClip, findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
 import { getTimeline, useProjectStore } from '../../state/projectStore';
+import { toast } from '../../state/toastStore';
 import { Button, Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
 import { autoSubtitles, WHISPER_SIZES } from '../../state/transcribe';
+import { autoDuck, beatMarkers, detectBeats, musicClipIn, syncToBeats } from '../../state/beats';
 import { autoReframe, removeBackground, removeMatte, updateMatte } from '../../state/vision';
 
 export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
@@ -35,12 +37,14 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
       clearTimeout(h);
     };
   }, [clip.id, clip.sourceIn, clip.duration, opts, hasAudio]);
-  if (!usable || (!hasAudio && !hasVideo)) return null;
+  const music = musicClipIn(getTimeline(), ids.length ? ids : [clip.id]);
+  if (!music && (!usable || (!hasAudio && !hasVideo))) return null;
   const set = (p: Partial<typeof opts>) => useAutoStore.getState().set({ silence: { ...opts, ...p } });
   const total = Array.isArray(found) ? found.reduce((s, [a, b]) => s + b - a, 0) : 0;
   return (
     <Section title={t('auto.section')} defaultOpen={false}>
-      {hasAudio && (
+      {music && <MusicPart music={music} ids={ids} />}
+      {usable && hasAudio && (
         <>
           <div className="px-1 pb-0.5 font-semibold">{t('auto.silence')}</div>
           <Row label={t('auto.threshold')} title={t('auto.thresholdTip')}>
@@ -81,7 +85,7 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
           <SubsPart clipId={clip.id} busy={busy} />
         </>
       )}
-      {hasVideo && (
+      {usable && hasVideo && (
         <>
           <div className="px-1 pb-0.5 pt-1 font-semibold">{t('auto.scenes')}</div>
           <Row label={t('auto.sensitivity')}>
@@ -99,6 +103,67 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
         </>
       )}
     </Section>
+  );
+}
+
+function MusicPart({ music, ids }: { music: Clip; ids: string[] }) {
+  const t = useT();
+  const m = useProjectStore((s) => (music.mediaId ? s.project.media[music.mediaId] : undefined));
+  const busy = useAutoStore((s) => s.busy[music.id]);
+  const [every, setEvery] = useState(1);
+  const [duck, setDuck] = useState(-14);
+  const tl = getTimeline();
+  const others = ids.filter((id) => id !== music.id && tl.clips[id] && tl.tracks.find((x) => x.id === tl.clips[id].trackId)?.kind === 'video' && !(music.linkId && tl.clips[id].linkId === music.linkId));
+  const wide = 'mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center';
+  return (
+    <>
+      <div className="px-1 pb-0.5 font-semibold">{t('beat.section')}</div>
+      {busy?.kind === 'beats' ? (
+        <Progress label={t('beat.analyzing', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
+      ) : !m?.beats ? (
+        <Button className={wide} disabled={!!busy} onClick={() => void detectBeats(music.id)} data-testid="beat-detect">
+          {t('beat.detect')}
+        </Button>
+      ) : (
+        <>
+          <p className="px-1 text-[0.88rem] text-fg2" data-testid="beat-bpm">
+            {t('beat.bpm', { bpm: Math.round(m.beats.bpm) })}
+            {m.beats.confidence < 0.15 ? ` – ${t('beat.unsure')}` : ''}
+          </p>
+          <Row label={t('beat.every')}>
+            <Select className="w-full" value={every} onChange={setEvery} options={[1, 2, 4, 8].map((n) => ({ value: n, label: n === 1 ? t('beat.every1') : t('beat.everyN', { n }) }))} />
+          </Row>
+          <div className="flex gap-1 px-1 py-1">
+            <Button className="flex-1 justify-center" onClick={() => beatMarkers(music.id, every)} data-testid="beat-markers">
+              {t('beat.markers')}
+            </Button>
+            <Button className="flex-1 justify-center" onClick={() => void detectBeats(music.id)}>
+              {t('vision.recompute')}
+            </Button>
+          </div>
+          <Button
+            className={wide}
+            disabled={!others.length}
+            onClick={() => {
+              const n = syncToBeats(music.id, others, every);
+              if (n) toast(t('beat.synced', { n }));
+            }}
+            data-testid="beat-sync"
+          >
+            {t('beat.sync', { n: others.length })}
+          </Button>
+          {!others.length && <p className="px-1 text-[0.88rem] text-fg3">{t('beat.syncHint')}</p>}
+        </>
+      )}
+      <div className="px-1 pb-0.5 pt-1 font-semibold">{t('duck.section')}</div>
+      <Row label={t('duck.amount')}>
+        <ScrubNumber value={duck} step={0.2} min={-30} max={-3} digits={0} suffix=" dB" onChange={setDuck} />
+      </Row>
+      <Button className={wide} onClick={() => void autoDuck(music.id, duck)} data-testid="duck-run">
+        {t('duck.run')}
+      </Button>
+      <p className="px-1 pb-1 text-[0.88rem] text-fg3">{t('duck.hint')}</p>
+    </>
   );
 }
 

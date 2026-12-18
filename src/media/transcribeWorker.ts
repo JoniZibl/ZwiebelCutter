@@ -3,7 +3,7 @@
  * Das Modell wird beim ersten Mal von huggingface.co geladen und danach im Browser-Cache behalten.
  */
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
-import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from 'mediabunny';
+import { decodeMono } from './audioDecode';
 import ortWasm from '../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url';
 import ortMjs from '../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url';
 import { splitWindows, type AsrChunk } from '../core/transcript';
@@ -70,56 +70,8 @@ async function getPipe(model: WhisperModel, id: string) {
   return loaded;
 }
 
-/** Ton des Bereichs dekodieren → 16 kHz mono (Mittelwert je Zielabtastwert = einfacher Tiefpass) */
-async function decode(d: TranscribeRequest): Promise<Float32Array> {
-  const input = new Input({ source: new BlobSource(d.blob), formats: ALL_FORMATS });
-  try {
-    const at = await input.getPrimaryAudioTrack();
-    if (!at) throw new Error('no audio track');
-    const total = Math.max(1, Math.ceil((d.t1 - d.t0) * SR));
-    const sum = new Float32Array(total);
-    const cnt = new Uint16Array(total);
-    const span = Math.max(0.001, d.t1 - d.t0);
-    let last = 0;
-    for await (const s of new AudioSampleSink(at).samples(d.t0, d.t1)) {
-      const n = s.numberOfFrames;
-      const ch = s.numberOfChannels;
-      const mono = new Float32Array(n);
-      const tmp = new Float32Array(n);
-      for (let c = 0; c < ch; c++) {
-        s.copyTo(tmp, { planeIndex: c, format: 'f32-planar' });
-        for (let i = 0; i < n; i++) mono[i] += tmp[i] / ch;
-      }
-      const base = (s.timestamp - d.t0) * SR;
-      const step = SR / s.sampleRate;
-      for (let i = 0; i < n; i++) {
-        const k = Math.floor(base + i * step);
-        if (k >= 0 && k < total) {
-          sum[k] += mono[i];
-          cnt[k]++;
-        }
-      }
-      s.close();
-      const now = performance.now();
-      if (now - last > 200) {
-        last = now;
-        post({ type: 'progress', id: d.id, stage: 'decode', progress: Math.min(0.999, (s.timestamp - d.t0) / span) });
-      }
-    }
-    // Lücken (z. B. bei Hochrechnung aus niedrigerer Abtastrate) mit dem Vorgänger füllen
-    let prev = 0;
-    for (let i = 0; i < total; i++) {
-      if (cnt[i]) prev = sum[i] /= cnt[i];
-      else sum[i] = prev;
-    }
-    return sum;
-  } finally {
-    input.dispose();
-  }
-}
-
 async function run(d: TranscribeRequest) {
-  const pcm = await decode(d);
+  const pcm = await decodeMono(d.blob, d.t0, d.t1, SR, (p) => post({ type: 'progress', id: d.id, stage: 'decode', progress: p }));
   const { pipe, device } = await getPipe(d.model, d.id);
   const wins = splitWindows(pcm, SR);
   const out: { start: number; end: number; chunks: AsrChunk[] }[] = [];
