@@ -14,7 +14,7 @@ import { waveformOf } from './multicam';
 import { getProject, getTimeline, useProjectStore } from './projectStore';
 import { toast } from './toastStore';
 
-export type BusyKind = 'scenes' | 'denoise' | 'matte' | 'reframe' | 'subs' | 'beats';
+export type BusyKind = 'scenes' | 'denoise' | 'matte' | 'reframe' | 'subs' | 'beats' | 'track';
 interface AutoState {
   /** laufende Analysen je Clip */
   busy: Record<ID, { kind: BusyKind; progress: number }>;
