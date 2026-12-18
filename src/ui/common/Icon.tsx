@@ -1,3 +1,4 @@
+import { rem } from '../scale';
 /** Eigene, minimalistische Strich-Icons (16×16, currentColor) */
 import type { CSSProperties } from 'react';
 
@@ -80,8 +81,8 @@ export function Icon({ name, size = 14, style, className, fill }: { name: IconNa
   const filled = fill || name === 'play' || name === 'marker' || name === 'diamond';
   return (
     <svg
-      width={size}
-      height={size}
+      width={rem(size)}
+      height={rem(size)}
       viewBox="0 0 16 16"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"

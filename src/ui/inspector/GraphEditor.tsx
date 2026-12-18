@@ -221,53 +221,53 @@ export function GraphEditor({ clip }: { clip: Clip }) {
           const v = lo + q * (hi - lo);
           return (
             <g key={q}>
-              <line x1={PAD.l} x2={w - PAD.r} y1={fy(v)} y2={fy(v)} stroke="#232731" />
-              <text x={PAD.l - 4} y={fy(v) + 3} textAnchor="end" fontSize="9" fill="#6d7382">
+              <line x1={PAD.l} x2={w - PAD.r} y1={fy(v)} y2={fy(v)} stroke="var(--zc-line)" />
+              <text x={PAD.l - 4} y={fy(v) + 3} textAnchor="end" fontSize="9" fill="var(--zc-fg3)">
                 {fmt(v)}
               </text>
             </g>
           );
         })}
         {/* Playhead */}
-        {rel >= 0 && rel < clip.duration && <line x1={fx(rel)} x2={fx(rel)} y1={PAD.t - 6} y2={H - PAD.b + 4} stroke="#ff5a6e" strokeWidth="1" />}
-        <path d={d} fill="none" stroke="#7c6cff" strokeWidth="2" />
+        {rel >= 0 && rel < clip.duration && <line x1={fx(rel)} x2={fx(rel)} y1={PAD.t - 6} y2={H - PAD.b + 4} stroke="var(--zc-playhead)" strokeWidth="1" />}
+        <path d={d} fill="none" stroke="var(--zc-accenthi)" strokeWidth="2" />
         {segHandles.map((h, i) => (
           <g key={i}>
-            <line x1={h.ax} y1={h.ay} x2={h.hx} y2={h.hy} stroke="#a3a9b6" strokeDasharray="3 2" />
-            <circle cx={h.hx} cy={h.hy} r="4.5" fill="#13151b" stroke="#e7e9ef" strokeWidth="1.5" className="cursor-move" />
+            <line x1={h.ax} y1={h.ay} x2={h.hx} y2={h.hy} stroke="var(--zc-fg2)" strokeDasharray="3 2" />
+            <circle cx={h.hx} cy={h.hy} r="4.5" fill="var(--zc-bg1)" stroke="var(--zc-fg)" strokeWidth="1.5" className="cursor-move" />
           </g>
         ))}
         {keys.map((k, i) => (
           <path
             key={i}
             d={`M${fx(k.frame)},${fy(k.value) - 5.5}l5.5,5.5l-5.5,5.5l-5.5,-5.5z`}
-            fill={i === sel ? '#f5b041' : '#13151b'}
-            stroke="#f5b041"
+            fill={i === sel ? 'var(--zc-gold)' : 'var(--zc-bg1)'}
+            stroke="var(--zc-gold)"
             strokeWidth="1.5"
             className="cursor-pointer"
           />
         ))}
-        <text x={PAD.l} y={H - 4} fontSize="9" fill="#6d7382">
+        <text x={PAD.l} y={H - 4} fontSize="9" fill="var(--zc-fg3)">
           0
         </text>
-        <text x={w - PAD.r} y={H - 4} fontSize="9" fill="#6d7382" textAnchor="end">
+        <text x={w - PAD.r} y={H - 4} fontSize="9" fill="var(--zc-fg3)" textAnchor="end">
           {clip.duration - 1}
         </text>
       </svg>
       {selKey ? (
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {(['linear', 'easeIn', 'easeOut', 'easeInOut', 'hold', 'bezier'] as Easing[]).map((e) => (
-            <button key={e} onClick={() => setEasing(e)} className={`h-6 rounded-md px-2 text-[11px] ${selKey.easing === e ? 'bg-accent text-white' : 'bg-bg3 text-fg2 hover:bg-bg4'}`}>
+            <button key={e} onClick={() => setEasing(e)} className={`h-6 rounded-md px-2 text-[0.88rem] ${selKey.easing === e ? 'bg-accent text-white' : 'bg-bg3 text-fg2 hover:bg-bg4'}`}>
               {t(`ease.${e === 'easeIn' ? 'in' : e === 'easeOut' ? 'out' : e === 'easeInOut' ? 'inOut' : e}` as TKey)}
             </button>
           ))}
           <div className="flex-1" />
-          <button onClick={removeSel} className="h-6 rounded-md px-2 text-[11px] text-danger hover:bg-danger/15">
+          <button onClick={removeSel} className="h-6 rounded-md px-2 text-[0.88rem] text-danger hover:bg-danger/15">
             {t('graph.delete')}
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-[11px] text-fg3">{t('graph.hint')}</p>
+        <p className="mt-2 text-[0.88rem] text-fg3">{t('graph.hint')}</p>
       )}
     </div>
   );

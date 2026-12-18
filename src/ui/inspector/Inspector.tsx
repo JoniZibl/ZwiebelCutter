@@ -114,7 +114,7 @@ export function Inspector() {
     <div className="h-full overflow-y-auto">
       <div className="border-b border-line px-2 py-1.5">
         <div className="truncate font-semibold">{clip.kind === 'text' ? clip.text?.text.split('\n')[0] : clip.name || m?.name}</div>
-        <div className="text-[11px] text-fg3">
+        <div className="text-[0.88rem] text-fg3">
           {clips.length > 1 ? t('inspector.multi', { n: clips.length }) + ' · ' : ''}
           {formatTimecode(clip.duration, fps)} · {m ? `${m.width || ''}${m.width ? '×' : ''}${m.height || ''} ${m.videoCodec ?? m.audioCodec ?? ''}` : t(`clip.kind.${clip.kind}` as TKey)}
         </div>
@@ -135,10 +135,10 @@ export function Inspector() {
             {!easy && <PropRow clip={clip} ids={vIds} prop="anchorY" label={t('prop.anchorY')} digits={0} />}
             <PropRow clip={clip} ids={vIds} prop="opacity" label={t('prop.opacity')} step={0.005} scale={100} min={0} max={1} digits={0} suffix=" %" />
             <Row label={t('prop.flip')}>
-              <button className={`rounded-md px-2 py-0.5 ${clip.flipH ? 'bg-accent/25 text-accent' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipH: !clip.flipH }))}>
+              <button className={`rounded-md px-2 py-0.5 ${clip.flipH ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipH: !clip.flipH }))}>
                 ⇋ {t('prop.flipH')}
               </button>
-              <button className={`rounded-md px-2 py-0.5 ${clip.flipV ? 'bg-accent/25 text-accent' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipV: !clip.flipV }))}>
+              <button className={`rounded-md px-2 py-0.5 ${clip.flipV ? 'bg-accent/25 text-accenthi' : 'bg-bg3 hover:bg-bg4'}`} onClick={() => A.updateClips(vIds, t('undo.property'), (c) => ({ ...c, flipV: !clip.flipV }))}>
                 ⇵ {t('prop.flipV')}
               </button>
             </Row>
@@ -256,7 +256,7 @@ function TextSection({ clip }: { clip: Clip }) {
   return (
     <Section title={t('inspector.text')}>
       {onSubTrack && (
-        <button className="mb-1.5 flex h-6 w-full items-center justify-center gap-1 rounded-md bg-accent/15 text-[11px] text-accent hover:bg-accent/25" onClick={() => applyStyleToTrack(clip.id)}>
+        <button className="mb-1.5 flex h-6 w-full items-center justify-center gap-1 rounded-md bg-accent/15 text-[0.88rem] text-accenthi hover:bg-accent/25" onClick={() => applyStyleToTrack(clip.id)}>
           {t('sub.applyStyle')}
         </button>
       )}
@@ -286,7 +286,7 @@ function TextSection({ clip }: { clip: Clip }) {
       <Row label={t('text.size')}>
         <ScrubNumber value={s.fontSize} min={4} max={1000} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ fontSize: Math.round(v) }, live)} />
         <Select<number> value={s.fontWeight} onChange={(v) => set({ fontWeight: v })} options={[300, 400, 500, 700, 900].map((w) => ({ value: w, label: String(w) }))} />
-        <button className={`rounded-md px-1.5 italic ${s.italic ? 'bg-accent/25 text-accent' : 'bg-bg3'}`} onClick={() => set({ italic: !s.italic })}>
+        <button className={`rounded-md px-1.5 italic ${s.italic ? 'bg-accent/25 text-accenthi' : 'bg-bg3'}`} onClick={() => set({ italic: !s.italic })}>
           I
         </button>
       </Row>
@@ -376,7 +376,7 @@ function ShapeSection({ clip }: { clip: Clip }) {
       </Row>
       {s.type !== 'line' && s.type !== 'arrow' && (
         <Row label={t('shape.fill')}>
-          <Toggle checked={!!s.fill} onChange={(v) => set({ fill: v ? '#7c6cff' : '' })} />
+          <Toggle checked={!!s.fill} onChange={(v) => set({ fill: v ? 'var(--zc-accenthi)' : '' })} />
           {s.fill && <input type="color" value={rgbaToHex(s.fill)} onChange={(e) => set({ fill: s.fill.startsWith('rgba') ? hexWithAlpha(e.target.value, s.fill) : e.target.value })} className="h-5 w-8 cursor-pointer bg-transparent" />}
         </Row>
       )}
@@ -398,7 +398,7 @@ function PipRow({ ids }: { ids: string[] }) {
   const t = useT();
   return (
     <div className="mb-1 mt-1">
-      <div className="mb-1 text-[11px] text-fg2">{t('pip.title')}</div>
+      <div className="mb-1 text-[0.88rem] text-fg2">{t('pip.title')}</div>
       <div className="grid grid-cols-8 gap-1">
         {PIP_LAYOUTS.map((id) => (
           <button key={id} className="flex h-7 items-center justify-center rounded-md border border-line bg-bg2 hover:border-accent" title={t(`pip.${id}` as TKey)} onClick={() => applyPip(ids, id)}>
@@ -411,11 +411,11 @@ function PipRow({ ids }: { ids: string[] }) {
 }
 
 function PipGlyph({ id }: { id: PipId }) {
-  const a = '#7c6cff';
+  const a = 'var(--zc-accenthi)';
   const small = { tl: [2, 2], tr: [12, 2], bl: [2, 10], br: [12, 10] } as Record<string, [number, number]>;
   return (
     <svg width="22" height="16" viewBox="0 0 22 16">
-      <rect x="0.5" y="0.5" width="21" height="15" rx="2" fill="none" stroke="#6d7382" />
+      <rect x="0.5" y="0.5" width="21" height="15" rx="2" fill="none" stroke="var(--zc-fg3)" />
       {small[id] && <rect x={small[id][0]} y={small[id][1]} width="8" height="4.5" rx="0.8" fill={a} />}
       {id === 'center' && <rect x="5" y="4" width="12" height="8" rx="1" fill={a} />}
       {id === 'full' && <rect x="2" y="2" width="18" height="12" rx="1" fill={a} />}

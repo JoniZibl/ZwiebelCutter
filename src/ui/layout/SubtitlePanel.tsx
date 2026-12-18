@@ -22,10 +22,10 @@ export function SubtitlePanel() {
       .filter((c) => ids.has(c.trackId) && c.kind === 'text' && c.text)
       .sort((a, b) => a.start - b.start);
   }, [tl]);
-  const btn = 'flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-line bg-bg2 px-1.5 text-[11px] hover:border-accent disabled:opacity-40';
+  const btn = 'flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-line bg-bg2 px-1.5 text-[0.88rem] hover:border-accent disabled:opacity-40';
   return (
     <>
-      <div className="mb-1 mt-3 flex items-center px-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg3">
+      <div className="mb-1 mt-3 flex items-center px-0.5 text-[0.96rem] font-semibold text-fg2">
         <span className="flex-1">{t('sub.title')}</span>
         {clips.length > 0 && <span className="font-mono normal-case">{clips.length}</span>}
       </div>
@@ -41,7 +41,7 @@ export function SubtitlePanel() {
         </button>
       </div>
       {clips.length === 0 ? (
-        <p className="mt-1.5 px-0.5 text-[11px] leading-4 text-fg3">{t('sub.empty')}</p>
+        <p className="mt-1.5 px-0.5 text-[0.88rem] leading-4 text-fg3">{t('sub.empty')}</p>
       ) : (
         <div className="mt-1.5 flex flex-col gap-0.5">
           {clips.map((c) => {
@@ -55,13 +55,13 @@ export function SubtitlePanel() {
                   ui().select([c.id]);
                 }}
               >
-                <div className="font-mono text-[10px] text-fg3">
+                <div className="font-mono text-[0.8rem] text-fg3">
                   {formatTimecode(c.start, fps)} → {formatTimecode(c.start + c.duration, fps)}
                 </div>
                 {edit === c.id ? (
                   <textarea
                     autoFocus
-                    className="zc-input mt-0.5 w-full resize-y text-[12px]"
+                    className="zc-input mt-0.5 w-full resize-y text-[0.96rem]"
                     rows={2}
                     defaultValue={c.text!.text}
                     onKeyDown={(e) => {
@@ -78,7 +78,7 @@ export function SubtitlePanel() {
                     }}
                   />
                 ) : (
-                  <div className="cursor-text whitespace-pre-wrap text-[12px] leading-4" onDoubleClick={() => setEdit(c.id)} title={t('sub.editTip')}>
+                  <div className="cursor-text whitespace-pre-wrap text-[0.96rem] leading-4" onDoubleClick={() => setEdit(c.id)} title={t('sub.editTip')}>
                     {c.text!.text}
                   </div>
                 )}

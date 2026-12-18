@@ -92,9 +92,9 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
       tabIndex={-1}
     >
       {/* Werkzeuge */}
-      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line px-1.5">
-        <button className="flex h-6 items-center gap-1 rounded-md bg-accent px-2 font-medium text-white hover:bg-accent2" onClick={() => A.pickAndImport()} title={`${t('cmd.import')} (Ctrl+I)`}>
-          <Icon name="import" size={12} /> {t('media.import')}
+      <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
+        <button className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 font-semibold text-white hover:bg-accent2" onClick={() => A.pickAndImport()} title={`${t('cmd.import')} (Ctrl+I)`}>
+          <Icon name="import" size={14} /> {t('media.import')}
         </button>
         {!filter && !easy && (
           <IconButton
@@ -106,10 +106,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
             }}
           />
         )}
-        <div className="relative min-w-0 flex-1">
-          <Icon name="search" size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg3" />
-          <input className="zc-input w-full !pl-7" placeholder={t('media.search')} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
-        </div>
+        <div className="flex-1" />
         {!easy && (
           <Select
             value={sort}
@@ -121,10 +118,14 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
               { value: 'duration', label: t('media.sortDuration') },
               { value: 'type', label: t('media.sortType') },
             ]}
-            className="w-[74px]"
+            className="w-[5.92rem]"
           />
         )}
         <IconButton icon={view === 'grid' ? 'list' : 'grid'} title={view === 'grid' ? t('media.listView') : t('media.gridView')} onClick={() => ui().set({ mediaView: view === 'grid' ? 'list' : 'grid' })} />
+      </div>
+      <div className="relative shrink-0 border-b border-line px-2 pb-2 pt-1.5">
+        <Icon name="search" size={13} className="pointer-events-none absolute left-4 top-1/2 -translate-y-[35%] text-fg3" />
+        <input className="zc-input w-full !pl-8" placeholder={t('media.search')} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
       </div>
 
       {missingCount > 0 && (
@@ -142,7 +143,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
           </button>
         </div>
       )}
-      {importing > 0 && <div className="border-b border-line px-2 py-1 text-accent">{t('media.importing', { n: importing })}</div>}
+      {importing > 0 && <div className="border-b border-line px-2 py-1 text-accenthi">{t('media.importing', { n: importing })}</div>}
 
       {!filter && (folder || subfolders.length > 0) && !query && <FolderBar folders={folders} current={folder} subfolders={subfolders} />}
 
@@ -160,7 +161,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
             ))}
           </div>
         ) : (
-          <table className="w-full border-collapse text-[11px]">
+          <table className="w-full border-collapse text-[0.88rem]">
             <thead className="text-left text-fg3">
               <tr>
                 <th className="px-1 font-normal">{t('media.name')}</th>
@@ -257,7 +258,7 @@ function FolderBar({ folders, current, subfolders }: { folders: Record<ID, Folde
               }}
               title={t('media.folderTip')}
             >
-              <Icon name="folder" size={12} className="text-accent" />
+              <Icon name="folder" size={12} className="text-accenthi" />
               {sf.name}
             </div>
           ))}
@@ -325,7 +326,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
           </div>
         )}
         {hover != null && <div className="absolute bottom-0 h-0.5 bg-accent" style={{ width: `${hover * 100}%` }} />}
-        <div className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[10px] text-white">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
+        <div className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[0.8rem] text-white">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
         {m.favorite && <Icon name="star" fill size={11} className="absolute left-1 top-1 text-warn" />}
         <ProxyBadge id={m.id} />
         {(!available || m.status === 'unsupported') && (
@@ -334,8 +335,8 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
           </div>
         )}
       </div>
-      <div className="truncate px-0.5 pt-0.5 text-[11px]">{m.name}</div>
-      <div className="truncate px-0.5 pb-0.5 text-[10px] text-fg3">
+      <div className="truncate px-0.5 pt-0.5 text-[0.88rem]">{m.name}</div>
+      <div className="truncate px-0.5 pb-0.5 text-[0.8rem] text-fg3">
         {m.kind === 'audio' ? `${(m.sampleRate / 1000).toFixed(1)} kHz · ${m.channels} ch` : `${m.width}×${m.height}${m.fps ? ` · ${+m.fps.toFixed(2)} fps` : ''}`}
       </div>
     </div>
@@ -355,7 +356,7 @@ function ProxyBadge({ id }: { id: ID }) {
     );
   return (
     <div
-      className={`absolute right-1 top-1 rounded px-1 font-mono text-[9px] font-semibold leading-[14px] ${p.state === 'ready' ? 'bg-accent text-white' : 'bg-danger text-white'}`}
+      className={`absolute right-1 top-1 rounded px-1 font-mono text-[0.72rem] font-semibold leading-[14px] ${p.state === 'ready' ? 'bg-accent text-white' : 'bg-danger text-white'}`}
       title={p.state === 'ready' ? t('proxy.ready') : `${t('proxy.error')}: ${p.message}`}
     >
       {p.state === 'ready' ? 'P' : '!'}
@@ -393,7 +394,7 @@ function MediaMenu({ x, y, id, sel, onClose }: { x: number; y: number; id: ID; s
               if (n) toast(t('proxy.started', { n }), 'info');
             }))}
       <div className="my-1 h-px bg-line" />
-      <div className="px-3 py-1 text-[10px] leading-4 text-fg3">
+      <div className="px-3 py-1 text-[0.8rem] leading-4 text-fg3">
         {formatBytes(m.size)} · {m.videoCodec ?? ''} {m.audioCodec ?? ''}
       </div>
       {item(t('media.remove'), () => A.removeMedia(sel))}

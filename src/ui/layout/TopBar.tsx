@@ -26,7 +26,7 @@ export function TopBar() {
     <div className="flex h-12 shrink-0 items-center gap-1 px-3">
       <div className="mr-1 flex items-center gap-1.5">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} className="h-6 w-6" alt="" />
-        <span className="text-[14px] font-semibold tracking-tight">ZwiebelCutter</span>
+        <span className="text-[1.12rem] font-semibold tracking-tight">ZwiebelCutter</span>
       </div>
       <Menu
         label={t('menu.file')}
@@ -121,7 +121,7 @@ export function TopBar() {
             {name}
           </button>
         )}
-        <span className={`text-[10px] ${dirty ? 'text-warn' : 'text-fg3'}`} title={dirty ? t('project.unsavedTip') : t('project.savedTip')}>
+        <span className={`text-[0.8rem] ${dirty ? 'text-warn' : 'text-fg3'}`} title={dirty ? t('project.unsavedTip') : t('project.savedTip')}>
           {dirty ? '●' : t('project.autosaved')}
         </span>
       </div>
@@ -133,12 +133,12 @@ export function TopBar() {
       <div className="mx-1.5 h-5 w-px bg-line2" />
       <div className="flex h-8 items-center gap-0.5 rounded-lg bg-bg1 p-0.5" title={t('mode.tip')}>
         {(['easy', 'pro'] as const).map((m) => (
-          <button key={m} className={`h-7 rounded-md px-2.5 text-[12px] font-medium transition-colors ${mode === m ? 'bg-bg4 text-fg shadow-sm' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
+          <button key={m} className={`h-7 rounded-md px-2.5 text-[0.96rem] font-medium transition-colors ${mode === m ? 'bg-bg4 text-fg shadow-sm' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
             {m === 'easy' ? t('mode.easy') : t('mode.pro')}
           </button>
         ))}
       </div>
-      <button className="h-8 rounded-lg px-2 text-[12px] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
+      <button className="h-8 rounded-lg px-2 text-[0.96rem] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
         {lang.toUpperCase()}
       </button>
       <button className="ml-1.5 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-4 font-semibold text-white shadow-md shadow-accent/25 transition-colors hover:bg-accent2" onClick={() => ui().set({ page: 'export' })}>

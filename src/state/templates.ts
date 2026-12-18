@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { insertLayers } from './actions';
 import { getProject, getTimeline, useProjectStore } from './projectStore';
 
-const ACCENT = '#7c6cff';
+const ACCENT = '#d0559b';
 
 /** Maßstab für Vorlagen: 1 bei 1080p (kürzere Seite) */
 function unit() {

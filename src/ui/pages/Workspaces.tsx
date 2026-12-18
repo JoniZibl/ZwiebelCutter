@@ -11,25 +11,26 @@ import { Splitter } from '../layout/Splitter';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 import { SourceMonitor } from '../viewer/SourceMonitor';
 import { Viewer } from '../viewer/Viewer';
+import { rem, uiScale } from '../scale';
 import { ExportPage } from './ExportPage';
 import { Mixer } from './Mixer';
 import { Scopes } from './Scopes';
 
 function PanelHeader({ title }: { title: string }) {
-  return <div className="flex h-9 shrink-0 items-center px-3 text-[12px] font-semibold text-fg">{title}</div>;
+  return <div className="flex h-9 shrink-0 items-center px-3 text-[0.96rem] font-semibold text-fg">{title}</div>;
 }
 
 /** Standard-Layout: links | Mitte | rechts, darunter Timeline – alle Größen veränderbar */
 function Layout({ left, center, right, timeline = true }: { left?: ReactNode; center: ReactNode; right?: ReactNode; timeline?: boolean }) {
   const panels = useUiStore((s) => s.panels);
   const sizes = useUiStore((s) => s.sizes);
-  const resize = (k: keyof typeof sizes, d: number, min: number, max: number) => ui().set({ sizes: { ...ui().sizes, [k]: Math.max(min, Math.min(max, ui().sizes[k] + d)) } });
+  const resize = (k: keyof typeof sizes, d: number, min: number, max: number) => ui().set({ sizes: { ...ui().sizes, [k]: Math.max(min, Math.min(max, ui().sizes[k] + d / uiScale())) } });
   return (
     <div className="flex h-full min-h-0 flex-col px-2 pb-1">
       <div className="flex min-h-0 flex-1">
         {left && panels.left && (
           <>
-            <div style={{ width: sizes.left }} className="zc-card min-w-0 shrink-0">
+            <div style={{ width: rem(sizes.left) }} className="zc-card min-w-0 shrink-0">
               {left}
             </div>
             <Splitter dir="h" onDrag={(d) => resize('left', d, 200, 700)} />
@@ -39,7 +40,7 @@ function Layout({ left, center, right, timeline = true }: { left?: ReactNode; ce
         {right && panels.right && (
           <>
             <Splitter dir="h" onDrag={(d) => resize('right', -d, 240, 600)} />
-            <div style={{ width: sizes.right }} className="zc-card flex min-w-0 shrink-0 flex-col">
+            <div style={{ width: rem(sizes.right) }} className="zc-card flex min-w-0 shrink-0 flex-col">
               {right}
             </div>
           </>
@@ -47,8 +48,8 @@ function Layout({ left, center, right, timeline = true }: { left?: ReactNode; ce
       </div>
       {timeline && panels.timeline && (
         <>
-          <Splitter dir="v" onDrag={(d) => resize('timeline', -d, 140, window.innerHeight - 260)} />
-          <div style={{ height: sizes.timeline }} className="zc-card shrink-0">
+          <Splitter dir="v" onDrag={(d) => resize('timeline', -d, 140, window.innerHeight / uiScale() - 260)} />
+          <div style={{ height: rem(sizes.timeline) }} className="zc-card shrink-0">
             <TimelinePanel />
           </div>
         </>
@@ -124,7 +125,7 @@ function ColorPanel() {
     <>
       <PanelHeader title={t('page.color')} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="border-b border-line p-2 text-[11px] text-fg3">{t('color.hint')}</div>
+        <div className="border-b border-line p-2 text-[0.88rem] text-fg3">{t('color.hint')}</div>
         <Inspector />
         <Section title={t('color.advanced')} defaultOpen>
           <div className="flex flex-col gap-1">

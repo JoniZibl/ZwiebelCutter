@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { expandSelection } from '../../core/timelineOps';
 import type { ID, Track, TransitionType } from '../../core/types';
 import { useT } from '../../i18n';
@@ -7,7 +7,8 @@ import { timelineView } from '../../state/commands';
 import { getTimeline, useProjectStore, useTimeline } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { IconButton } from '../common/controls';
-import { Icon } from '../common/Icon';
+import { rem, uiScale } from '../scale';
+import { Icon, type IconName } from '../common/Icon';
 import { RULER_H, TimelineView, type RowLayout } from './timelineView';
 import { closeCompound, nestSelection, openCompound, unnestClip } from '../../state/compound';
 
@@ -59,30 +60,34 @@ export function TimelinePanel() {
     <div className="flex h-full min-h-0 flex-col bg-bg1">
       <NestBar />
       {/* Werkzeugleiste */}
-      <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-line/70 px-1.5">
-        <IconButton big={easy} icon="cursor" title={`${t('tool.select')} (A)`} active={tool === 'select'} onClick={() => ui().set({ tool: 'select' })} />
-        {!easy && <IconButton icon="trim" title={`${t('tool.trim')} (T)`} active={tool === 'trim'} onClick={() => ui().set({ tool: 'trim' })} />}
-        <IconButton big={easy} icon="blade" title={`${t('tool.blade')} (B)`} active={tool === 'blade'} onClick={() => ui().set({ tool: 'blade' })} />
-        <div className="mx-1 h-4 w-px bg-line2" />
-        <IconButton big={easy} icon="magnet" title={`${t('tool.snapping')} (N)`} active={snapping} onClick={() => ui().set({ snapping: !snapping })} />
-        {!easy && <IconButton icon="link" title={`${t('tool.linkedSelection')} (Ctrl+Shift+L)`} active={linked} onClick={() => ui().set({ linkedSelection: !linked })} />}
-        <div className="mx-1 h-4 w-px bg-line2" />
-        <IconButton big={easy} icon="cut" title={`${t('cmd.split')} (Ctrl+B)`} onClick={A.splitAtPlayhead} />
-        <IconButton big={easy} icon="trash" title={`${t('cmd.delete')} (Entf)`} onClick={() => A.deleteSelection(false)} />
-        {!easy && <IconButton icon="marker" title={`${t('cmd.marker')} (M)`} onClick={A.addMarker} />}
+      <div className="flex h-[3.6rem] shrink-0 items-center gap-2 border-b border-line/70 px-2.5">
+        <ToolGroup>
+          <TB icon="cursor" title={`${t('tool.select')} (A)`} active={tool === 'select'} onClick={() => ui().set({ tool: 'select' })} />
+          {!easy && <TB icon="trim" title={`${t('tool.trim')} (T)`} active={tool === 'trim'} onClick={() => ui().set({ tool: 'trim' })} />}
+          <TB icon="blade" title={`${t('tool.blade')} (B)`} active={tool === 'blade'} onClick={() => ui().set({ tool: 'blade' })} />
+        </ToolGroup>
+        <ToolGroup>
+          <TB toggle icon="magnet" title={`${t('tool.snapping')} (N)`} active={snapping} onClick={() => ui().set({ snapping: !snapping })} />
+          {!easy && <TB toggle icon="link" title={`${t('tool.linkedSelection')} (Ctrl+Shift+L)`} active={linked} onClick={() => ui().set({ linkedSelection: !linked })} />}
+        </ToolGroup>
+        <ToolGroup>
+          <TB icon="cut" title={`${t('cmd.split')} (Ctrl+B)`} onClick={A.splitAtPlayhead} label={easy ? t('cmd.split') : undefined} />
+          <TB icon="trash" title={`${t('cmd.delete')} (Entf)`} onClick={() => A.deleteSelection(false)} label={easy ? t('cmd.delete') : undefined} />
+          {!easy && <TB icon="marker" title={`${t('cmd.marker')} (M)`} onClick={A.addMarker} />}
+          <TB icon="text" title={`${t('cmd.addText')} (Ctrl+T)`} onClick={() => A.addTextClip()} label={easy ? t('titles.text') : undefined} />
+        </ToolGroup>
         {!easy && (
-          <>
-            <button className="h-6 rounded-md px-1.5 text-[11px] font-semibold text-fg2 hover:bg-bg4" title={`${t('cmd.inPoint')} (I)`} onClick={() => A.setInPoint()}>
-              I
+          <ToolGroup>
+            <button className="flex h-9 items-center gap-1 rounded-md px-2.5 text-[0.96rem] font-semibold text-fg2 hover:bg-bg4 hover:text-fg" title={`${t('cmd.inPoint')} (I)`} onClick={() => A.setInPoint()}>
+              <span className="text-accenthi">[</span> In
             </button>
-            <button className="h-6 rounded-md px-1.5 text-[11px] font-semibold text-fg2 hover:bg-bg4" title={`${t('cmd.outPoint')} (O)`} onClick={() => A.setOutPoint()}>
-              O
+            <button className="flex h-9 items-center gap-1 rounded-md px-2.5 text-[0.96rem] font-semibold text-fg2 hover:bg-bg4 hover:text-fg" title={`${t('cmd.outPoint')} (O)`} onClick={() => A.setOutPoint()}>
+              Out <span className="text-accenthi">]</span>
             </button>
-          </>
+          </ToolGroup>
         )}
-        <IconButton big={easy} icon="text" title={`${t('cmd.addText')} (Ctrl+T)`} onClick={() => A.addTextClip()} />
         <div className="flex-1" />
-        <span className="mr-2 text-[11px] text-fg3">{Object.keys(tl.clips).length} Clips</span>
+        <span className="mr-2 text-[0.88rem] text-fg3">{Object.keys(tl.clips).length} Clips</span>
         <IconButton icon="zoomOut" title={t('cmd.zoomOut')} onClick={() => v?.setZoom(zoom / 1.4)} />
         <input
           type="range"
@@ -100,16 +105,16 @@ export function TimelinePanel() {
 
       <div className="flex min-h-0 flex-1">
         {/* Spurköpfe */}
-        <div className="relative w-[150px] shrink-0 overflow-hidden border-r border-line bg-bg2">
-          <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 border-b border-line/70 px-1.5" style={{ height: RULER_H }}>
-            <button className="flex items-center gap-0.5 rounded-md px-1 text-[11px] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('video')} title={t('track.addVideo')}>
+        <div className="relative w-[12rem] shrink-0 overflow-hidden border-r border-line bg-bg2">
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 border-b border-line/70 bg-bg2 px-1.5" style={{ height: rem(RULER_H) }}>
+            <button className="flex items-center gap-0.5 rounded-md px-1 text-[0.88rem] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('video')} title={t('track.addVideo')}>
               <Icon name="plus" size={11} /> V
             </button>
-            <button className="flex items-center gap-0.5 rounded-md px-1 text-[11px] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('audio')} title={t('track.addAudio')}>
+            <button className="flex items-center gap-0.5 rounded-md px-1 text-[0.88rem] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('audio')} title={t('track.addAudio')}>
               <Icon name="plus" size={11} /> A
             </button>
           </div>
-          <div style={{ transform: `translateY(${-(v?.scrollY ?? 0)}px)` }}>
+          <div style={{ transform: `translateY(${rem(-(v?.scrollY ?? 0))})` }}>
             {rows.map((r) => (
               <TrackHeader key={r.track.id} row={r} />
             ))}
@@ -121,6 +126,18 @@ export function TimelinePanel() {
             <canvas ref={canvasRef} className="block" />
           </div>
           {Object.keys(tl.clips).length === 0 && <EmptyGuide easy={easy} />}
+          <VScroll
+            contentH={v ? v.contentHeight() - RULER_H : 1}
+            viewH={v ? v.h - RULER_H : 1}
+            scroll={v?.scrollY ?? 0}
+            onScroll={(sy) => {
+              if (!v) return;
+              v.scrollY = sy;
+              v.clampScroll();
+              v.invalidate();
+              setTick((x) => x + 1);
+            }}
+          />
           <HScroll
             contentW={contentW}
             viewW={v?.w ?? 1}
@@ -140,6 +157,55 @@ export function TimelinePanel() {
   );
 }
 
+function ToolGroup({ children }: { children: ReactNode }) {
+  return <div className="flex items-center gap-0.5 rounded-xl bg-bg2 p-1">{children}</div>;
+}
+
+/** Werkzeugleisten-Knopf: groß, optional mit Beschriftung (Einfach-Modus) */
+function TB({ icon, title, active, toggle, onClick, label }: { icon: IconName; title: string; active?: boolean; toggle?: boolean; onClick?: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors ${
+        active ? (toggle ? 'bg-bg4 text-accenthi' : 'bg-accent text-white shadow-sm shadow-black/30') : 'text-fg2 hover:bg-bg4 hover:text-fg'
+      }`}
+    >
+      <Icon name={icon} size={18} />
+      {label && <span className="text-[0.96rem] font-medium">{label}</span>}
+    </button>
+  );
+}
+
+function VScroll({ contentH, viewH, scroll, onScroll }: { contentH: number; viewH: number; scroll: number; onScroll: (y: number) => void }) {
+  if (contentH - 40 <= viewH + 1) return null;
+  const thumbH = Math.max(24, (viewH / contentH) * viewH);
+  const maxScroll = Math.max(1, contentH - viewH);
+  const top = (scroll / maxScroll) * (viewH - thumbH);
+  return (
+    <div className="absolute right-0 w-2" style={{ top: rem(RULER_H), bottom: rem(10) }}>
+      <div
+        className="absolute right-0.5 w-1.5 rounded-full bg-bg4 hover:bg-fg3"
+        style={{ top: rem(Math.max(0, top)), height: rem(thumbH) }}
+        onPointerDown={(e) => {
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          const y0 = e.clientY,
+            s0 = scroll;
+          const move = (ev: PointerEvent) => onScroll(s0 + ((ev.clientY - y0) / uiScale() / Math.max(1, viewH - thumbH)) * maxScroll);
+          const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+          };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        }}
+      />
+    </div>
+  );
+}
+
 function HScroll({ contentW, viewW, scroll, onScroll }: { contentW: number; viewW: number; scroll: number; onScroll: (x: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const ratio = Math.min(1, viewW / contentW);
@@ -150,12 +216,12 @@ function HScroll({ contentW, viewW, scroll, onScroll }: { contentW: number; view
     <div ref={ref} className="absolute inset-x-0 bottom-0 h-2.5 bg-bg1">
       <div
         className="absolute top-0.5 h-1.5 rounded-full bg-bg4 hover:bg-fg3"
-        style={{ left: Math.max(0, left), width: thumbW }}
+        style={{ left: rem(Math.max(0, left)), width: rem(thumbW) }}
         onPointerDown={(e) => {
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
           const x0 = e.clientX,
             s0 = scroll;
-          const move = (ev: PointerEvent) => onScroll(s0 + ((ev.clientX - x0) / Math.max(1, viewW - thumbW)) * maxScroll);
+          const move = (ev: PointerEvent) => onScroll(s0 + ((ev.clientX - x0) / uiScale() / Math.max(1, viewW - thumbW)) * maxScroll);
           const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
@@ -173,9 +239,9 @@ function TrackHeader({ row }: { row: RowLayout }) {
   const tr: Track = row.track;
   const isAudio = tr.kind === 'audio';
   return (
-    <div className="group relative flex flex-col justify-center border-b border-line px-1.5" style={{ position: 'absolute', top: row.y, height: row.h, left: 0, right: 0 }}>
+    <div className="group relative flex flex-col justify-center border-b border-line px-1.5" style={{ position: 'absolute', top: rem(row.y), height: rem(row.h), left: 0, right: 0 }}>
       <div className="flex items-center gap-0.5">
-        <span className={`w-6 truncate text-[11px] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accent'}`} title={tr.name}>
+        <span className={`w-6 truncate text-[0.88rem] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accenthi'}`} title={tr.name}>
           {tr.subtitle ? t('sub.short') : tr.name}
         </span>
         <IconButton size={12} icon={tr.locked ? 'lock' : 'unlock'} title={t('track.lock')} active={tr.locked} onClick={() => A.updateTrack(tr.id, { locked: !tr.locked })} />
@@ -185,7 +251,7 @@ function TrackHeader({ row }: { row: RowLayout }) {
             <button
               title={t('track.solo')}
               onClick={() => A.updateTrack(tr.id, { solo: !tr.solo })}
-              className={`h-5 w-5 rounded-md text-[10px] font-bold ${tr.solo ? 'bg-warn/25 text-warn' : 'text-fg3 hover:bg-bg4'}`}
+              className={`h-5 w-5 rounded-md text-[0.8rem] font-bold ${tr.solo ? 'bg-warn/25 text-warn' : 'text-fg3 hover:bg-bg4'}`}
             >
               S
             </button>
@@ -207,7 +273,7 @@ function TrackHeader({ row }: { row: RowLayout }) {
           const y0 = e.clientY,
             h0 = tr.height;
           useProjectStore.getState().beginGesture();
-          const move = (ev: PointerEvent) => A.updateTrack(tr.id, { height: Math.max(26, Math.min(200, h0 + ev.clientY - y0)) }, true);
+          const move = (ev: PointerEvent) => A.updateTrack(tr.id, { height: Math.max(26, Math.min(200, h0 + (ev.clientY - y0) / uiScale())) }, true);
           const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
@@ -315,7 +381,7 @@ function NestBar() {
   if (!stack.length) return null;
   const crumbs = [...stack.map((x) => x.timelineId), active];
   return (
-    <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line/70 bg-[#9a5b2a]/15 px-2 text-[12px]">
+    <div className="flex h-8 shrink-0 items-center gap-1 border-b border-line/70 bg-clipc/20 px-2 text-[0.96rem]">
       <button className="flex h-6 items-center gap-1 rounded-md px-2 text-fg hover:bg-bg3" onClick={() => closeCompound()} title={`${t('nest.back')} (Ctrl+Shift+↑)`}>
         <Icon name="chevronLeft" size={12} />
         {t('nest.back')}
@@ -329,7 +395,7 @@ function NestBar() {
               {i === 0 ? t('nest.main') : timelines[id]?.name}
             </button>
           ) : (
-            <span className="px-1.5 font-semibold text-[#e0a56b]">⧉ {timelines[id]?.name}</span>
+            <span className="px-1.5 font-semibold text-gold">⧉ {timelines[id]?.name}</span>
           )}
         </span>
       ))}
@@ -357,14 +423,14 @@ function EmptyGuide({ easy }: { easy: boolean }) {
               className={`w-56 rounded-xl border p-3 backdrop-blur-sm transition-colors ${current ? 'border-accent/60 bg-accent/10' : 'border-line2 bg-bg2/70'} ${st.done ? 'opacity-60' : ''}`}
             >
               <div className="mb-1 flex items-center gap-2">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${st.done ? 'bg-ok text-black' : current ? 'bg-accent text-white' : 'bg-bg4 text-fg2'}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.88rem] font-semibold ${st.done ? 'bg-ok text-black' : current ? 'bg-accent text-white' : 'bg-bg4 text-fg2'}`}>
                   {st.done ? <Icon name="check" size={11} /> : st.n}
                 </span>
                 <span className="font-medium text-fg">{st.title}</span>
               </div>
-              <p className="text-[11px] leading-4 text-fg2">{st.text}</p>
+              <p className="text-[0.88rem] leading-4 text-fg2">{st.text}</p>
               {st.action && !st.done && (
-                <button className="pointer-events-auto mt-2 flex h-6 items-center gap-1 rounded-md bg-accent px-2 text-[11px] font-medium text-white hover:bg-accent2" onClick={st.action}>
+                <button className="pointer-events-auto mt-2 flex h-6 items-center gap-1 rounded-md bg-accent px-2 text-[0.88rem] font-medium text-white hover:bg-accent2" onClick={st.action}>
                   <Icon name="import" size={11} /> {st.button}
                 </button>
               )}

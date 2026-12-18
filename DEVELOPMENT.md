@@ -60,7 +60,11 @@ src/
 
 ## Design-System
 
-Tokens in `src/index.css` (`@theme`): dunkle, leicht violett-blaue Neutraltöne (`bg0`–`bg4`), Akzent `#7c6cff` (passend zur Zwiebel). Panels sind schwebende Karten (`.zc-card`, 12 px Radius) mit 8 px Abstand; Bedienelemente 6–8 px Radius. Die Canvas-Timeline hat ihre eigenen Farben in `src/ui/timeline/timelineView.ts` (Konstante `C`) – bei Farbänderungen beides anpassen.
+**Farbthemen** stehen als CSS-Variablen (`--zc-*`) in `src/index.css`: „Rote Zwiebel“ (Standard: pflaumendunkle Neutraltöne, Akzent Zwiebelrot `#b8468a`, Schalengold `#ecb655` für Abspielkopf/Keyframes/Marker, Lauchgrün für Ton) und „Graphit“ (die frühere kühle Variante). `@theme inline` macht daraus Tailwind-Farben (`bg-bg1`, `text-accenthi` …). Die Canvas-Timeline liest dieselben Variablen (`readColors()` in `timelineView.ts`) und lädt sie beim Themenwechsel neu – neue Farben also nur in `index.css` eintragen. `text-accenthi` ist die hellere Akzentvariante für Text/Icons auf dunklem Grund; `bg-accent` mit weißer Schrift erfüllt 4,5:1.
+
+**Skalierung**: Alle Maße sind in Designpixeln bei 12,5 px Grundschrift entworfen und stehen als `rem` im Code. `src/ui/scale.ts` setzt die Grundschrift je nach Einstellung „Anzeigegröße“ (Auto: nach Fensterbreite 12,5–15 px). Inline-Maße in TSX immer über `rem(px)`; Zeigerkoordinaten in der Timeline werden durch `uiScale()` geteilt (die Timeline rechnet intern in Designpixeln).
+
+**Schriften** werden mitgeliefert (`@fontsource-variable/figtree` für die Oberfläche, `jetbrains-mono` für Timecodes) – keine Abrufe von fremden Servern. Panels sind schwebende Karten (`.zc-card`).
 
 ## Getestet (Phase 3)
 

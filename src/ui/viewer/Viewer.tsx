@@ -109,7 +109,7 @@ function FpsBadge() {
   if (!playing) return null;
   const ok = fps >= Math.min(target, 60) * 0.9;
   return (
-    <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px]" title={t('viewer.fpsTip')}>
+    <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[0.8rem]" title={t('viewer.fpsTip')}>
       <span className={ok ? 'text-ok' : 'text-warn'}>{fps.toFixed(1)} fps</span>
       {eq !== q && <span className="ml-1.5 text-warn">{Math.round(eq * 100)} %</span>}
     </div>
@@ -131,7 +131,7 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
       {edit !== null ? (
         <input
           autoFocus
-          className="zc-input tc w-[104px] text-[13px]"
+          className="zc-input tc w-[8.32rem] text-[1.04rem]"
           value={edit}
           onChange={(e) => setEdit(e.target.value)}
           onBlur={() => setEdit(null)}
@@ -146,7 +146,7 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
           }}
         />
       ) : (
-        <button className="tc w-[104px] text-left text-[13px] text-accent hover:text-white" title={t('viewer.timecodeTip')} onClick={() => setEdit(formatTimecode(frame, fps))}>
+        <button className="tc w-[8.32rem] text-left text-[1.04rem] text-accenthi hover:text-white" title={t('viewer.timecodeTip')} onClick={() => setEdit(formatTimecode(frame, fps))}>
           {formatTimecode(frame, fps)}
         </button>
       )}
@@ -173,9 +173,9 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
         <IconButton big={big} icon="stepFwd" title={`${t('cmd.nextFrame')} (→)`} onClick={() => engine.step(1)} />
         {!compact && <IconButton big={big} icon="forward" title={`${t('cmd.shuttleForward')} (L)`} active={playing && rate > 1} onClick={() => engine.shuttle(1)} />}
         <IconButton big={big} icon="next" title={t('cmd.end')} onClick={() => engine.seek(Math.max(0, dur - 1))} />
-        {playing && rate !== 1 && <span className="ml-1 font-mono text-[11px] text-warn">{rate}×</span>}
+        {playing && rate !== 1 && <span className="ml-1 font-mono text-[0.88rem] text-warn">{rate}×</span>}
       </div>
-      <span className="tc w-[104px] text-right text-[11px] text-fg3" title={t('viewer.duration')}>
+      <span className="tc w-[8.32rem] text-right text-[0.88rem] text-fg3" title={t('viewer.duration')}>
         {formatTimecode(dur, fps)}
       </span>
     </div>
@@ -255,13 +255,13 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
     };
     handles = (
       <g>
-        <polygon points={poly} fill="transparent" stroke="#7c6cff" strokeWidth={1} style={{ cursor: 'move', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'move')} />
-        <line x1={topMid[0]} y1={topMid[1]} x2={rotHandle[0]} y2={rotHandle[1]} stroke="#7c6cff" />
-        <circle cx={rotHandle[0]} cy={rotHandle[1]} r={5} fill="#0e0f12" stroke="#7c6cff" style={{ cursor: 'grab', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'rotate')} />
+        <polygon points={poly} fill="transparent" stroke="var(--zc-accenthi)" strokeWidth={1} style={{ cursor: 'move', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'move')} />
+        <line x1={topMid[0]} y1={topMid[1]} x2={rotHandle[0]} y2={rotHandle[1]} stroke="var(--zc-accenthi)" />
+        <circle cx={rotHandle[0]} cy={rotHandle[1]} r={5} fill="var(--zc-bg0)" stroke="var(--zc-accenthi)" style={{ cursor: 'grab', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'rotate')} />
         {[a, b, c2, d].map((q, i) => (
-          <rect key={i} x={q[0] - 4} y={q[1] - 4} width={8} height={8} fill="#fff" stroke="#7c6cff" style={{ cursor: 'nwse-resize', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'scale')} />
+          <rect key={i} x={q[0] - 4} y={q[1] - 4} width={8} height={8} fill="#fff" stroke="var(--zc-accenthi)" style={{ cursor: 'nwse-resize', pointerEvents: 'all' }} onPointerDown={(e) => startDrag(e, 'scale')} />
         ))}
-        <circle cx={cx} cy={cy} r={3} fill="none" stroke="#7c6cff" />
+        <circle cx={cx} cy={cy} r={3} fill="none" stroke="var(--zc-accenthi)" />
       </g>
     );
   }

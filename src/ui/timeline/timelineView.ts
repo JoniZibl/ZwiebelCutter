@@ -20,36 +20,51 @@ import { playback, usePlaybackStore } from '../../state/playbackStore';
 import { getProject, useProjectStore } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { applyEffect, applyTransition } from '../../state/fxLibrary';
+import { onUiScale, uiScale } from '../scale';
 
-export const RULER_H = 28;
+export const RULER_H = 30;
 const SEP_H = 6;
 const EDGE_PX = 6;
 const SNAP_PX = 8;
 
-const C = {
-  bg: '#13151b',
-  rowA: '#15171e',
-  rowB: '#13151b',
-  line: '#1d2029',
-  ruler: '#13151b',
-  tick: '#3b4150',
-  tickText: '#7d8494',
-  video: '#4a4bb0',
-  videoSel: '#6a63e6',
-  audio: '#1f6f63',
-  audioSel: '#2a9d8a',
-  text: '#8a4a9e',
-  textSel: '#b062c9',
-  solid: '#454b58',
-  border: 'rgba(0,0,0,0.35)',
-  selBorder: '#ffffff',
-  playhead: '#ff5a6e',
-  inout: 'rgba(124,108,255,0.10)',
-  snap: '#f5c518',
-  missing: '#7a2f3a',
-  compound: '#9a5b2a',
-  compoundA: '#7a5230',
-};
+/** Farben kommen aus den CSS-Variablen des aktiven Themas (index.css). */
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
+  const accent = v('--zc-accent', '#b8468a');
+  return {
+    bg: v('--zc-bg1', '#18131d'),
+    rowA: v('--zc-row-a', '#1b1521'),
+    rowB: v('--zc-row-b', '#18131d'),
+    line: v('--zc-grid', '#261f2d'),
+    ruler: v('--zc-bg1', '#18131d'),
+    sep: v('--zc-bg0', '#110d14'),
+    tick: v('--zc-tick', '#4a3e55'),
+    tickText: v('--zc-tick-text', '#92869d'),
+    video: v('--zc-clip-video', '#654a89'),
+    videoSel: v('--zc-clip-video-sel', '#8a66b8'),
+    audio: v('--zc-clip-audio', '#3b6a55'),
+    audioSel: v('--zc-clip-audio-sel', '#4f8a6e'),
+    text: v('--zc-clip-text', '#8e6a2b'),
+    textSel: v('--zc-clip-text-sel', '#b58b3d'),
+    solid: v('--zc-clip-shape', '#684c62'),
+    solidSel: v('--zc-clip-shape-sel', '#8a6882'),
+    compound: v('--zc-clip-compound', '#8a4f35'),
+    compoundSel: v('--zc-clip-compound-sel', '#b36848'),
+    compoundA: v('--zc-clip-compound', '#8a4f35'),
+    border: 'rgba(0,0,0,0.35)',
+    selBorder: '#ffffff',
+    playhead: v('--zc-playhead', '#ecb655'),
+    snap: v('--zc-snap', '#ffd98a'),
+    keyframe: v('--zc-gold', '#ecb655'),
+    missing: '#7a2f3a',
+    accent,
+    accenthiOr: v('--zc-accenthi', '#e588be'),
+    accentA: (a: number) => `color-mix(in srgb, ${accent} ${Math.round(a * 100)}%, transparent)`,
+  };
+}
+let C = readColors();
+
 
 type DragState =
   | { kind: 'scrub' }
@@ -73,8 +88,13 @@ export class TimelineView {
   w = 0;
   h = 0;
   dpr = 1;
+  /** Oberflächenfaktor (Designpixel → CSS-Pixel) */
+  k = 1;
+  cssW = 0;
+  cssH = 0;
   scrollX = 0;
   scrollY = 0;
+  private trackCount = 0;
   private raf = 0;
   private preview: Timeline | null = null;
   private drag: DragState | null = null;
@@ -91,7 +111,20 @@ export class TimelineView {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
     const redraw = () => this.invalidate();
     this.unsubs.push(
-      useProjectStore.subscribe(redraw),
+      onUiScale(() => this.resize(this.cssW, this.cssH)),
+      useUiStore.subscribe((st, prev) => {
+        if (st.theme !== prev.theme) {
+          C = readColors();
+          this.invalidate();
+        }
+      }),
+      useProjectStore.subscribe(() => {
+        // Kamen Spuren hinzu, bleibt die Hauptspur (V1) samt erster Tonspur sichtbar
+        const n = this.tl.tracks.length;
+        if (n > this.trackCount && this.trackCount > 0) this.keepMainVisible();
+        this.trackCount = n;
+        redraw();
+      }),
       useUiStore.subscribe(redraw),
       usePlaybackStore.subscribe((s, p) => {
         if (s.frame !== p.frame) {
@@ -191,16 +224,35 @@ export class TimelineView {
     return i >= 0 ? { clip: list[i], row } : null;
   }
 
+  /** w/h in CSS-Pixeln; intern wird in Designpixeln gerechnet (÷ Oberflächenfaktor) */
   resize(w: number, h: number) {
     this.dpr = window.devicePixelRatio || 1;
-    this.w = w;
-    this.h = h;
+    this.k = uiScale();
+    this.cssW = w;
+    this.cssH = h;
+    this.w = w / this.k;
+    this.h = h / this.k;
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
     this.clampScroll();
     this.invalidate();
+  }
+
+  /** Scrollt so, dass V1 und die erste Tonspur unten im Bild sind */
+  keepMainVisible() {
+    const rows = this.layout();
+    const v1 = this.tl.tracks.find((t) => t.kind === 'video' && !t.subtitle);
+    const a1 = this.tl.tracks.find((t) => t.kind === 'audio');
+    const r = rows.find((x) => x.track === a1) ?? rows.find((x) => x.track === v1);
+    if (!r) return;
+    const bottom = r.y + r.h + 4;
+    if (bottom > this.scrollY + this.h) {
+      this.scrollY = bottom - this.h;
+      this.clampScroll();
+      this.onLayout();
+    }
   }
 
   clampScroll() {
@@ -254,7 +306,7 @@ export class TimelineView {
     const fps = p.settings.fps;
     const zoom = this.zoom;
     const sel = new Set(ui().selection);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr * this.k, 0, 0, dpr * this.k, 0, 0);
     ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, w, h);
     const rows = this.layout(tl);
@@ -282,19 +334,19 @@ export class TimelineView {
     // Trenner Video/Audio
     const firstAudio = rows.find((r) => r.track.kind === 'audio');
     if (firstAudio) {
-      ctx.fillStyle = '#0f1116';
+      ctx.fillStyle = C.sep;
       ctx.fillRect(0, firstAudio.y - SEP_H - this.scrollY, w, SEP_H);
     }
     // In/Out-Bereich
     if (tl.inPoint != null || tl.outPoint != null) {
       const a = this.frameToX(tl.inPoint ?? 0);
       const b = tl.outPoint != null ? this.frameToX(tl.outPoint) : w;
-      ctx.fillStyle = C.inout;
+      ctx.fillStyle = C.accentA(0.1);
       ctx.fillRect(a, RULER_H, b - a, h);
     }
 
     // Clips (nur sichtbare)
-    ctx.font = '500 11px Inter, system-ui, sans-serif';
+    ctx.font = '600 11.5px "Figtree Variable", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     for (const r of rows) {
       const y = r.y - this.scrollY;
@@ -323,8 +375,8 @@ export class TimelineView {
       const r = rows.find((x) => x.track.id === this.dropGhost!.trackId);
       if (r) {
         const x = this.frameToX(this.dropGhost.frame);
-        ctx.fillStyle = 'rgba(124,108,255,0.35)';
-        ctx.strokeStyle = '#7c6cff';
+        ctx.fillStyle = C.accentA(0.35);
+        ctx.strokeStyle = C.accent;
         ctx.fillRect(x, r.y - this.scrollY + 1, this.dropGhost.len * zoom, r.h - 3);
         ctx.strokeRect(x + 0.5, r.y - this.scrollY + 1.5, this.dropGhost.len * zoom - 1, r.h - 4);
       }
@@ -332,8 +384,8 @@ export class TimelineView {
     // Marquee
     if (this.drag?.kind === 'marquee') {
       const d = this.drag;
-      ctx.fillStyle = 'rgba(124,108,255,0.12)';
-      ctx.strokeStyle = 'rgba(124,108,255,0.8)';
+      ctx.fillStyle = C.accentA(0.12);
+      ctx.strokeStyle = C.accentA(0.8);
       const x = Math.min(d.x0, d.x1),
         yy = Math.min(d.y0, d.y1);
       ctx.fillRect(x, yy, Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
@@ -373,15 +425,24 @@ export class TimelineView {
       ctx.moveTo(px, RULER_H - 6);
       ctx.lineTo(px, h);
       ctx.stroke();
+      // Kopf in Zwiebelform: Spitze oben, runde Knolle, Wurzelspitze unten
+      const t0 = RULER_H - 22;
       ctx.fillStyle = C.playhead;
       ctx.beginPath();
-      ctx.moveTo(px - 6, RULER_H - 14);
-      ctx.lineTo(px + 6, RULER_H - 14);
-      ctx.lineTo(px + 6, RULER_H - 7);
-      ctx.lineTo(px, RULER_H - 1);
-      ctx.lineTo(px - 6, RULER_H - 7);
-      ctx.closePath();
+      ctx.moveTo(px, t0);
+      ctx.bezierCurveTo(px + 1.5, t0 + 4.5, px + 7.5, t0 + 6.5, px + 7.5, t0 + 12.5);
+      ctx.bezierCurveTo(px + 7.5, t0 + 17.5, px + 3.5, t0 + 19.5, px, t0 + 22);
+      ctx.bezierCurveTo(px - 3.5, t0 + 19.5, px - 7.5, t0 + 17.5, px - 7.5, t0 + 12.5);
+      ctx.bezierCurveTo(px - 7.5, t0 + 6.5, px - 1.5, t0 + 4.5, px, t0);
       ctx.fill();
+      // Schalenlinien
+      ctx.strokeStyle = 'rgba(60,30,10,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(px, t0 + 3);
+      ctx.bezierCurveTo(px + 3, t0 + 8, px + 3, t0 + 16, px, t0 + 20);
+      ctx.moveTo(px, t0 + 3);
+      ctx.bezierCurveTo(px - 3, t0 + 8, px - 3, t0 + 16, px, t0 + 20);
+      ctx.stroke();
     }
   }
 
@@ -399,7 +460,7 @@ export class TimelineView {
     const missing = c.kind === 'media' && (!m || !mediaSources.has(m.id));
     const isAudio = r.track.kind === 'audio';
     let base = c.kind === 'compound' ? (isAudio ? C.compoundA : C.compound) : isAudio ? C.audio : c.kind === 'text' ? C.text : c.kind === 'solid' || c.kind === 'shape' ? C.solid : C.video;
-    if (selected) base = c.kind === 'compound' ? '#c27a3a' : isAudio ? C.audioSel : c.kind === 'text' ? C.textSel : c.kind === 'solid' || c.kind === 'shape' ? '#6a707a' : C.videoSel;
+    if (selected) base = c.kind === 'compound' ? C.compoundSel : isAudio ? C.audioSel : c.kind === 'text' ? C.textSel : c.kind === 'solid' || c.kind === 'shape' ? C.solidSel : C.videoSel;
     if (missing) base = C.missing;
     ctx.globalAlpha = c.enabled ? 1 : 0.4;
     const rad = Math.min(6, cw / 2, ch / 2);
@@ -443,7 +504,7 @@ export class TimelineView {
       else {
         const mid = top + labelH + (ch - labelH) / 2;
         const amp = (ch - labelH) / 2 - 1;
-        ctx.fillStyle = selected ? 'rgba(225,255,248,0.85)' : 'rgba(150,235,215,0.65)';
+        ctx.fillStyle = selected ? 'rgba(236,250,240,0.9)' : 'rgba(200,232,210,0.62)';
         const vol = c.props.volume;
         for (let x = Math.floor(cx0); x < cx1; x++) {
           const fa = this.xToFrame(x),
@@ -521,7 +582,7 @@ export class TimelineView {
     if (selected && ch > 24) {
       const frames = new Set<number>();
       for (const k in c.keyframes) c.keyframes[k as keyof Clip['keyframes']]?.forEach((kf) => frames.add(kf.frame));
-      ctx.fillStyle = '#f5c518';
+      ctx.fillStyle = C.keyframe;
       for (const f of frames) {
         const kx = x0 + (f + 0.5) * zoom;
         const ky = top + ch - 5;
@@ -555,7 +616,7 @@ export class TimelineView {
     const minor = steps.slice().reverse().find((s) => s < major && s * zoom >= 9 && major % s === 0) ?? major;
     const f0 = Math.floor(this.xToFrame(0) / minor) * minor;
     const f1 = this.xToFrame(w);
-    ctx.font = '10px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '10.5px "JetBrains Mono Variable", Consolas, monospace';
     ctx.textBaseline = 'top';
     for (let f = Math.max(0, f0); f <= f1; f += minor) {
       const x = Math.round(this.frameToX(f)) + 0.5;
@@ -570,13 +631,13 @@ export class TimelineView {
     // In/Out
     if (tl.inPoint != null) {
       const x = this.frameToX(tl.inPoint);
-      ctx.fillStyle = '#7c6cff';
+      ctx.fillStyle = C.accenthiOr;
       ctx.fillRect(x, RULER_H - 14, 2, 14);
       ctx.fillRect(x, RULER_H - 14, 6, 2);
     }
     if (tl.outPoint != null) {
       const x = this.frameToX(tl.outPoint);
-      ctx.fillStyle = '#7c6cff';
+      ctx.fillStyle = C.accenthiOr;
       ctx.fillRect(x - 2, RULER_H - 14, 2, 14);
       ctx.fillRect(x - 6, RULER_H - 14, 6, 2);
     }
@@ -654,8 +715,8 @@ export class TimelineView {
 
   private onDown = (e: PointerEvent) => {
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) / this.k,
+      y = (e.clientY - rect.top) / this.k;
     this.canvas.setPointerCapture(e.pointerId);
     const tl = this.tl;
     if (e.button === 1) {
@@ -754,8 +815,8 @@ export class TimelineView {
 
   private onMove = (e: PointerEvent) => {
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) / this.k,
+      y = (e.clientY - rect.top) / this.k;
     this.hover = { x, y };
     const d = this.drag;
     const fps = this.project.settings.fps;
@@ -865,8 +926,8 @@ export class TimelineView {
 
   private onDblClick = (e: MouseEvent) => {
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) / this.k,
+      y = (e.clientY - rect.top) / this.k;
     const hit = y >= RULER_H ? this.clipAtPoint(x, y) : null;
     if (hit?.clip.kind === 'compound') {
       openCompound(hit.clip.id);
@@ -884,7 +945,7 @@ export class TimelineView {
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+    const x = (e.clientX - rect.left) / this.k;
     if (e.ctrlKey || e.metaKey || e.altKey) {
       this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.0025), x);
       return;
@@ -902,8 +963,8 @@ export class TimelineView {
 
   private dropTarget(e: DragEvent): { frame: number; row: RowLayout | null } {
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) / this.k,
+      y = (e.clientY - rect.top) / this.k;
     let frame = Math.max(0, Math.round(this.xToFrame(x)));
     if (ui().snapping) {
       const s = findSnap(snapPoints(this.tl, new Set(), [playback().frame]), [frame], this.snapThreshold());
@@ -918,7 +979,7 @@ export class TimelineView {
       e.preventDefault();
       e.dataTransfer!.dropEffect = 'copy';
       const rect = this.canvas.getBoundingClientRect();
-      const hit = this.clipAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      const hit = this.clipAtPoint((e.clientX - rect.left) / this.k, (e.clientY - rect.top) / this.k);
       ui().select(hit ? [hit.clip.id] : ui().selection);
       return;
     }
@@ -950,13 +1011,13 @@ export class TimelineView {
     const fx = e.dataTransfer?.getData('application/x-zc-fx');
     if (fx) {
       const rect = this.canvas.getBoundingClientRect();
-      const hit = this.clipAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      const hit = this.clipAtPoint((e.clientX - rect.left) / this.k, (e.clientY - rect.top) / this.k);
       if (!hit) return;
       const { kind, id } = JSON.parse(fx) as { kind: 'effect' | 'transition'; id: string };
       if (kind === 'effect') applyEffect([hit.clip.id], id);
       else {
         // Nähe zum Clipende → Übergang am Ende, sonst am Anfang
-        const f = this.xToFrame(e.clientX - rect.left);
+        const f = this.xToFrame((e.clientX - rect.left) / this.k);
         applyTransition([hit.clip.id], id as never, f > hit.clip.start + hit.clip.duration * 0.6 ? 'out' : 'in');
       }
       ui().select([hit.clip.id]);

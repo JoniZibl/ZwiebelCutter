@@ -23,7 +23,7 @@ export function PageNav() {
             key={p.id}
             onClick={() => ui().set({ page: p.id })}
             title={t(`${p.label}Tip` as never)}
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors ${page === p.id ? 'bg-accent text-white shadow-sm shadow-accent/30' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
+            className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-[0.96rem] font-medium transition-colors ${page === p.id ? 'bg-accent text-white shadow-sm shadow-accent/30' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
           >
             <Icon name={p.icon} size={14} />
             <span>{t(p.label)}</span>

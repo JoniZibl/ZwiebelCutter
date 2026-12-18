@@ -1,27 +1,119 @@
 @import 'tailwindcss';
 
-@theme {
-  /* Neutraltöne mit leichtem Blau-Violett-Stich – ruhig und harmonisch */
-  --color-bg0: #0a0b0f;
-  --color-bg1: #13151b;
-  --color-bg2: #191c24;
-  --color-bg3: #22262f;
-  --color-bg4: #2c313c;
-  --color-line: #232731;
-  --color-line2: #313644;
-  --color-fg: #e7e9ef;
-  --color-fg2: #a3a9b6;
-  --color-fg3: #6d7382;
-  /* Akzent: weiches Violett passend zur Zwiebel */
-  --color-accent: #7c6cff;
-  --color-accent2: #6857f0;
-  --color-danger: #f0616b;
-  --color-warn: #f5b041;
-  --color-ok: #3cc48a;
-  --color-clipv: #5b5bd6;
-  --color-clipa: #2a9d8a;
-  --font-sans: Inter, 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/*
+ * Farbthemen. Alle Oberflächen- und Timelinefarben kommen aus diesen
+ * Variablen; die Timeline (Canvas) liest sie beim Themenwechsel neu ein.
+ *
+ * "Rote Zwiebel" (Standard): Pflaumen-dunkle Neutraltöne wie die Haut einer
+ * roten Zwiebel, Akzent Zwiebelrot (Magenta), Schalengold für Abspielkopf und
+ * Marker, Lauchgrün für Ton.
+ */
+:root,
+:root[data-theme='zwiebel'] {
+  --zc-bg0: #110d14;
+  --zc-bg1: #18131d;
+  --zc-bg2: #201a27;
+  --zc-bg3: #2a2232;
+  --zc-bg4: #372c41;
+  --zc-line: #2a2231;
+  --zc-line2: #3d3248;
+  --zc-fg: #f5eef6;
+  --zc-fg2: #bfb2c8;
+  --zc-fg3: #8a7d94;
+  --zc-accent: #b8468a;
+  --zc-accent2: #a03a77;
+  --zc-accenthi: #e588be;
+  --zc-gold: #ecb655;
+  --zc-danger: #ef6070;
+  --zc-warn: #ecb655;
+  --zc-ok: #8cc29a;
+  --zc-clip-video: #654a89;
+  --zc-clip-video-sel: #8a66b8;
+  --zc-clip-audio: #3b6a55;
+  --zc-clip-audio-sel: #4f8a6e;
+  --zc-clip-text: #8e6a2b;
+  --zc-clip-text-sel: #b58b3d;
+  --zc-clip-shape: #684c62;
+  --zc-clip-shape-sel: #8a6882;
+  --zc-clip-compound: #8a4f35;
+  --zc-clip-compound-sel: #b36848;
+  --zc-row-a: #1b1521;
+  --zc-row-b: #18131d;
+  --zc-grid: #261f2d;
+  --zc-tick: #4a3e55;
+  --zc-tick-text: #92869d;
+  --zc-playhead: #ecb655;
+  --zc-snap: #ffd98a;
+  --zc-track-head: #1d1724;
+  color-scheme: dark;
+}
+
+/* "Graphit": die frühere, neutral-kühle Variante */
+:root[data-theme='graphit'] {
+  --zc-bg0: #0a0b0f;
+  --zc-bg1: #13151b;
+  --zc-bg2: #191c24;
+  --zc-bg3: #22262f;
+  --zc-bg4: #2c313c;
+  --zc-line: #232731;
+  --zc-line2: #313644;
+  --zc-fg: #e7e9ef;
+  --zc-fg2: #a3a9b6;
+  --zc-fg3: #737a89;
+  --zc-accent: #6f5ff0;
+  --zc-accent2: #5e4fe0;
+  --zc-accenthi: #a89dff;
+  --zc-gold: #f5b041;
+  --zc-danger: #f0616b;
+  --zc-warn: #f5b041;
+  --zc-ok: #3cc48a;
+  --zc-clip-video: #4a4bb0;
+  --zc-clip-video-sel: #6a63e6;
+  --zc-clip-audio: #1f6f63;
+  --zc-clip-audio-sel: #2a9d8a;
+  --zc-clip-text: #8a4a9e;
+  --zc-clip-text-sel: #b062c9;
+  --zc-clip-shape: #454b58;
+  --zc-clip-shape-sel: #6a707a;
+  --zc-clip-compound: #9a5b2a;
+  --zc-clip-compound-sel: #c27a3a;
+  --zc-row-a: #15171e;
+  --zc-row-b: #13151b;
+  --zc-grid: #1d2029;
+  --zc-tick: #3b4150;
+  --zc-tick-text: #7d8494;
+  --zc-playhead: #ff5a6e;
+  --zc-snap: #f5c518;
+  --zc-track-head: #191c24;
+}
+
+@theme inline {
+  --color-bg0: var(--zc-bg0);
+  --color-bg1: var(--zc-bg1);
+  --color-bg2: var(--zc-bg2);
+  --color-bg3: var(--zc-bg3);
+  --color-bg4: var(--zc-bg4);
+  --color-line: var(--zc-line);
+  --color-line2: var(--zc-line2);
+  --color-fg: var(--zc-fg);
+  --color-fg2: var(--zc-fg2);
+  --color-fg3: var(--zc-fg3);
+  --color-accent: var(--zc-accent);
+  --color-accent2: var(--zc-accent2);
+  --color-accenthi: var(--zc-accenthi);
+  --color-gold: var(--zc-gold);
+  --color-danger: var(--zc-danger);
+  --color-warn: var(--zc-warn);
+  --color-ok: var(--zc-ok);
+  --color-clipv: var(--zc-clip-video);
+  --color-clipa: var(--zc-clip-audio);
+  --color-clipt: var(--zc-clip-text);
+  --color-clipc: var(--zc-clip-compound);
+  --font-sans: 'Figtree Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'SF Mono', Consolas, ui-monospace, monospace;
 }
 
 html,
@@ -34,6 +126,7 @@ body,
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 12.5px;
+  font-feature-settings: 'ss01', 'cv01';
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overscroll-behavior: none;
@@ -41,7 +134,7 @@ body,
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2f3440 transparent;
+  scrollbar-color: var(--zc-bg4) transparent;
 }
 
 input,
@@ -71,12 +164,12 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .zc-input:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgb(124 108 255 / 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zc-accent) 25%, transparent);
 }
 select.zc-input {
   appearance: none;
   padding-right: 22px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a9b6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bfb2c8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
 }
@@ -146,4 +239,19 @@ textarea.zc-input {
 button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
+}
+
+/* Themen-Vorschau in den Einstellungen */
+.zc-swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15) inset;
+}
+.zc-swatch-zwiebel {
+  background: conic-gradient(#b8468a 0 50%, #ecb655 0 75%, #3b6a55 0);
+}
+.zc-swatch-graphit {
+  background: conic-gradient(#6f5ff0 0 50%, #2c313c 0 75%, #2a9d8a 0);
 }

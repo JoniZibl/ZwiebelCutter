@@ -1,3 +1,5 @@
+import type { UiSize } from '../ui/scale';
+export type ThemeId = 'zwiebel' | 'graphit';
 /** UI-Zustand (nicht Teil des Projekts, nicht Teil von Undo) – wird in localStorage gesichert */
 import { safeStorage } from '../platform/host';
 import { create } from 'zustand';
@@ -29,6 +31,10 @@ interface UiState {
   showSourceMonitor: boolean;
   panels: { left: boolean; right: boolean; timeline: boolean };
   sizes: { left: number; right: number; timeline: number };
+  /** Oberflächengröße (Skalierung aller Bedienelemente) */
+  uiSize: UiSize;
+  /** Farbthema */
+  theme: ThemeId;
   leftTab: LeftTab;
   mediaView: 'grid' | 'list';
   mediaSort: 'name' | 'date' | 'duration' | 'type';
@@ -44,11 +50,14 @@ interface UiState {
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
-    return JSON.parse(safeStorage.get('zc.ui') || '{}');
+    const o = JSON.parse(safeStorage.get('zc.ui') || '{}') as Partial<UiState>;
+    // Ältere Versionen ohne skalierbare Oberfläche: Panelgrößen neu setzen
+    if (!o.uiSize) delete o.sizes;
+    return o;
   } catch {
     return {};
   }
@@ -72,7 +81,9 @@ export const useUiStore = create<UiState>((set) => ({
   showTransparency: false,
   showSourceMonitor: false,
   panels: { left: true, right: true, timeline: true },
-  sizes: { left: 300, right: 320, timeline: 300 },
+  sizes: { left: 300, right: 330, timeline: 330 },
+  uiSize: 'auto',
+  theme: 'zwiebel',
   leftTab: 'media',
   mediaView: 'grid',
   mediaSort: 'date',

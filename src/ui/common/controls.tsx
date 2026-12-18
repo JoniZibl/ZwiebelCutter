@@ -1,6 +1,7 @@
 /** Kompakte Bedienelemente im Desktop-Stil */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { rem } from '../scale';
 
 export function IconButton({
   icon,
@@ -8,7 +9,7 @@ export function IconButton({
   onClick,
   active,
   disabled,
-  size = 14,
+  size = 15,
   className = '',
   big,
 }: {
@@ -28,11 +29,11 @@ export function IconButton({
       aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded-md transition-colors ${big ? 'h-9 min-w-9 px-2' : 'h-7 min-w-7 px-1'} ${
-        active ? 'bg-accent/18 text-accent' : 'text-fg2 hover:bg-bg3 hover:text-fg'
+      className={`inline-flex items-center justify-center rounded-md transition-colors ${big ? 'h-9 min-w-9 px-2' : 'h-8 min-w-8 px-1.5'} ${
+        active ? 'bg-accent/18 text-accenthi' : 'text-fg2 hover:bg-bg3 hover:text-fg'
       } disabled:opacity-35 disabled:pointer-events-none ${className}`}
     >
-      <Icon name={icon} size={big ? 17 : size} />
+      <Icon name={icon} size={big ? 18 : size} />
     </button>
   );
 }
@@ -93,8 +94,8 @@ export function ScrubNumber({
   return editing ? (
     <input
       autoFocus
-      className="zc-input tc text-right"
-      style={{ width }}
+      className="zc-input tabular-nums text-right"
+      style={{ width: typeof width === 'number' ? rem(width) : width }}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {
@@ -111,8 +112,8 @@ export function ScrubNumber({
   ) : (
     <div
       title={title ?? 'Ziehen zum Ändern, Klicken zum Eingeben (Shift = fein)'}
-      className="zc-input tc flex cursor-ew-resize items-center justify-end gap-0.5 whitespace-nowrap text-accent hover:border-line2"
-      style={{ width }}
+      className="zc-input tabular-nums flex cursor-ew-resize items-center justify-end gap-0.5 whitespace-nowrap text-fg hover:border-line2"
+      style={{ width: typeof width === 'number' ? rem(width) : width }}
       onPointerDown={(e) => {
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
         drag.current = { x: e.clientX, v: value, moved: false };
@@ -200,7 +201,7 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="mx-2 mb-1.5 rounded-lg bg-bg2/60">
-      <div className="flex h-8 cursor-pointer items-center gap-1 px-2.5 text-[12px] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
+      <div className="flex h-8 cursor-pointer items-center gap-1 px-2.5 text-[0.96rem] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
         <span className="flex-1">{title}</span>
         <span onClick={(e) => e.stopPropagation()}>{right}</span>
@@ -262,7 +263,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
               >
                 <span className="w-3">{it.checked ? '✓' : ''}</span>
                 <span className="flex-1">{it.label}</span>
-                {it.shortcut && <span className="text-[11px] text-fg3">{it.shortcut}</span>}
+                {it.shortcut && <span className="text-[0.88rem] text-fg3">{it.shortcut}</span>}
               </button>
             ),
           )}
@@ -273,12 +274,12 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="rounded-md border border-line2 bg-bg3 px-1 font-mono text-[10px] text-fg2">{children}</kbd>;
+  return <kbd className="rounded-md border border-line2 bg-bg3 px-1 font-mono text-[0.8rem] text-fg2">{children}</kbd>;
 }
 
 export function Badge({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'warn' | 'danger' | 'accent' }) {
-  const c = tone === 'warn' ? 'bg-warn/15 text-warn' : tone === 'danger' ? 'bg-danger/15 text-danger' : tone === 'accent' ? 'bg-accent/15 text-accent' : 'bg-bg4 text-fg2';
-  return <span className={`inline-flex items-center rounded-md px-1.5 text-[10px] font-medium leading-4 ${c}`}>{children}</span>;
+  const c = tone === 'warn' ? 'bg-warn/15 text-warn' : tone === 'danger' ? 'bg-danger/15 text-danger' : tone === 'accent' ? 'bg-accent/15 text-accenthi' : 'bg-bg4 text-fg2';
+  return <span className={`inline-flex items-center rounded-md px-1.5 text-[0.8rem] font-medium leading-4 ${c}`}>{children}</span>;
 }
 
 /** Deutlich gekennzeichnete, noch nicht verfügbare Funktion */

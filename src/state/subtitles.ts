@@ -46,7 +46,7 @@ export function subtitleTracks(tl: Timeline): Track[] {
 /** Legt eine neue Untertitelspur ganz oben an */
 function addSubtitleTrack(tl: Timeline): [Timeline, ID] {
   const vids = tl.tracks.filter((x) => x.kind === 'video');
-  const tr: Track = { ...makeTrack('video', vids.length + 1), name: t('sub.track'), subtitle: true };
+  const tr: Track = { ...makeTrack('video', vids.length + 1), name: t('sub.track'), subtitle: true, height: 38 };
   return [{ ...tl, tracks: [...vids, tr, ...tl.tracks.filter((x) => x.kind !== 'video')] }, tr.id];
 }
 

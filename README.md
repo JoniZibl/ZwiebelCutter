@@ -74,6 +74,7 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Bild im Bild** (Inspector → Transformation): Ecken, Mitte, Vollbild und geteilter Bildschirm mit einem Klick.
 - **Tempo & Ton**: Rückwärts-Clips haben Ton (rückwärts), bei Tempoänderung bleibt die Tonhöhe erhalten („Tonhöhe beibehalten“ im Inspector abschaltbar)
 - **Tastenkürzel** (frei belegbar unter Bearbeiten → Tastenkürzel), Oberfläche Deutsch/Englisch
+- **Aussehen** (Projekteinstellungen): Farbthema „Rote Zwiebel“ oder „Graphit“, Anzeigegröße Auto/Kompakt/Normal/Groß – „Auto“ vergrößert alles auf großen Bildschirmen
 
 ## Ehrliche Grenzen (aktueller Stand)
 

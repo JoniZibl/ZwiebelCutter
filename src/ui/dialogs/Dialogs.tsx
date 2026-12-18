@@ -1,5 +1,6 @@
+import { rem } from '../scale';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useT } from '../../i18n';
+import { useT, type TKey } from '../../i18n';
 import { deleteProject, listProjects, newProject, openProjectById, openProjectFile, type ProjectSummary } from '../../project/persistence';
 import { formatForMedia, updateSettings } from '../../state/actions';
 import { useProjectStore } from '../../state/projectStore';
@@ -17,8 +18,8 @@ function Modal({ title, children, onClose, width = 520 }: { title: string; child
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-[2px]" onPointerDown={onClose}>
-      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width }} onPointerDown={(e) => e.stopPropagation()}>
-        <div className="flex h-12 shrink-0 items-center px-4 text-[14px]">
+      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width: rem(width) }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex h-12 shrink-0 items-center px-4 text-[1.12rem]">
           <span className="flex-1 font-semibold">{title}</span>
           <button className="text-fg3 hover:text-fg" onClick={onClose}>
             <Icon name="close" />
@@ -57,7 +58,7 @@ function ProjectManager({ onClose }: { onClose: () => void }) {
         </Button>
         <Button onClick={async () => (await openProjectFile(), onClose())}>{t('menu.openFile')}</Button>
       </div>
-      <div className="mb-1 text-[11px] font-semibold uppercase text-fg3">{t('project.recent')}</div>
+      <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('project.recent')}</div>
       <div className="flex flex-col">
         {list.map((p) => (
           <div key={p.id} className={`flex h-9 items-center gap-2 rounded-md px-2 ${p.id === current ? 'bg-accent/15' : 'hover:bg-bg3'}`}>
@@ -65,7 +66,7 @@ function ProjectManager({ onClose }: { onClose: () => void }) {
             <button className="flex-1 truncate text-left" onClick={async () => (await openProjectById(p.id), onClose())}>
               {p.name}
             </button>
-            <span className="text-[11px] text-fg3">
+            <span className="text-[0.88rem] text-fg3">
               {p.clipCount} Clips · {p.mediaCount} {t('tab.media')} · {new Date(p.modifiedAt).toLocaleString()}
             </span>
             <button
@@ -96,6 +97,8 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [fps, setFps] = useState(s.fps);
   const [bg, setBg] = useState(s.background);
   const lang = useUiStore((st) => st.lang);
+  const uiSize = useUiStore((st) => st.uiSize);
+  const theme = useUiStore((st) => st.theme);
   const presets = [
     ['1920x1080', '1080p HD 16:9'],
     ['3840x2160', '4K UHD 16:9'],
@@ -134,7 +137,29 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
       <Row label={t('settings.language')}>
         <Select value={lang} onChange={(v) => ui().set({ lang: v })} options={[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} />
       </Row>
-      <p className="mt-2 text-[11px] text-fg3">{t('settings.fpsNote')}</p>
+      <Row label={t('settings.uiSize')}>
+        <Segmented
+          value={uiSize}
+          onChange={(v) => ui().set({ uiSize: v })}
+          options={(['auto', 'compact', 'normal', 'large'] as const).map((v) => ({ value: v, label: t(`settings.uiSize.${v}` as TKey) }))}
+        />
+      </Row>
+      <Row label={t('settings.theme')}>
+        <Segmented
+          value={theme}
+          onChange={(v) => ui().set({ theme: v })}
+          options={(['zwiebel', 'graphit'] as const).map((v) => ({
+            value: v,
+            label: (
+              <span className="flex items-center gap-1.5">
+                <span className={`zc-swatch zc-swatch-${v}`} />
+                {t(`settings.theme.${v}` as TKey)}
+              </span>
+            ),
+          }))}
+        />
+      </Row>
+      <p className="mt-2 text-[0.88rem] text-fg3">{t('settings.fpsNote')}</p>
       <div className="mt-3 flex justify-end gap-2">
         <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
@@ -176,7 +201,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         {COMMANDS.map((c) => (
           <div key={c.id} className="contents">
             <span className="py-0.5 text-fg2">{t(c.label)}</span>
-            <button className={`min-w-28 rounded-md border px-2 py-0.5 text-right font-mono text-[11px] ${rec === c.id ? 'border-accent text-accent' : 'border-line hover:border-line2'}`} onClick={() => setRec(c.id)}>
+            <button className={`min-w-28 rounded-md border px-2 py-0.5 text-right font-mono text-[0.88rem] ${rec === c.id ? 'border-accent text-accenthi' : 'border-line hover:border-line2'}`} onClick={() => setRec(c.id)}>
               {rec === c.id ? t('shortcuts.press') : bindings[c.id].join(' / ') || '–'}
             </button>
           </div>
@@ -202,7 +227,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t('menu.about')} onClose={onClose}>
       <p className="mb-2">{t('about.text')}</p>
-      <div className="mb-1 text-[11px] font-semibold uppercase text-fg3">{t('about.caps')}</div>
+      <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('about.caps')}</div>
       {caps.map(([k, v]) => (
         <div key={k} className="flex justify-between">
           <span className="text-fg2">{k}</span>
@@ -255,7 +280,7 @@ function MatchMediaDialog({ onClose }: { onClose: () => void }) {
       <div className="mb-4 flex items-end justify-center gap-8">
         <div className="flex flex-col items-center gap-2">
           <div className="flex h-20 items-end">{shape(cur.width, cur.height, false)}</div>
-          <div className="text-center text-[11px] text-fg3">
+          <div className="text-center text-[0.88rem] text-fg3">
             {t('match.current')}
             <br />
             <span className="text-fg2">{cur.width}×{cur.height} · {orient(cur.width, cur.height)}</span>
@@ -264,7 +289,7 @@ function MatchMediaDialog({ onClose }: { onClose: () => void }) {
         <Icon name="chevronRight" className="mb-10 text-fg3" />
         <div className="flex flex-col items-center gap-2">
           <div className="flex h-20 items-end">{shape(f.width, f.height, true)}</div>
-          <div className="text-center text-[11px] text-fg3">
+          <div className="text-center text-[0.88rem] text-fg3">
             {t('match.video')}
             <br />
             <span className="text-fg">{f.width}×{f.height} · {orient(f.width, f.height)}</span>
@@ -284,5 +309,22 @@ function MatchMediaDialog({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
     </Modal>
+  );
+}
+
+function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
+  return (
+    <div className="flex rounded-lg bg-bg3 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className={`rounded-md px-2.5 py-1 text-[0.96rem] transition-colors ${o.value === value ? 'bg-bg1 text-fg shadow-sm shadow-black/40' : 'text-fg2 hover:text-fg'}`}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }

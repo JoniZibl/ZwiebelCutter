@@ -21,7 +21,7 @@ export function Splitter({ dir, onDrag }: { dir: 'h' | 'v'; onDrag: (delta: numb
         window.addEventListener('pointerup', up);
       }}
     >
-      <div className={`rounded-full bg-transparent transition-colors group-hover:bg-accent/70 ${dir === 'h' ? 'h-10 w-[3px]' : 'h-[3px] w-10'}`} />
+      <div className={`rounded-full bg-transparent transition-colors group-hover:bg-accent/70 ${dir === 'h' ? 'h-10 w-[0.24rem]' : 'h-[0.24rem] w-10'}`} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { App } from './App';
 import { startAutosave, restoreLast } from './project/persistence';
 import { installKeyboard } from './state/commands';
 import { t } from './i18n';
+import { installAppearance } from './ui/appearance';
 
 declare global {
   interface Window {
@@ -25,6 +26,7 @@ async function boot() {
   await restoreLast().catch(() => false);
   startAutosave();
   installKeyboard();
+  installAppearance();
   loader?.set(0.85, t('boot.ui'));
   createRoot(document.getElementById('root')!).render(<App caps={caps} />);
   // nach dem ersten Frame der Oberfläche ausblenden

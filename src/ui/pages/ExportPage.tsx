@@ -91,14 +91,14 @@ export function ExportPage() {
 
   return (
     <div className="flex h-full min-h-0 gap-2 px-2 pb-1">
-      <div className="zc-card flex w-[360px] shrink-0 flex-col">
+      <div className="zc-card flex w-[28.8rem] shrink-0 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <div className="mb-2 text-[12px] font-semibold text-fg">{t('export.presets')}</div>
+          <div className="mb-2 text-[0.96rem] font-semibold text-fg">{t('export.presets')}</div>
           <div className="mb-4 grid grid-cols-2 gap-1">
             {PRESETS.map((p) => (
-              <button key={p.id} onClick={() => applyPreset(p.id)} className={`min-h-8 rounded-md border px-2 py-1 text-left leading-tight text-[11px] ${preset === p.id ? 'border-accent bg-accent/15 text-fg' : 'border-line bg-bg2 text-fg2 hover:border-line2'}`}>
+              <button key={p.id} onClick={() => applyPreset(p.id)} className={`min-h-8 rounded-md border px-2 py-1 text-left leading-tight text-[0.88rem] ${preset === p.id ? 'border-accent bg-accent/15 text-fg' : 'border-line bg-bg2 text-fg2 hover:border-line2'}`}>
                 {p.id === 'custom' ? t('export.custom') : p.name}
-                {p.settings.width && <div className="text-[10px] text-fg3">{p.settings.width}×{p.settings.height}</div>}
+                {p.settings.width && <div className="text-[0.8rem] text-fg3">{p.settings.width}×{p.settings.height}</div>}
               </button>
             ))}
           </div>
@@ -164,7 +164,7 @@ export function ExportPage() {
                 </Row>
               )}
               {aspectMismatch && (
-                <div className="mb-1 rounded-md bg-warn/10 p-1.5 text-[11px] text-warn">
+                <div className="mb-1 rounded-md bg-warn/10 p-1.5 text-[0.88rem] text-warn">
                   {t('export.aspectWarn')}
                   <div className="mt-1 flex gap-1">
                     <Select value={s.fit} onChange={(v) => setS({ ...s, fit: v })} options={[{ value: 'contain', label: t('export.fitContain') }, { value: 'cover', label: t('export.fitCover') }]} />
@@ -263,7 +263,7 @@ export function ExportPage() {
               <div className="mb-1 h-2 overflow-hidden rounded-full bg-bg4">
                 <div className="h-full bg-accent transition-[width]" style={{ width: `${progress * 100}%` }} />
               </div>
-              <div className="mb-2 flex justify-between text-[11px] text-fg2">
+              <div className="mb-2 flex justify-between text-[0.88rem] text-fg2">
                 <span>
                   {ex.phase === 'finalize' ? t('export.finalizing') : `${ex.done} / ${ex.total}`} · {(progress * 100).toFixed(1)} %
                 </span>
@@ -277,7 +277,7 @@ export function ExportPage() {
               </Button>
             </div>
           ) : (
-            <Button primary disabled={!canStart} onClick={() => startExport(useProjectStore.getState().project, s, useSave)} className="h-9 w-full justify-center text-[13px]">
+            <Button primary disabled={!canStart} onClick={() => startExport(useProjectStore.getState().project, s, useSave)} className="h-9 w-full justify-center text-[1.04rem]">
               {t('export.start')}
             </Button>
           )}
@@ -309,7 +309,7 @@ export function ExportPage() {
         <div className="zc-card min-h-0 flex-1">
           <Viewer />
         </div>
-        <div className="zc-card h-[220px] shrink-0">
+        <div className="zc-card h-[17.6rem] shrink-0">
           <TimelinePanel />
         </div>
       </div>

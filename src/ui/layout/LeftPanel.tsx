@@ -34,7 +34,7 @@ export function LeftPanel({ only }: { only?: LeftTab }) {
               className={`flex h-6 items-center gap-1 rounded-md px-1.5 ${active === x.id ? 'bg-bg4 text-fg' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
             >
               <Icon name={x.icon} size={13} />
-              {active === x.id && <span className="text-[11px]">{t(x.label)}</span>}
+              {active === x.id && <span className="text-[0.88rem]">{t(x.label)}</span>}
             </button>
           ))}
         </div>
@@ -71,9 +71,9 @@ function FxList() {
               className="flex h-7 cursor-grab items-center gap-2 rounded-md border border-line bg-bg2 px-2 hover:border-accent"
               title={t('fx.dragTip')}
             >
-              <Icon name="fx" size={13} className="text-accent" />
+              <Icon name="fx" size={13} className="text-accenthi" />
               <span className="flex-1">{t(e.label)}</span>
-              <button className="text-fg3 hover:text-accent" onClick={() => applyEffect(ui().selection, e.id)}>
+              <button className="text-fg3 hover:text-accenthi" onClick={() => applyEffect(ui().selection, e.id)}>
                 {t('fx.apply')}
               </button>
             </div>
@@ -105,7 +105,7 @@ function TransitionList() {
               title={t('tr.dragTip')}
             >
               <TransitionGlyph id={x.id} />
-              <span className="text-[11px]">{t(x.label)}</span>
+              <span className="text-[0.88rem]">{t(x.label)}</span>
             </div>
           ),
         )}
@@ -115,8 +115,8 @@ function TransitionList() {
 }
 
 function TransitionGlyph({ id }: { id: string }) {
-  const a = '#7c6cff',
-    b = '#2f6b55';
+  const a = 'var(--zc-accenthi)',
+    b = 'var(--zc-clip-audio-sel)';
   return (
     <svg width="56" height="30" viewBox="0 0 56 30">
       {id === 'dissolve' && (
@@ -167,7 +167,7 @@ function TitleList() {
     { label: t('titles.title'), text: t('text.default') },
     { label: t('titles.subtitle'), text: t('titles.subtitleText') },
   ];
-  const head = (s: string) => <div className="mb-1 mt-2 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg3 first:mt-0">{s}</div>;
+  const head = (s: string) => <div className="mb-1 mt-2 px-0.5 text-[0.96rem] font-semibold text-fg2 first:mt-0">{s}</div>;
   const shapes: ShapeType[] = ['rect', 'ellipse', 'triangle', 'star', 'line', 'arrow'];
   return (
     <div className="flex h-full flex-col overflow-y-auto p-2">
@@ -175,13 +175,13 @@ function TitleList() {
       <div className="flex flex-col gap-1">
         {presets.map((p) => (
           <button key={p.label} className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addTextClip(p.text)}>
-            <Icon name="text" size={14} className="text-[#a68be0]" />
+            <Icon name="text" size={14} className="text-gold" />
             <span className="flex-1">{p.label}</span>
             <Badge>+</Badge>
           </button>
         ))}
         <button className="flex h-9 items-center gap-2 rounded-md border border-line bg-bg2 px-2 text-left hover:border-accent" onClick={() => addSolidClip()}>
-          <span className="h-3.5 w-3.5 rounded bg-[#1d4ed8]" />
+          <span className="h-3.5 w-3.5 rounded bg-accent" />
           <span className="flex-1">{t('titles.solid')}</span>
           <Badge>+</Badge>
         </button>
@@ -191,7 +191,7 @@ function TitleList() {
         {LOWER_THIRDS.map((id) => (
           <button key={id} className="flex flex-col items-stretch gap-1 rounded-md border border-line bg-bg2 p-1.5 text-left hover:border-accent" onClick={() => addLowerThird(id)} title={t(`lt.${id}` as TKey)}>
             <LowerThirdGlyph id={id} />
-            <span className="text-[11px]">{t(`lt.${id}` as TKey)}</span>
+            <span className="text-[0.88rem]">{t(`lt.${id}` as TKey)}</span>
           </button>
         ))}
       </div>
@@ -200,7 +200,7 @@ function TitleList() {
         {shapes.map((s) => (
           <button key={s} className="flex flex-col items-center gap-1 rounded-md border border-line bg-bg2 py-2 hover:border-accent" onClick={() => addShape(s)} title={t(`shape.${s}` as TKey)}>
             <ShapeGlyph type={s} />
-            <span className="text-[10px] text-fg2">{t(`shape.${s}` as TKey)}</span>
+            <span className="text-[0.8rem] text-fg2">{t(`shape.${s}` as TKey)}</span>
           </button>
         ))}
       </div>
@@ -210,10 +210,10 @@ function TitleList() {
 }
 
 function LowerThirdGlyph({ id }: { id: LowerThirdId }) {
-  const a = '#7c6cff';
+  const a = 'var(--zc-accenthi)';
   return (
-    <svg viewBox="0 0 96 54" className="w-full rounded bg-[#2a2f3a]">
-      <rect width="96" height="54" fill="#2a2f3a" />
+    <svg viewBox="0 0 96 54" className="w-full rounded bg-bg3">
+      <rect width="96" height="54" fill="var(--zc-bg3)" />
       {id === 'classic' && (
         <>
           <rect x="8" y="34" width="52" height="13" rx="1.5" fill="#0c0d12" opacity="0.85" />
@@ -247,7 +247,7 @@ function LowerThirdGlyph({ id }: { id: LowerThirdId }) {
 }
 
 function ShapeGlyph({ type }: { type: ShapeType }) {
-  const c = '#7c6cff';
+  const c = 'var(--zc-accenthi)';
   return (
     <svg width="28" height="20" viewBox="0 0 28 20">
       {type === 'rect' && <rect x="3" y="3" width="22" height="14" rx="3" fill={c} />}

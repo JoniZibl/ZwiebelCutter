@@ -60,7 +60,7 @@ export function Mixer() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 flex-1 gap-1 overflow-x-auto p-2">
         {tracks.map((tr) => (
-          <div key={tr.id} className="flex w-[74px] shrink-0 flex-col items-center gap-1 rounded-md border border-line bg-bg2 p-1.5">
+          <div key={tr.id} className="flex w-[5.92rem] shrink-0 flex-col items-center gap-1 rounded-md border border-line bg-bg2 p-1.5">
             <span className="font-semibold text-ok">{tr.name}</span>
             <input
               type="range"
@@ -89,20 +89,20 @@ export function Mixer() {
               />
               <Meter get={() => [audio.trackAnalyser(tr.id) ? AudioEngine.peakDb(audio.trackAnalyser(tr.id)!, buf.current) : -100]} />
             </div>
-            <span className="tc text-[10px] text-fg2">{gainToDb(tr.volume) <= -60 ? '-∞' : gainToDb(tr.volume).toFixed(1)} dB</span>
+            <span className="tc text-[0.8rem] text-fg2">{gainToDb(tr.volume) <= -60 ? '-∞' : gainToDb(tr.volume).toFixed(1)} dB</span>
             <div className="flex gap-0.5">
-              <button className={`h-5 w-6 rounded-md text-[10px] font-bold ${tr.muted ? 'bg-danger/30 text-danger' : 'bg-bg3 text-fg3'}`} onClick={() => updateTrack(tr.id, { muted: !tr.muted })} title={t('track.mute')}>
+              <button className={`h-5 w-6 rounded-md text-[0.8rem] font-bold ${tr.muted ? 'bg-danger/30 text-danger' : 'bg-bg3 text-fg3'}`} onClick={() => updateTrack(tr.id, { muted: !tr.muted })} title={t('track.mute')}>
                 M
               </button>
-              <button className={`h-5 w-6 rounded-md text-[10px] font-bold ${tr.solo ? 'bg-warn/30 text-warn' : 'bg-bg3 text-fg3'}`} onClick={() => updateTrack(tr.id, { solo: !tr.solo })} title={t('track.solo')}>
+              <button className={`h-5 w-6 rounded-md text-[0.8rem] font-bold ${tr.solo ? 'bg-warn/30 text-warn' : 'bg-bg3 text-fg3'}`} onClick={() => updateTrack(tr.id, { solo: !tr.solo })} title={t('track.solo')}>
                 S
               </button>
             </div>
           </div>
         ))}
-        <div className="flex w-[84px] shrink-0 flex-col items-center gap-1 rounded-md border border-accent/40 bg-bg2 p-1.5">
-          <span className="font-semibold text-accent">Master</span>
-          <div className="h-[22px]" />
+        <div className="flex w-[6.72rem] shrink-0 flex-col items-center gap-1 rounded-md border border-accent/40 bg-bg2 p-1.5">
+          <span className="font-semibold text-accenthi">Master</span>
+          <div className="h-[1.76rem]" />
           <div className="flex min-h-0 flex-1 items-stretch gap-1.5">
             <input
               type="range"
@@ -120,7 +120,7 @@ export function Mixer() {
             />
             <Meter get={() => audio.masterAnalysers.map((a) => AudioEngine.peakDb(a, buf.current))} />
           </div>
-          <span className="tc text-[10px] text-fg2">{gainToDb(master) <= -60 ? '-∞' : gainToDb(master).toFixed(1)} dB</span>
+          <span className="tc text-[0.8rem] text-fg2">{gainToDb(master) <= -60 ? '-∞' : gainToDb(master).toFixed(1)} dB</span>
         </div>
       </div>
       <div className="grid shrink-0 grid-cols-2 gap-1 border-t border-line p-2">

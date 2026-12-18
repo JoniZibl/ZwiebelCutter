@@ -52,7 +52,7 @@ export function SourceMonitor() {
   const dur = m.duration || 1;
   return (
     <div className="flex h-full min-h-0 flex-col bg-bg0">
-      <div className="flex h-6 shrink-0 items-center border-b border-line/70 px-2 text-[11px] text-fg2">
+      <div className="flex h-6 shrink-0 items-center border-b border-line/70 px-2 text-[0.88rem] text-fg2">
         <span className="flex-1 truncate">
           {t('source.title')}: {m.name}
         </span>
@@ -96,7 +96,7 @@ export function SourceMonitor() {
         </div>
       )}
       <div className="flex h-8 shrink-0 items-center gap-1 border-t border-line bg-bg2 px-2">
-        <span className="tc w-[90px] text-accent">{formatTimecode(Math.round(time * fps), fps)}</span>
+        <span className="tc w-[7.2rem] text-accenthi">{formatTimecode(Math.round(time * fps), fps)}</span>
         {m.kind !== 'image' && (
           <>
             <IconButton icon={playing ? 'pause' : 'play'} title={t('cmd.playPause')} onClick={() => (ref.current?.paused ? ref.current.play() : ref.current?.pause())} />

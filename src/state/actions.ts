@@ -407,7 +407,7 @@ export function insertLayers(label: string, layers: LayerSpec[], seconds: number
         // neue Spur direkt unter der ersten Untertitelspur oberhalb (bzw. ganz oben)
         const subIdx = list.findIndex((x, i) => i >= cursor && x.subtitle);
         const at = subIdx >= 0 ? subIdx : list.length;
-        const nt = makeTrack('video', list.filter((x) => !x.subtitle).length + 1);
+        const nt = { ...makeTrack('video', list.filter((x) => !x.subtitle).length + 1), height: 40 };
         const others = tl.tracks.filter((x) => x.kind !== 'video');
         tl = { ...tl, tracks: [...list.slice(0, at), nt, ...list.slice(at), ...others] };
         id = nt.id;

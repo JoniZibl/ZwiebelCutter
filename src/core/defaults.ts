@@ -125,4 +125,4 @@ export function makeProject(name = 'Unbenanntes Projekt'): Project {
   };
 }
 
-export const MARKER_COLORS = ['#7c6cff', '#e5484d', '#30a46c', '#f5a524', '#8e4ec6', '#12a594'];
+export const MARKER_COLORS = ['#ecb655', '#e5484d', '#8cc29a', '#d0559b', '#8a66b8', '#4fb3a9'];

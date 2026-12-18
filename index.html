@@ -8,7 +8,7 @@
     <meta name="claude:search" content="ZwiebelCutter ist ein Videoeditor, der komplett im Browser läuft. Man importiert Videos, Musik und Bilder, schneidet sie auf einer mehrspurigen Timeline, fügt Texte, Übergänge und Farbkorrekturen hinzu und exportiert als MP4 oder WebM. Dunkle, moderne Oberfläche ähnlich wie Schnittprogramme wie CapCut oder Resolve." />
     <style>
       /* Ladebildschirm – inline, damit er sofort sichtbar ist, bevor das App-Bundle geladen ist */
-      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0e0f12;color:#9aa0aa;font:12px Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .35s ease}
+      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#110d14;color:#bfb2c8;font:12px "Figtree Variable",Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .35s ease}
       #zc-loader.hide{opacity:0;pointer-events:none}
       #zc-loader .stage{position:relative;width:180px;height:150px}
       #zc-loader svg{overflow:visible}
@@ -20,10 +20,10 @@
       @keyframes zcL{0%,36%{transform:translateX(0) rotate(0)}52%,78%{transform:translateX(-9px) rotate(-4deg)}96%,100%{transform:translateX(0) rotate(0)}}
       @keyframes zcR{0%,36%{transform:translateX(0) rotate(0)}52%,78%{transform:translateX(9px) rotate(4deg)}96%,100%{transform:translateX(0) rotate(0)}}
       @keyframes zcS{0%,38%{opacity:0}48%,76%{opacity:1}92%,100%{opacity:0}}
-      #zc-loader .bar{width:200px;height:3px;border-radius:2px;background:#23272d;overflow:hidden}
-      #zc-loader .fill{height:100%;width:0;background:#7c6cff;transition:width .25s ease}
-      #zc-loader .title{color:#d8dbe0;font-weight:600;font-size:14px;letter-spacing:-.01em}
-      #zc-loader .step{height:14px;font-size:11px;color:#6b717c}
+      #zc-loader .bar{width:200px;height:3px;border-radius:2px;background:#2a2232;overflow:hidden}
+      #zc-loader .fill{height:100%;width:0;background:#b8468a;transition:width .25s ease}
+      #zc-loader .title{color:#f5eef6;font-weight:600;font-size:14px;letter-spacing:-.01em}
+      #zc-loader .step{height:14px;font-size:11px;color:#8a7d94}
     </style>
   </head>
   <body>
@@ -31,27 +31,27 @@
       <div class="stage">
         <svg viewBox="-90 -80 180 150" width="180" height="150">
           <!-- Schneidebrett -->
-          <rect x="-80" y="52" width="160" height="10" rx="3" fill="#23272d" />
+          <rect x="-80" y="52" width="160" height="10" rx="3" fill="#2a2232" />
           <!-- linke Hälfte -->
           <g class="zc-half-l" style="transform-origin:0 50px">
-            <path d="M0 -38 C-6 -28 -46 -10 -46 18 C-46 40 -26 52 0 52 Z" fill="#8e4ec6" />
-            <path d="M0 -26 C-5 -18 -34 -4 -34 18 C-34 34 -20 44 0 44" fill="none" stroke="#b07de0" stroke-width="2" />
-            <path d="M0 -12 C-4 -6 -22 4 -22 20 C-22 30 -12 36 0 36" fill="none" stroke="#b07de0" stroke-width="2" />
-            <path d="M0 -38 C2 -46 -2 -54 -6 -60" fill="none" stroke="#30a46c" stroke-width="3" stroke-linecap="round" />
+            <path d="M0 -38 C-6 -28 -46 -10 -46 18 C-46 40 -26 52 0 52 Z" fill="#a8417f" />
+            <path d="M0 -26 C-5 -18 -34 -4 -34 18 C-34 34 -20 44 0 44" fill="none" stroke="#d47aae" stroke-width="2" />
+            <path d="M0 -12 C-4 -6 -22 4 -22 20 C-22 30 -12 36 0 36" fill="none" stroke="#d47aae" stroke-width="2" />
+            <path d="M0 -38 C2 -46 -2 -54 -6 -60" fill="none" stroke="#6fae7f" stroke-width="3" stroke-linecap="round" />
           </g>
           <!-- rechte Hälfte -->
           <g class="zc-half-r" style="transform-origin:0 50px">
-            <path d="M0 -38 C6 -28 46 -10 46 18 C46 40 26 52 0 52 Z" fill="#7b3fb3" />
-            <path d="M0 -26 C5 -18 34 -4 34 18 C34 34 20 44 0 44" fill="none" stroke="#a46fd8" stroke-width="2" />
-            <path d="M0 -12 C4 -6 22 4 22 20 C22 30 12 36 0 36" fill="none" stroke="#a46fd8" stroke-width="2" />
-            <path d="M0 -38 C3 -48 8 -54 12 -58" fill="none" stroke="#30a46c" stroke-width="3" stroke-linecap="round" />
+            <path d="M0 -38 C6 -28 46 -10 46 18 C46 40 26 52 0 52 Z" fill="#8f3569" />
+            <path d="M0 -26 C5 -18 34 -4 34 18 C34 34 20 44 0 44" fill="none" stroke="#c06a9d" stroke-width="2" />
+            <path d="M0 -12 C4 -6 22 4 22 20 C22 30 12 36 0 36" fill="none" stroke="#c06a9d" stroke-width="2" />
+            <path d="M0 -38 C3 -48 8 -54 12 -58" fill="none" stroke="#6fae7f" stroke-width="3" stroke-linecap="round" />
           </g>
           <!-- Schnittkante (hell) -->
-          <rect class="zc-slice" x="-1.5" y="-36" width="3" height="88" fill="#efe3fb" />
+          <rect class="zc-slice" x="-1.5" y="-36" width="3" height="88" fill="#fbeaf4" />
           <!-- Messer -->
           <g class="zc-knife">
             <path d="M-3 -44 L3 -44 L3 52 L-1 60 L-3 52 Z" fill="#d8dbe0" />
-            <rect x="-5" y="-74" width="10" height="32" rx="2" fill="#7c6cff" />
+            <rect x="-5" y="-74" width="10" height="32" rx="2" fill="#b8468a" />
           </g>
         </svg>
       </div>
