@@ -556,6 +556,7 @@ export function collectMediaIds(p: Project, tlId: ID, out = new Set<ID>(), seen 
   for (const id in tl.clips) {
     const c = tl.clips[id];
     if (c.mediaId) out.add(c.mediaId);
+    if (c.matte?.enabled) out.add(c.matte.mediaId);
     if (c.kind === 'compound' && c.timelineId) collectMediaIds(p, c.timelineId, out, seen);
   }
   return out;

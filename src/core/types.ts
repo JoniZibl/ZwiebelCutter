@@ -39,6 +39,8 @@ export interface MediaItem {
   status: MediaStatus;
   /** Fehlermeldung bei status = unsupported */
   error?: string;
+  /** Masken-Video (Hintergrund entfernen) für dieses Medium – im Media Pool ausgeblendet */
+  matteFor?: ID;
   /** Mit FFmpeg.wasm umgewandelt (ursprüngliche Codecs) */
   converted?: { from: string; at: number };
   addedAt: number;
@@ -57,6 +59,20 @@ export interface MotionData {
 }
 
 /** Stabilisierung eines Clips */
+export interface Matte {
+  enabled: boolean;
+  /** Medium mit dem Masken-Video */
+  mediaId: ID;
+  /** Quellzeit, bei der das Masken-Video beginnt (Sekunden) */
+  offset: number;
+  /** Schwelle 0..1 */
+  threshold: number;
+  /** weiche Kante 0..0.5 */
+  feather: number;
+  /** umkehren: Person entfernen, Hintergrund behalten */
+  invert: boolean;
+}
+
 export interface Stabilization {
   enabled: boolean;
   /** 'smooth' = Bewegung glätten, 'lock' = wie auf dem Stativ */
@@ -371,6 +387,8 @@ export interface Clip {
   mask?: Mask | null;
   /** Bildstabilisierung */
   stab?: Stabilization | null;
+  /** Hintergrund entfernen: Masken-Video (weiß = Person) */
+  matte?: Matte;
   /** Mehrkamera-Clip: gezeigter Kamerawinkel (Index) */
   angle?: number;
   /** Mehrkamera-Clip: Ton von Winkel (Index); −1 = folgt dem Bild */

@@ -34,7 +34,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   const [menu, setMenu] = useState<{ x: number; y: number; id: ID } | null>(null);
 
   const items = useMemo(() => {
-    let list = Object.values(media);
+    let list = Object.values(media).filter((m) => !m.matteFor);
     if (filter === 'audio') list = list.filter((m) => m.kind === 'audio' || (m.hasAudio && !m.hasVideo));
     else if (filter === 'favorites') list = list.filter((m) => m.favorite);
     else if (!query) list = list.filter((m) => m.folderId === folder);

@@ -88,7 +88,7 @@ export interface RenderStats {
 /** Maximale Verschachtelungstiefe (Schutz vor Endlosschleifen) */
 const MAX_DEPTH = 4;
 
-type PlanItem = DrawItem & { sample?: VideoSample; nested?: Plan };
+type PlanItem = DrawItem & { sample?: VideoSample; nested?: Plan; matteSample?: VideoSample; matteOpts?: { threshold: number; feather: number; invert: boolean } };
 interface Plan {
   items: PlanItem[];
   /** Schlüssel der Zwischenebene (verschachtelte Sequenz) */
@@ -242,10 +242,21 @@ async function collect(project: Project, tl: Timeline, frame: number, pool: Stre
       if (!stream) return null;
       const sample = await stream.frameAt(Math.max(0, l.sourceTime));
       if (!sample) return null;
+      // Hintergrund entfernen: passendes Bild des Masken-Videos
+      let matteSample: VideoSample | undefined;
+      const mt = l.clip.matte;
+      if (mt?.enabled && sources.has(mt.mediaId)) {
+        const mk = key + '#matte';
+        active.add(mk);
+        const ms = await pool.get(mk, mt.mediaId);
+        matteSample = (await ms?.frameAt(Math.max(0, l.sourceTime - mt.offset))) ?? undefined;
+      }
       return {
         ...base,
         source: null as unknown as TexImageSource,
         sample,
+        matteSample,
+        matteOpts: mt ? { threshold: mt.threshold, feather: mt.feather, invert: mt.invert } : undefined,
         width: sample.displayWidth,
         height: sample.displayHeight,
         rotation: sample.rotation,
@@ -300,6 +311,7 @@ function draw(plan: Plan, compositor: Compositor, W: number, H: number, backgrou
   for (const it of plan.items) {
     if (it.sameSource && prev) it.source = prev;
     else if (it.sample) it.source = it.sample.toCanvasImageSource() as TexImageSource;
+    if (it.matteSample && it.matteOpts) it.matte = { source: it.matteSample.toCanvasImageSource() as TexImageSource, ...it.matteOpts };
     else if (it.nested) {
       const sub = nestedPool.get(it.nested.key, compositor.canvas.width, compositor.canvas.height);
       draw(it.nested, sub, W, H, 'transparent', nestedPool);

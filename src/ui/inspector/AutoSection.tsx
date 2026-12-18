@@ -4,7 +4,8 @@ import type { Clip } from '../../core/types';
 import { useT } from '../../i18n';
 import { denoiseClip, findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
 import { getTimeline, useProjectStore } from '../../state/projectStore';
-import { Button, Row, ScrubNumber, Section } from '../common/controls';
+import { Button, Row, ScrubNumber, Section, Toggle } from '../common/controls';
+import { autoReframe, removeBackground, removeMatte, updateMatte } from '../../state/vision';
 
 export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const t = useT();
@@ -12,6 +13,7 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const opts = useAutoStore((s) => s.silence);
   const sens = useAutoStore((s) => s.sceneSensitivity);
   const busy = useAutoStore((s) => s.busy[clip.id]);
+  const settings = useProjectStore((s) => s.project.settings);
   const strength = useAutoStore((s) => s.denoiseStrength);
   const [found, setFound] = useState<[number, number][] | null | 'loading'>('loading');
   const [working, setWorking] = useState(false);
@@ -89,9 +91,68 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
             </Button>
           )}
           <p className="px-1 text-[0.88rem] text-fg3">{t('auto.scenesHint')}</p>
+          <VisionPart clip={clip} busy={busy} aspectDiffers={Math.abs(settings.width / settings.height - (media[clip.mediaId!]?.width ?? 1) / (media[clip.mediaId!]?.height ?? 1)) > 0.02} />
         </>
       )}
     </Section>
+  );
+}
+
+const beginG = () => useProjectStore.getState().beginGesture();
+const endG = () => useProjectStore.getState().endGesture('Maske');
+
+function VisionPart({ clip, busy, aspectDiffers }: { clip: Clip; busy?: { kind: string; progress: number }; aspectDiffers: boolean }) {
+  const t = useT();
+  const mt = clip.matte;
+  const wide = 'mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center';
+  return (
+    <>
+      <div className="px-1 pb-0.5 pt-1 font-semibold">{t('vision.bg')}</div>
+      {busy?.kind === 'matte' ? (
+        <Progress label={t('vision.matting', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
+      ) : mt ? (
+        <>
+          <Row label={t('vision.active')}>
+            <Toggle checked={mt.enabled} onChange={(v) => updateMatte(clip.id, { enabled: v })} />
+          </Row>
+          <Row label={t('vision.threshold')} title={t('vision.thresholdTip')}>
+            <ScrubNumber value={mt.threshold} step={0.005} min={0.05} max={0.95} scale={100} digits={0} suffix=" %" onBegin={beginG} onEnd={endG} onChange={(v, live) => updateMatte(clip.id, { threshold: v }, live)} />
+          </Row>
+          <Row label={t('vision.feather')}>
+            <ScrubNumber value={mt.feather} step={0.005} min={0} max={0.6} scale={100} digits={0} suffix=" %" onBegin={beginG} onEnd={endG} onChange={(v, live) => updateMatte(clip.id, { feather: v }, live)} />
+          </Row>
+          <Row label={t('vision.invert')} title={t('vision.invertTip')}>
+            <Toggle checked={mt.invert} onChange={(v) => updateMatte(clip.id, { invert: v })} />
+          </Row>
+          <div className="flex gap-1 px-1">
+            <Button className="flex-1 justify-center" disabled={!!busy} onClick={() => void removeBackground(clip.id)} data-testid="matte-redo">
+              {t('vision.recompute')}
+            </Button>
+            <Button className="flex-1 justify-center" onClick={() => removeMatte(clip.id)} data-testid="matte-remove">
+              {t('vision.removeMatte')}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button className={wide} disabled={!!busy} onClick={() => void removeBackground(clip.id)} data-testid="matte-run">
+          {t('vision.bgRun')}
+        </Button>
+      )}
+      <p className="px-1 text-[0.88rem] text-fg3">{t('vision.bgHint')}</p>
+      {aspectDiffers && (
+        <>
+          <div className="px-1 pb-0.5 pt-1 font-semibold">{t('vision.reframe')}</div>
+          {busy?.kind === 'reframe' ? (
+            <Progress label={t('vision.reframing', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
+          ) : (
+            <Button className={wide} disabled={!!busy} onClick={() => void autoReframe(clip.id)} data-testid="reframe-run">
+              {t('vision.reframeRun')}
+            </Button>
+          )}
+          <p className="px-1 text-[0.88rem] text-fg3">{t('vision.reframeHint')}</p>
+        </>
+      )}
+    </>
   );
 }
 

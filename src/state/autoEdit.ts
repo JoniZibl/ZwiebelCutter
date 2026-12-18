@@ -14,9 +14,10 @@ import { waveformOf } from './multicam';
 import { getProject, getTimeline, useProjectStore } from './projectStore';
 import { toast } from './toastStore';
 
+export type BusyKind = 'scenes' | 'denoise' | 'matte' | 'reframe' | 'subs';
 interface AutoState {
   /** laufende Analysen je Clip */
-  busy: Record<ID, { kind: 'scenes' | 'denoise'; progress: number }>;
+  busy: Record<ID, { kind: BusyKind; progress: number }>;
   silence: SilenceOpts;
   sceneSensitivity: number;
   denoiseStrength: number;
@@ -30,8 +31,8 @@ export function groupOf(tl: Timeline, c: Clip): Clip[] {
   return Object.values(tl.clips).filter((x) => x.id === c.id || (c.linkId && x.linkId === c.linkId));
 }
 
-const usable = (c: Clip) => c.kind === 'media' && !c.reverse && !c.freeze;
-const srcEnd = (c: Clip, fps: number) => c.sourceIn + (c.duration * c.speed) / fps;
+export const usable = (c: Clip) => c.kind === 'media' && !c.reverse && !c.freeze;
+export const srcEnd = (c: Clip, fps: number) => c.sourceIn + (c.duration * c.speed) / fps;
 const frameOf = (c: Clip, src: number, fps: number) => c.start + ((src - c.sourceIn) * fps) / c.speed;
 
 /** Clip der Gruppe, dessen Medium Ton hat */
@@ -104,7 +105,7 @@ export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence):
   return removed;
 }
 
-function setBusyFor(id: ID, kind: 'scenes' | 'denoise', p: number | null) {
+export function setBusyFor(id: ID, kind: BusyKind, p: number | null) {
   const busy = { ...auto().busy };
   if (p === null) delete busy[id];
   else busy[id] = { kind, progress: p };

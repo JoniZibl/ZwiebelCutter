@@ -35,6 +35,8 @@ export interface DrawItem {
   stab?: { dx: number; dy: number; da: number; ds: number; zoom: number } | null;
   chroma?: ChromaKey | null;
   mask?: Mask | null;
+  /** Masken-Video (Hintergrund entfernen): Bild + Schwelle/Kante/Umkehren */
+  matte?: { source: TexImageSource; threshold: number; feather: number; invert: boolean } | null;
   /** Zufallsstartwert (Filmkorn) – Timeline-Frame */
   seed?: number;
   /** gleiche Textur wie das vorherige Item (Bewegungsunschärfe-Teilbilder) */
@@ -89,6 +91,7 @@ uniform vec3 uNLutMin[4], uNLutMax[4];
 uniform int uNQual[4]; uniform vec4 uNQ1[4], uNQ2[4];
 uniform int uQualView;
 uniform int uKey; uniform vec3 uKeyColor; uniform float uKeySim, uKeySmooth, uKeySpill; uniform int uKeyCh;
+uniform sampler2D uMatte; uniform int uMatteOn, uMatteInv; uniform float uMatteLo, uMatteHi;
 uniform int uMask; uniform vec4 uMaskBox; uniform float uMaskRot, uMaskFeather; uniform int uMaskEllipse, uMaskInvert;
 uniform float uSplit;
 out vec4 outColor;
@@ -193,6 +196,13 @@ void main(){
       float nv = mix(v, min(v, lim), uKeySpill);
       if (uKeyCh == 1) rgb.g = nv; else if (uKeyCh == 2) rgb.b = nv; else rgb.r = nv;
     }
+  }
+  // Masken-Video (Personen-Freistellung)
+  if (uMatteOn == 1) {
+    float mv = texture(uMatte, clamp(l, 0.0, 1.0)).r;
+    float m = smoothstep(uMatteLo, uMatteHi, mv);
+    if (uMatteInv == 1) m = 1.0 - m;
+    alpha *= m;
   }
   // Maske
   if (uMask == 1) {
@@ -314,6 +324,11 @@ const UNIFORMS = [
   'uKeySpill',
   'uKeyCh',
   'uMask',
+  'uMatte',
+  'uMatteOn',
+  'uMatteInv',
+  'uMatteLo',
+  'uMatteHi',
   'uMaskBox',
   'uMaskRot',
   'uMaskFeather',
@@ -432,6 +447,7 @@ class WebGLCompositor implements Compositor {
   private curveList: WebGLTexture[] = [];
   private lutTextures = new Map<string, WebGLTexture>();
   private dummyLut: WebGLTexture;
+  private matteTex: WebGLTexture | null = null;
   private dummyCurve: WebGLTexture;
   private data = new Float32Array(4 * 6);
   private split = 0;
@@ -586,6 +602,7 @@ class WebGLCompositor implements Compositor {
     gl.uniform1i(L.uTex, 0);
     gl.uniform1i(L.uCurve, 1);
     gl.uniform1i(L.uLut0, 2);
+    gl.uniform1i(L.uMatte, 6);
     gl.uniform1i(L.uLut1, 3);
     gl.uniform1i(L.uLut2, 4);
     gl.uniform1i(L.uLut3, 5);
@@ -735,6 +752,20 @@ class WebGLCompositor implements Compositor {
         gl.uniform1f(L.uKeySpill, k.spill);
         gl.uniform1i(L.uKeyCh, kc[1] >= kc[0] && kc[1] >= kc[2] ? 1 : kc[2] >= kc[0] ? 2 : 0);
       } else gl.uniform1i(L.uKey, 0);
+      // Masken-Video
+      const mt = it.matte;
+      if (mt) {
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, this.matteTex ?? (this.matteTex = this.newTexture()));
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mt.source);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1i(L.uMatteOn, 1);
+        gl.uniform1i(L.uMatteInv, mt.invert ? 1 : 0);
+        const f = Math.max(0.005, mt.feather);
+        gl.uniform1f(L.uMatteLo, Math.max(0, mt.threshold - f));
+        gl.uniform1f(L.uMatteHi, Math.min(1.001, mt.threshold + f));
+      } else gl.uniform1i(L.uMatteOn, 0);
       // Maske
       const m = it.mask;
       if (m?.enabled) {
