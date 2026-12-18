@@ -27,6 +27,7 @@ export function TopBar() {
       <div className="mr-1 flex items-center gap-1.5">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} className="h-6 w-6" alt="" />
         <span className="text-[1.12rem] font-semibold tracking-tight">ZwiebelCutter</span>
+        <span className="hidden text-[0.88rem] text-fg3 xl:inline">{t('app.by')}</span>
       </div>
       <Menu
         label={t('menu.file')}

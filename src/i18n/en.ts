@@ -262,6 +262,8 @@ export const en: Record<keyof typeof de, string> = {
   'settings.theme': "Colour theme",
   'settings.theme.zwiebel': "Red onion",
   'settings.theme.graphit': "Graphite",
+  'about.by': "Made by Jonathan Zibler",
+  'app.by': "by Jonathan Zibler",
   'export.unsupported': 'unavailable',
   'export.videoCodec': 'Video Codec',
   'export.wav': 'WAV (audio only)',

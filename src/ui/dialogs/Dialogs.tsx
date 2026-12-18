@@ -226,7 +226,8 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
   ] as const;
   return (
     <Modal title={t('menu.about')} onClose={onClose}>
-      <p className="mb-2">{t('about.text')}</p>
+      <p className="mb-1">{t('about.text')}</p>
+      <p className="mb-3 text-gold">{t('about.by')}</p>
       <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('about.caps')}</div>
       {caps.map(([k, v]) => (
         <div key={k} className="flex justify-between">

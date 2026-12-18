@@ -261,6 +261,8 @@ export const de = {
   'settings.theme': "Farbthema",
   'settings.theme.zwiebel': "Rote Zwiebel",
   'settings.theme.graphit': "Graphit",
+  'about.by': "Entwickelt von Jonathan Zibler",
+  'app.by': "von Jonathan Zibler",
   'export.unsupported': 'nicht verfügbar',
   'export.videoCodec': 'Videocodec',
   'export.wav': 'WAV (nur Audio)',
