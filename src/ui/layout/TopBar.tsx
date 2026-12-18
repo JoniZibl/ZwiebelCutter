@@ -25,7 +25,7 @@ export function TopBar() {
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 px-3">
       <div className="mr-1 flex items-center gap-1.5">
-        <img src="/logo.svg" className="h-6 w-6" alt="" />
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} className="h-6 w-6" alt="" />
         <span className="text-[14px] font-semibold tracking-tight">ZwiebelCutter</span>
       </div>
       <Menu

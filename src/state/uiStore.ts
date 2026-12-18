@@ -1,4 +1,5 @@
 /** UI-Zustand (nicht Teil des Projekts, nicht Teil von Undo) – wird in localStorage gesichert */
+import { safeStorage } from '../platform/host';
 import { create } from 'zustand';
 import type { ID } from '../core/types';
 
@@ -41,7 +42,7 @@ const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQua
 
 function loadPersisted(): Partial<UiState> {
   try {
-    return JSON.parse(localStorage.getItem('zc.ui') || '{}');
+    return JSON.parse(safeStorage.get('zc.ui') || '{}');
   } catch {
     return {};
   }
@@ -82,7 +83,7 @@ useUiStore.subscribe((s) => {
   saveTimer = window.setTimeout(() => {
     const o: Record<string, unknown> = {};
     for (const k of PERSIST_KEYS) o[k] = s[k];
-    localStorage.setItem('zc.ui', JSON.stringify(o));
+    safeStorage.set('zc.ui', JSON.stringify(o));
   }, 300);
 });
 

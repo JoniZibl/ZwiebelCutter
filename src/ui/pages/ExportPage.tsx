@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { formatBytes, formatTimecode } from '../../core/time';
 import { timelineDuration } from '../../core/timelineOps';
-import { cancelExport, codecSupport, startExport, useExportStore } from '../../export/exporter';
+import { cancelExport, codecSupport, saveLastExportAgain, startExport, useExportStore } from '../../export/exporter';
+import { HOST_DOWNLOAD_EXT, inHostFrame } from '../../platform/host';
 import { CODECS_FOR_FORMAT, PRESETS, type ExportFormat, type ExportSettings, type QualityLevel, type VCodec } from '../../export/types';
 import { useT } from '../../i18n';
 import { useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
@@ -108,14 +109,16 @@ export function ExportPage() {
               value={s.format}
               className="flex-1"
               onChange={(v) => set({ format: v })}
-              options={[
-                { value: 'mp4', label: 'MP4' },
-                { value: 'webm', label: 'WebM' },
-                { value: 'mov', label: 'QuickTime (MOV)' },
-                { value: 'mkv', label: 'Matroska (MKV)' },
-                { value: 'wav', label: t('export.wav') },
-                { value: 'png', label: t('export.png') },
-              ]}
+              options={(
+                [
+                  { value: 'mp4', label: 'MP4' },
+                  { value: 'webm', label: 'WebM' },
+                  { value: 'mov', label: 'QuickTime (MOV)' },
+                  { value: 'mkv', label: 'Matroska (MKV)' },
+                  { value: 'wav', label: t('export.wav') },
+                  { value: 'png', label: t('export.png') },
+                ] as { value: ExportFormat; label: string }[]
+              ).map((o) => (inHostFrame && !HOST_DOWNLOAD_EXT.has(o.value) ? { ...o, label: `${o.label} – ${t('export.localOnly')}`, disabled: true } : o))}
             />
           </Row>
           {isVideo && (
@@ -231,7 +234,7 @@ export function ExportPage() {
           <Row label={t('export.range')}>
             <Select value={s.range} className="flex-1" onChange={(v) => setS({ ...s, range: v })} options={[{ value: 'all', label: t('export.rangeAll') }, { value: 'inout', label: t('export.rangeInOut'), disabled: tl.inPoint == null && tl.outPoint == null }]} />
           </Row>
-          {'showSaveFilePicker' in window && s.format !== 'png' && (
+          {!!(window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker && s.format !== 'png' && (
             <Row label={t('export.saveTarget')} title={t('export.saveTargetTip')}>
               <Toggle checked={useSave} onChange={setUseSave} label={useSave ? t('export.pickFile') : t('export.download')} />
             </Row>
@@ -282,11 +285,16 @@ export function ExportPage() {
           {ex.result && !ex.running && (
             <div className="mt-2 rounded-md bg-ok/10 p-2 text-ok">
               {t('export.done', { s: ex.result.seconds.toFixed(1) })} {ex.result.bytes > 0 && `(${formatBytes(ex.result.bytes)})`}
-              {ex.result.url && (
-                <a className="ml-2 underline" href={ex.result.url} download={ex.result.name}>
-                  {t('export.downloadAgain')}
-                </a>
-              )}
+              {ex.result.url &&
+                (inHostFrame ? (
+                  <button className="ml-2 underline" onClick={() => saveLastExportAgain()}>
+                    {t('export.downloadAgain')}
+                  </button>
+                ) : (
+                  <a className="ml-2 underline" href={ex.result.url} download={ex.result.name}>
+                    {t('export.downloadAgain')}
+                  </a>
+                ))}
             </div>
           )}
           <div className="mt-2 flex flex-wrap gap-1">

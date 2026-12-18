@@ -130,6 +130,7 @@ export const de = {
   'export.saveTargetTip': 'Mit „Speicherort wählen“ wird direkt in die Datei gestreamt (spart Arbeitsspeicher).',
   'export.start': 'Export starten',
   'export.useFallback': 'Stattdessen {name} verwenden',
+  'export.localOnly': 'nur in der lokalen Version',
   'export.unsupported': 'nicht verfügbar',
   'export.videoCodec': 'Videocodec',
   'export.wav': 'WAV (nur Audio)',

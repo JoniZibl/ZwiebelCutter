@@ -9,6 +9,9 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB nicht verfügbar'));
+    // Manche abgesicherten Rahmen antworten nie – dann nach 4 s aufgeben
+    const timer = setTimeout(() => reject(new Error('IndexedDB antwortet nicht')), 4000);
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -16,8 +19,8 @@ function open(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => (clearTimeout(timer), resolve(req.result));
+    req.onerror = () => (clearTimeout(timer), reject(req.error));
   });
   return dbPromise;
 }

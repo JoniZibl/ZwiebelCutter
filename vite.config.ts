@@ -18,5 +18,7 @@ export default defineConfig({
       'Cross-Origin-Embedder-Policy': 'require-corp',
     },
   },
+  // relative Pfade: läuft unter jedem Unterpfad (GitHub Pages, Artefakt-Link, lokal)
+  base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
 });

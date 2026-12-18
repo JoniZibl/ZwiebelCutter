@@ -50,6 +50,17 @@ export async function codecSupport(width: number, height: number, fps: number) {
   return { video, audio };
 }
 
+import { hostSave, inHostFrame } from '../platform/host';
+
+let lastBlob: Blob | null = null;
+/** Letzten Export im claude.ai-Rahmen erneut anbieten */
+export async function saveLastExportAgain() {
+  const r = useExportStore.getState().result;
+  if (!lastBlob || !r) return;
+  const err = await hostSave(r.name, lastBlob);
+  if (err) useExportStore.getState().set({ error: err });
+}
+
 export async function startExport(project: Project, settings: ExportSettings, useSavePicker: boolean) {
   const st = useExportStore.getState();
   if (st.running) return;
@@ -63,9 +74,9 @@ export async function startExport(project: Project, settings: ExportSettings, us
   };
   try {
     if (settings.format === 'png') {
-      if (!w.showDirectoryPicker) throw new Error('PNG-Sequenzen benötigen die File System Access API (Chrome/Edge).');
+      if (!w.showDirectoryPicker || inHostFrame) throw new Error('PNG-Sequenzen benötigen die File System Access API (Chrome/Edge).');
       dir = await w.showDirectoryPicker({ mode: 'readwrite' });
-    } else if (useSavePicker && w.showSaveFilePicker) {
+    } else if (useSavePicker && w.showSaveFilePicker && !inHostFrame) {
       fileHandle = await w.showSaveFilePicker({ suggestedName: `${settings.fileName}.${ext}` });
     }
   } catch (e) {
@@ -96,14 +107,22 @@ export async function startExport(project: Project, settings: ExportSettings, us
       set({ phase: m.phase, done: m.done, total: m.total, speed: rate, etaSec: m.done > 3 ? (m.total - m.done) / rate : null });
     } else if (m.type === 'done') {
       let url = '';
+      let blob: Blob | null = null;
       if (m.opfsName) {
         const root = await navigator.storage.getDirectory();
-        const f = await (await root.getFileHandle(m.opfsName)).getFile();
-        url = URL.createObjectURL(f);
-      } else if (m.buffer) url = URL.createObjectURL(new Blob([m.buffer], { type: m.mime }));
+        blob = await (await root.getFileHandle(m.opfsName)).getFile();
+      } else if (m.buffer) blob = new Blob([m.buffer], { type: m.mime });
+      if (blob) {
+        url = URL.createObjectURL(blob);
+        lastBlob = blob;
+      }
       const seconds = (performance.now() - startedAt) / 1000;
       set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds } });
-      if (url && !fileHandle) {
+      if (url && !fileHandle && inHostFrame) {
+        // Im claude.ai-Rahmen: Datei über dessen Download-Dialog anbieten
+        const err = await hostSave(`${settings.fileName}.${ext}`, blob!);
+        if (err) set({ error: err });
+      } else if (url && !fileHandle) {
         const a = document.createElement('a');
         a.href = url;
         a.download = `${settings.fileName}.${ext}`;

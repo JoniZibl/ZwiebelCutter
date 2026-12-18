@@ -2,6 +2,7 @@
  * Anpassbare Tastaturkürzel. Bindungen werden als normalisierte Strings
  * gespeichert, z. B. "Ctrl+Shift+Z", "Space", "ArrowLeft".
  */
+import { safeStorage } from '../platform/host';
 import { create } from 'zustand';
 import type { TKey } from '../i18n';
 
@@ -82,7 +83,7 @@ const defaults = () => Object.fromEntries(COMMANDS.map((c) => [c.id, c.default])
 
 function load(): Record<CommandId, string[]> {
   try {
-    return { ...defaults(), ...JSON.parse(localStorage.getItem('zc.shortcuts') || '{}') };
+    return { ...defaults(), ...JSON.parse(safeStorage.get('zc.shortcuts') || '{}') };
   } catch {
     return defaults();
   }
@@ -92,11 +93,11 @@ export const useShortcuts = create<ShortcutState>((set, get) => ({
   bindings: load(),
   setBinding: (id, keys) => {
     const b = { ...get().bindings, [id]: keys };
-    localStorage.setItem('zc.shortcuts', JSON.stringify(b));
+    safeStorage.set('zc.shortcuts', JSON.stringify(b));
     set({ bindings: b });
   },
   reset: () => {
-    localStorage.removeItem('zc.shortcuts');
+    safeStorage.remove('zc.shortcuts');
     set({ bindings: defaults() });
   },
 }));

@@ -131,6 +131,7 @@ export const en: Record<keyof typeof de, string> = {
   'export.saveTargetTip': 'Choosing "Choose Location" streams directly to the file (saves memory).',
   'export.start': 'Start Export',
   'export.useFallback': 'Use {name} instead',
+  'export.localOnly': 'local version only',
   'export.unsupported': 'unavailable',
   'export.videoCodec': 'Video Codec',
   'export.wav': 'WAV (audio only)',

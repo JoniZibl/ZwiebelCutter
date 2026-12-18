@@ -3,6 +3,7 @@
  * geöffnete Projekte, Speichern/Öffnen als .zcproj (JSON). Mediendateien werden
  * nur referenziert (Dateihandles), nie kopiert.
  */
+import { hostSave, inHostFrame } from '../platform/host';
 import { makeProject } from '../core/defaults';
 import type { ID, Project } from '../core/types';
 import { engine } from '../engine/playbackEngine';
@@ -161,6 +162,12 @@ export async function saveProjectFile(saveAs = false) {
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') return;
     }
+  }
+  if (inHostFrame) {
+    // claude.ai-Rahmen erlaubt nur bekannte Endungen → als .json anbieten (lässt sich wieder öffnen)
+    const err = await hostSave(`${p.name}.json`, new Blob([serialize(p)], { type: 'application/json' }));
+    if (err) toast(err, 'error');
+    return;
   }
   const url = URL.createObjectURL(new Blob([serialize(p)], { type: 'application/json' }));
   const a = document.createElement('a');
