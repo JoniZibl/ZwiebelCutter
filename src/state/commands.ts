@@ -115,6 +115,12 @@ export function runCommand(id: CommandId) {
       return void A.pickAndImport();
     case 'addText':
       return A.addTextClip();
+    case 'palette':
+      return ui().set({ dialog: ui().dialog === 'palette' ? null : 'palette' });
+    case 'focusMode':
+      return A.toggleFocusMode();
+    case 'skimming':
+      return A.toggleSkimming();
   }
 }
 
@@ -133,6 +139,8 @@ export function installKeyboard() {
       return;
     }
     const combo = comboFromEvent(e);
+    // In Dialogen bleibt Tab die normale Fokus-Navigation
+    if (ui().dialog && combo === 'Tab') return;
     const cmd = commandForCombo(combo);
     if (!cmd) return;
     e.preventDefault();

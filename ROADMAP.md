@@ -92,3 +92,15 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - Federnde Knöpfe, weich einblendende Dialoge, Fenster und Meldungen; Lichtschnitt-Animation beim Schneiden
 - Leere Vorschau als Startbühne mit Drag & Drop; schlanker Wegweiser in der Timeline
 - Handy: Timeline und Fenster als übereinanderliegende Schichten, Werkzeuge als „Kiesel“
+
+## ✅ Phase 10 – Flow (fertig, bereit zum Testen)
+
+- ✅ Befehlssuche (Strg+K) mit deutschen Suchwörtern, Tastenkürzeln und „zuletzt benutzt“
+- ✅ Minileiste am ausgewählten Clip: Teilen, Tempo, Lautstärke, Duplizieren, Löschen, Mehr
+- ✅ Fokus-Modus (Tab) blendet die Seitenleisten aus
+- ✅ Clips gleiten bei jeder Positionsänderung (auch Rückgängig und Live-Zusammenarbeit)
+- ✅ Einfach-Modus: magnetisches Verschieben auf der Hauptspur – Lücke öffnet sich, alte Stelle schließt sich
+- ✅ Überfliegen: Vorschau folgt der Maus über der Timeline (S zum Ein/Aus)
+- ✅ „Rückgängig“ direkt in Lösch-Meldungen
+- ✅ Export-Moment: Zwiebel-Fortschritt, schwebende Fortschrittskarte, Abschluss mit Video, Teilen, erneut speichern
+- ⏭ Nicht enthalten: Klänge, anpassbarer Inspector, Minileiste auf dem Handy (dort gibt es die Werkzeugleiste)

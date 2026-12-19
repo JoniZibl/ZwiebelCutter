@@ -11,9 +11,12 @@ export type CommandId =
   | 'shuttleBack' | 'pause' | 'shuttleForward' | 'split' | 'undo' | 'redo' | 'copy' | 'cut' | 'paste'
   | 'save' | 'delete' | 'rippleDelete' | 'prevFrame' | 'nextFrame' | 'prevFrame10' | 'nextFrame10'
   | 'prevEdit' | 'nextEdit' | 'home' | 'end' | 'duplicate' | 'selectAll' | 'deselect' | 'zoomIn' | 'zoomOut'
-  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection' | 'nest' | 'exitNest';
+  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection' | 'nest' | 'exitNest' | 'palette' | 'focusMode' | 'skimming';
 
 export const COMMANDS: { id: CommandId; label: TKey; default: string[] }[] = [
+  { id: 'palette', label: 'cmd.palette', default: ['Ctrl+K'] },
+  { id: 'focusMode', label: 'cmd.focusMode', default: ['Tab'] },
+  { id: 'skimming', label: 'cmd.skimming', default: ['S'] },
   { id: 'playPause', label: 'cmd.playPause', default: ['Space'] },
   { id: 'selectTool', label: 'cmd.selectTool', default: ['A'] },
   { id: 'trimTool', label: 'cmd.trimTool', default: ['T'] },

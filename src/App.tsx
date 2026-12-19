@@ -1,5 +1,6 @@
 import { useT } from './i18n';
 import { Dialogs, Toasts } from './ui/dialogs/Dialogs';
+import { ExportMoment } from './ui/dialogs/ExportMoment';
 import { RemoteCursors } from './ui/collab/CollabUi';
 import { PageNav } from './ui/layout/PageNav';
 import { TopBar } from './ui/layout/TopBar';
@@ -22,6 +23,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
         <MobileApp banner={banner} />
         <RemoteCursors />
         <Dialogs />
+        <ExportMoment />
         <Toasts />
       </div>
     );
@@ -35,6 +37,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
       <PageNav />
       <RemoteCursors />
       <Dialogs />
+      <ExportMoment />
       <Toasts />
     </div>
   );

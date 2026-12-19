@@ -14,6 +14,7 @@ import { updateSettings } from '../../state/actions';
 import { useUiStore } from '../../state/uiStore';
 import { Badge, Button, Row, Select, Toggle } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { OnionProgress } from '../common/Brand';
 import { Viewer } from '../viewer/Viewer';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 
@@ -265,8 +266,15 @@ export function ExportPage() {
           </div>
           {ex.running ? (
             <div>
-              <div className="mb-1 h-2 overflow-hidden rounded-full bg-bg4">
-                <div className="h-full bg-accent transition-[width]" style={{ width: `${progress * 100}%` }} />
+              <div className="mb-2 flex items-center gap-3">
+                <OnionProgress p={progress} size={56} />
+                <div className="min-w-0 flex-1">
+                  <div className="zc-display text-[1.25rem] font-bold">{Math.floor(progress * 100)} %</div>
+                  <div className="text-[0.86rem] text-fg3">{t('moment.layering')}</div>
+                </div>
+              </div>
+              <div className="mb-1 h-1.5 overflow-hidden rounded-full bg-bg4">
+                <div className="h-full bg-gradient-to-r from-accent2 to-accenthi transition-[width]" style={{ width: `${progress * 100}%` }} />
               </div>
               <div className="mb-2 flex justify-between text-[0.88rem] text-fg2">
                 <span>

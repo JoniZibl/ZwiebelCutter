@@ -58,7 +58,11 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette';
+  /** Fokus-Modus: nur Vorschau und Timeline */
+  focusMode: boolean;
+  /** Überfliegen: Vorschau folgt der Maus über der Timeline */
+  skimming: boolean;
   /** Medium, dessen Format beim ersten Einfügen angeboten wird */
   matchMediaId: ID | null;
   /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */
@@ -74,7 +78,7 @@ interface UiState {
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref', 'skimming'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
@@ -121,6 +125,8 @@ export const useUiStore = create<UiState>((set) => ({
   currentFolder: null,
   sourceMediaId: null,
   dialog: null,
+  focusMode: false,
+  skimming: true,
   matchMediaId: null,
   timelineStack: [],
   layoutPref: 'auto',

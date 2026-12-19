@@ -32,6 +32,8 @@ const P: Record<string, string> = {
   plus: 'M8 3v10M3 8h10',
   minus: 'M3 8h10',
   close: 'M4 4l8 8M12 4l-8 8',
+  copy: 'M6 6h7.5v7.5H6zM3.5 10V2.5H10',
+  more: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
   search: 'M7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM10 10l3.5 3.5',
   grid: 'M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z',
   list: 'M5 4h8M5 8h8M5 12h8M3 4h.01M3 8h.01M3 12h.01',

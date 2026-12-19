@@ -19,6 +19,7 @@ import { formatBytes } from '../../core/time';
 import { toast } from '../../state/toastStore';
 import { TEMPLATE_IDS, templateInfo } from '../../core/projectTemplates';
 import { newProjectFromTemplate } from '../../state/projectTemplates';
+import { CommandPalette } from './CommandPalette';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -54,6 +55,7 @@ export function Dialogs() {
   if (d === 'multicam') return <MulticamDialog onClose={close} />;
   if (d === 'performance') return <PerformanceDialog onClose={close} />;
   if (d === 'templates') return <TemplatesDialog onClose={close} />;
+  if (d === 'palette') return <CommandPalette onClose={close} />;
   return null;
 }
 
@@ -314,7 +316,22 @@ export function Toasts() {
           className={`zc-pop pointer-events-auto max-w-96 rounded-2xl border px-3.5 py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${x.kind === 'error' ? 'border-danger/50 bg-[#2c1219]/95' : x.kind === 'warn' ? 'border-warn/50 bg-[#2a2014]/95' : 'border-[rgb(var(--zc-skin-hi)/0.1)] bg-bg3/95'}`}
           onClick={() => useToastStore.getState().remove(x.id)}
         >
-          {x.text}
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">{x.text}</span>
+            {x.action && (
+              <button
+                data-testid="toast-action"
+                className="zc-display shrink-0 rounded-full bg-accent/20 px-3 py-1 font-bold text-accenthi hover:bg-accent/35"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  x.action!.run();
+                  useToastStore.getState().remove(x.id);
+                }}
+              >
+                {x.action.label}
+              </button>
+            )}
+          </div>
         </div>
       ))}
     </div>

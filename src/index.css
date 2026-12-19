@@ -465,6 +465,33 @@ button:active:not(:disabled):not([data-nopress]) {
     transform: translateX(-100%);
   }
 }
+/* Export-Moment: Ringe lösen sich nach außen, wie Schichten einer aufgehenden Zwiebel */
+@keyframes zc-burst {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes zc-bloom {
+  0% {
+    transform: scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06) rotate(1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
 @keyframes zc-breathe {
   0%,
   100% {

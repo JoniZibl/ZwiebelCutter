@@ -18,6 +18,8 @@ interface ExportState {
   speed: number;
   result: { url: string; name: string; bytes: number; seconds: number } | null;
   error: string | null;
+  /** Export-Moment: nach einem direkten Export (nicht Warteschlange) feiern */
+  celebrate: boolean;
   set: (p: Partial<ExportState>) => void;
 }
 
@@ -31,6 +33,7 @@ export const useExportStore = create<ExportState>((set) => ({
   speed: 0,
   result: null,
   error: null,
+  celebrate: false,
   set: (p) => set(p),
 }));
 
@@ -61,6 +64,19 @@ export async function saveLastExportAgain() {
   if (!lastBlob || !r) return;
   const err = await hostSave(r.name, lastBlob);
   if (err) useExportStore.getState().set({ error: err });
+}
+
+/** Die zuletzt exportierte Datei (für Teilen / erneut speichern) */
+export function lastExportBlob() {
+  return lastBlob;
+}
+
+/** Letzten Export erneut speichern – im Browser als Download, in der App im Speicher, im claude.ai-Rahmen über dessen Dialog */
+export async function downloadLastExport() {
+  const r = useExportStore.getState().result;
+  if (!lastBlob || !r) return;
+  if (inHostFrame) return saveLastExportAgain();
+  await deliverFile(r.name, lastBlob, r.url || undefined);
 }
 
 /**
@@ -101,7 +117,7 @@ export async function startExport(project: Project, settings: ExportSettings, us
   worker?.terminate();
   worker = new Worker(new URL('./exportWorker.ts', import.meta.url), { type: 'module' });
   const startedAt = performance.now();
-  useExportStore.getState().set({ running: true, phase: 'video', done: 0, total: 0, startedAt, etaSec: null, result: null, error: null, speed: 0 });
+  useExportStore.getState().set({ running: true, phase: 'video', done: 0, total: 0, startedAt, etaSec: null, result: null, error: null, speed: 0, celebrate: false });
   worker.onmessage = async (e: MessageEvent<WorkerOut>) => {
     const m = e.data;
     const set = useExportStore.getState().set;
@@ -121,7 +137,7 @@ export async function startExport(project: Project, settings: ExportSettings, us
         lastBlob = blob;
       }
       const seconds = (performance.now() - startedAt) / 1000;
-      set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds } });
+      set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds }, celebrate: autoSave });
       if (!autoSave) {
         /* Warteschlange übernimmt */
       } else if (url && !fileHandle && inHostFrame) {

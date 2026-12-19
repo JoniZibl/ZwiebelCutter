@@ -50,3 +50,38 @@ export function OnionRings({ size = 140, className = '' }: { size?: number; clas
     </svg>
   );
 }
+
+/**
+ * Fortschritt als Zwiebel: Schicht für Schicht wächst sie von innen nach außen.
+ * Jeder Ring füllt sich als Bogen, sobald der Fortschritt ihn erreicht.
+ */
+export function OnionProgress({ p, size = 64, className = '' }: { p: number; size?: number; className?: string }) {
+  const rings = [0.26, 0.43, 0.61, 0.8, 1];
+  const n = rings.length;
+  return (
+    <svg viewBox="-60 -60 120 120" width={size} height={size} className={className} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
+      {rings.map((r, i) => {
+        const f = Math.max(0, Math.min(1, p * n - i));
+        return (
+          <g key={i} transform={`translate(0 ${(1 - r) * 4}) rotate(-90)`}>
+            <ellipse rx={50 * r} ry={54 * r} fill="none" stroke="#e59bc4" strokeOpacity={0.14} strokeWidth={5} />
+            {f > 0 && (
+              <ellipse
+                rx={50 * r}
+                ry={54 * r}
+                fill="none"
+                stroke={f >= 1 ? '#ff9dcb' : '#d0437f'}
+                strokeWidth={5}
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${f * 100} 100`}
+                style={{ transition: 'stroke-dasharray .3s linear' }}
+              />
+            )}
+          </g>
+        );
+      })}
+      <ellipse rx="6" ry="5.5" cy="3.6" fill="#fbe6ef" opacity={0.4 + 0.6 * p} />
+    </svg>
+  );
+}

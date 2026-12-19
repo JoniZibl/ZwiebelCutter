@@ -11,6 +11,8 @@ import { IconButton } from '../common/controls';
 import { rem, uiScale } from '../scale';
 import { Icon, type IconName } from '../common/Icon';
 import { RULER_H, TimelineView, type RowLayout } from './timelineView';
+import { usePlaybackStore } from '../../state/playbackStore';
+import { gainToDb } from '../../core/time';
 import { closeCompound, nestSelection, openCompound, unnestClip } from '../../state/compound';
 
 export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
@@ -127,6 +129,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
           <div ref={wrapRef} className="absolute inset-0 bottom-2.5" style={{ cursor }}>
             <canvas ref={canvasRef} className="block touch-none" />
           </div>
+          {!mobile && v && <MiniBar view={v} />}
           {Object.keys(tl.clips).length === 0 && (mobile ? <MobileEmpty /> : <EmptyGuide easy={easy} />)}
           <VScroll
             contentH={v ? v.contentHeight() - RULER_H : 1}
@@ -155,6 +158,124 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
         </div>
       </div>
       {menu && <ClipMenu {...menu} onClose={() => setMenu(null)} />}
+    </div>
+  );
+}
+
+function MiniBtn({ icon, label, onClick, disabled, active, testid }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean; active?: boolean; testid: string }) {
+  return (
+    <button
+      data-testid={testid}
+      title={label}
+      disabled={disabled}
+      className={`flex h-[1.9rem] w-[2.1rem] items-center justify-center rounded-[10px] transition-colors disabled:opacity-30 ${active ? 'bg-accent/30 text-fg' : 'text-fg2 hover:bg-bg4 hover:text-fg'}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={onClick}
+    >
+      <Icon name={icon} size={15} style={icon === 'more' ? { strokeWidth: 2.6 } : undefined} />
+    </button>
+  );
+}
+
+/**
+ * Minileiste am ausgewählten Clip: die fünf häufigsten Handgriffe direkt dort,
+ * wo man hinschaut. „Mehr“ öffnet den Inspector.
+ */
+function MiniBar({ view }: { view: TimelineView }) {
+  const t = useT();
+  const sel = useUiStore((s) => s.selection);
+  const tl = useTimeline();
+  useUiStore((s) => s.zoom);
+  const [pop, setPop] = useState<null | 'speed' | 'volume'>(null);
+  // Primärer Clip: bevorzugt Bild/Text vor verknüpftem Ton
+  const ids = sel.filter((id) => tl.clips[id]);
+  const primary = ids.find((id) => tl.tracks.find((tr) => tr.id === tl.clips[id].trackId)?.kind === 'video') ?? ids[0];
+  const clip = primary ? tl.clips[primary] : undefined;
+  const inside = usePlaybackStore((s) => !!clip && s.frame > clip.start && s.frame < clip.start + clip.duration);
+  useEffect(() => setPop(null), [primary]);
+  if (!clip || view.dragging) return null;
+  const r = view.clipRect(clip.id);
+  if (!r) return null;
+  const hasMedia0 = clip.kind === 'media' || clip.kind === 'compound';
+  const BAR_W = (hasMedia0 ? 6 : 4) * 34 + 16,
+    BAR_H = 38;
+  const cx = Math.max(r.x, 0) + Math.min(r.w, view.w - Math.max(r.x, 0)) / 2;
+  if (r.x + r.w < 0 || r.x > view.w) return null;
+  const left = Math.max(6, Math.min(view.w - BAR_W - 6, cx - BAR_W / 2));
+  const above = r.y - BAR_H - 6 >= RULER_H;
+  const top = above ? r.y - BAR_H - 6 : r.y + r.h + 4;
+  if (top + BAR_H > view.h || top < 0) return null;
+  const all = [...expandSelection(tl, ids, ui().linkedSelection)];
+  const audioIds = all.filter((id) => tl.tracks.find((tr) => tr.id === tl.clips[id]?.trackId)?.kind === 'audio');
+  const volTargets = audioIds.length ? audioIds : all;
+  const vol = tl.clips[volTargets[0]]?.props.volume ?? 1;
+  const hasMedia = clip.kind === 'media' || clip.kind === 'compound';
+  return (
+    <div
+      data-testid="minibar"
+      key={clip.id}
+      className="zc-pop absolute z-20 flex items-center gap-0.5 rounded-[14px] border border-[rgb(var(--zc-skin-hi)/0.1)] bg-bg2/95 p-[3px] shadow-[0_10px_30px_-8px_rgb(0_0_0/0.8)] backdrop-blur-md"
+      style={{ left: rem(left), top: rem(top) }}
+    >
+      <MiniBtn testid="mini-split" icon="cut" label={`${t('mini.split')} (Ctrl+B)`} disabled={!inside} onClick={() => A.splitAtPlayhead()} />
+      {hasMedia && <MiniBtn testid="mini-speed" icon="forward" label={t('mini.speed')} active={pop === 'speed'} onClick={() => setPop(pop === 'speed' ? null : 'speed')} />}
+      {hasMedia && <MiniBtn testid="mini-volume" icon={vol === 0 ? 'mute' : 'speaker'} label={t('mini.volume')} active={pop === 'volume'} onClick={() => setPop(pop === 'volume' ? null : 'volume')} />}
+      <MiniBtn testid="mini-duplicate" icon="copy" label={`${t('mini.duplicate')} (Ctrl+D)`} onClick={() => A.duplicateSelection()} />
+      <MiniBtn testid="mini-delete" icon="trash" label={`${t('mini.delete')} (Entf)`} onClick={() => A.deleteSelection(false)} />
+      <div className="mx-0.5 h-5 w-px bg-line2" />
+      <MiniBtn
+        testid="mini-more"
+        icon="more"
+        label={t('mini.more')}
+        onClick={() =>
+          ui().set({
+            panels: { ...ui().panels, right: true },
+            focusMode: false,
+          })
+        }
+      />
+      {pop && (
+        <div
+          className="zc-pop absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-[14px] border border-[rgb(var(--zc-skin-hi)/0.1)] bg-bg2 p-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.8)]"
+          style={above ? { bottom: 'calc(100% + 6px)' } : { top: 'calc(100% + 6px)' }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {pop === 'speed' &&
+            [0.25, 0.5, 1, 1.5, 2, 3].map((sp) => (
+              <button
+                key={sp}
+                data-testid={`mini-speed-${sp}`}
+                className={`zc-display h-8 rounded-[10px] px-2.5 text-[0.95rem] font-semibold ${Math.abs(clip.speed - sp) < 1e-3 ? 'zc-primary' : 'text-fg2 hover:bg-bg4 hover:text-fg'}`}
+                onClick={() => A.setSpeed(clip.id, sp)}
+              >
+                {ui().lang === 'de' ? String(sp).replace('.', ',') : sp}×
+              </button>
+            ))}
+          {pop === 'volume' && (
+            <div className="flex w-60 items-center gap-2 px-1">
+              <button
+                data-testid="mini-mute"
+                className={`zc-display h-8 rounded-[10px] px-2 text-[0.9rem] font-semibold ${vol === 0 ? 'zc-primary' : 'text-fg2 hover:bg-bg4'}`}
+                onClick={() => A.setClipProp(volTargets, 'volume', vol === 0 ? 1 : 0)}
+              >
+                {t('mini.mute')}
+              </button>
+              <input
+                type="range"
+                className="zc-range min-w-0 flex-1"
+                min={0}
+                max={2}
+                step={0.01}
+                value={vol}
+                onPointerDown={() => useProjectStore.getState().beginGesture()}
+                onPointerUp={() => useProjectStore.getState().endGesture(t('prop.volume'))}
+                onChange={(e) => A.setClipProp(volTargets, 'volume', parseFloat(e.target.value), true)}
+              />
+              <span className="tc w-12 text-right text-[0.82rem] text-fg2">{vol === 0 ? '−∞' : `${gainToDb(vol) >= 0 ? '+' : ''}${gainToDb(vol).toFixed(1)}`}</span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

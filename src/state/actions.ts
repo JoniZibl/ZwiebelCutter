@@ -247,6 +247,7 @@ export function removeMedia(ids: ID[]) {
     }
     return { ...p, media, timelines };
   });
+  undoToast(t(ids.length === 1 ? 'flow.mediaRemovedOne' : 'flow.mediaRemovedMany', { n: ids.length }));
 }
 
 export function toggleFavorite(id: ID) {
@@ -495,8 +496,27 @@ export function deleteSelection(ripple: boolean) {
     }
     return;
   }
+  const n = expandSelection(getTimeline(), sel, ui().linkedSelection).size;
   store().commitTimeline(ripple ? t('undo.rippleDelete') : t('undo.delete'), (tl) => deleteClips(tl, [...expandSelection(tl, sel, ui().linkedSelection)], ripple));
   ui().select([]);
+  undoToast(t(n === 1 ? 'flow.deletedOne' : 'flow.deletedMany', { n }));
+}
+
+/** Meldung mit „Rückgängig“-Knopf nach Änderungen, die man leicht bereut */
+export function undoToast(text: string) {
+  toast(text, 'info', { label: t('cmd.undo'), run: () => store().undo() });
+}
+
+export function toggleFocusMode() {
+  const on = !ui().focusMode;
+  ui().set({ focusMode: on });
+  if (on) toast(t('flow.focusOn'));
+}
+
+export function toggleSkimming() {
+  const on = !ui().skimming;
+  ui().set({ skimming: on });
+  toast(t(on ? 'flow.skimOn' : 'flow.skimOff'));
 }
 
 let clipboard: { clips: Clip[]; base: number } | null = null;
@@ -696,7 +716,7 @@ export function removeTrack(id: ID) {
     const clips = { ...tl.clips };
     for (const k in clips) if (clips[k].trackId === id) delete clips[k];
     return { ...tl, tracks: tl.tracks.filter((x) => x.id !== id), clips };
-  });
+  });  undoToast(t('flow.trackRemoved', { name: tr.name }));
 }
 
 export function updateTrack(id: ID, patch: Partial<Timeline['tracks'][number]>, live = false) {

@@ -69,6 +69,21 @@ Eine rote Zwiebel besteht aus Schichten – genau wie jeder Videoschnitt. Darauf
 - **Leere Projekte:** Statt eines schwarzen Rechtecks zeigt die Vorschau den Zwiebel-Querschnitt mit dem nächsten Schritt. Dateien kann man direkt dorthin ziehen.
 - **Barrierearm:** Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen. Das frühere, kühle Farbthema „Graphit“ gibt es weiter in den Einstellungen.
 
+## Bediengefühl: „Flow“
+
+Kleine Dinge, damit sich Schneiden leicht anfühlt:
+
+- **Befehlssuche (Strg+K / ⌘K):** Tippe, was du tun willst – „teilen“, „Farbe“, „Untertitel“, „langsamer“. Pfeile wählen, Enter führt aus. Zuletzt benutzte Befehle stehen oben, Tastenkürzel stehen daneben.
+- **Minileiste am Clip:** Über dem ausgewählten Clip erscheinen Teilen, Tempo, Lautstärke, Duplizieren, Löschen und „Mehr“ (öffnet den Inspector).
+- **Fokus-Modus (Tab):** Seitenleisten gleiten weg, nur Vorschau und Timeline bleiben. Tab holt sie zurück.
+- **Clips gleiten:** Verschieben, Löschen, Rückgängig – Clips bewegen sich weich an ihren neuen Platz, statt zu springen.
+- **Lücke öffnet sich (Einfach-Modus):** Zieht man einen Clip auf der Hauptspur, schließt sich seine alte Stelle und an der neuen öffnet sich Platz; die Nachbarn rücken zur Seite. Nichts wird überschrieben. Mit Strg gedrückt wird wie gewohnt überschrieben. Im Profi-Modus bleibt das Verhalten wie bisher (Strg = einfügen).
+- **Überfliegen (S):** Die Vorschau zeigt das Bild unter der Maus, ohne den Abspielkopf zu bewegen. Nur mit Maus, nicht beim Abspielen.
+- **Rückgängig in Meldungen:** Nach dem Löschen von Clips, Spuren oder Medien steht „Rückgängig“ direkt in der Meldung.
+- **Export-Moment:** Der Fortschritt wächst als Zwiebel Schicht für Schicht (auch als kleine Karte, wenn man weiterschneidet). Danach: das fertige Video zum Anschauen, Teilen (wo der Browser das kann) und erneutes Speichern.
+
+Ehrlich: Einen Ordner im Dateisystem öffnen kann eine Webseite nicht – deshalb steht im Export-Moment, wo die Datei liegt. „Teilen“ erscheint nur, wenn der Browser Dateien teilen kann (meist Android und Safari, selten am Desktop).
+
 ## Browser-Unterstützung
 
 | Browser | Status |

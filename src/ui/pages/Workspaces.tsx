@@ -24,16 +24,19 @@ function PanelHeader({ title }: { title: string }) {
 function Layout({ left, center, right, timeline = true }: { left?: ReactNode; center: ReactNode; right?: ReactNode; timeline?: boolean }) {
   const panels = useUiStore((s) => s.panels);
   const sizes = useUiStore((s) => s.sizes);
+  const focus = useUiStore((s) => s.focusMode);
+  // Fokus-Modus: Seitenleisten gleiten weg (bleiben aber montiert, Zustand bleibt erhalten)
+  const side = (w: number) => ({ width: focus ? 0 : rem(w), opacity: focus ? 0 : 1, borderWidth: focus ? 0 : undefined, transition: 'width .28s var(--zc-ease), opacity .2s var(--zc-ease)' });
   const resize = (k: keyof typeof sizes, d: number, min: number, max: number) => ui().set({ sizes: { ...ui().sizes, [k]: Math.max(min, Math.min(max, ui().sizes[k] + d / uiScale())) } });
   return (
     <div className="flex h-full min-h-0 flex-col px-2 pb-1">
       <div className="flex min-h-0 flex-1">
         {left && panels.left && (
           <>
-            <div data-collab="left" style={{ width: rem(sizes.left) }} className="zc-card min-w-0 shrink-0">
-              {left}
+            <div data-collab="left" data-testid="panel-left" style={side(sizes.left)} className="zc-card min-w-0 shrink-0 overflow-hidden" inert={focus || undefined}>
+              <div className="h-full" style={{ width: rem(sizes.left) }}>{left}</div>
             </div>
-            <Splitter dir="h" onDrag={(d) => resize('left', d, 200, 700)} />
+            {!focus && <Splitter dir="h" onDrag={(d) => resize('left', d, 200, 700)} />}
           </>
         )}
         <div data-collab="center" className="zc-card min-w-0 flex-1">
@@ -41,9 +44,9 @@ function Layout({ left, center, right, timeline = true }: { left?: ReactNode; ce
         </div>
         {right && panels.right && (
           <>
-            <Splitter dir="h" onDrag={(d) => resize('right', -d, 240, 600)} />
-            <div data-collab="right" style={{ width: rem(sizes.right) }} className="zc-card flex min-w-0 shrink-0 flex-col">
-              {right}
+            {!focus && <Splitter dir="h" onDrag={(d) => resize('right', -d, 240, 600)} />}
+            <div data-collab="right" data-testid="panel-right" style={side(sizes.right)} className="zc-card min-w-0 shrink-0 overflow-hidden" inert={focus || undefined}>
+              <div className="flex h-full flex-col" style={{ width: rem(sizes.right) }}>{right}</div>
             </div>
           </>
         )}

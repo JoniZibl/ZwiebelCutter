@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeClip, makeTimeline } from './defaults';
-import { bladeAt, clearRange, clipEnd, deleteClips, moveClips, rollEdit, slideClip, slipClip, splitClip, trimClips, type MediaLookup } from './timelineOps';
+import { bladeAt, clearRange, clipEnd, deleteClips, magneticMoveClips, moveClips, rollEdit, slideClip, slipClip, splitClip, trimClips, type MediaLookup } from './timelineOps';
 import type { MediaItem, Timeline } from './types';
 
 const FPS = 30;
@@ -110,5 +110,19 @@ describe('timelineOps', () => {
       [60, 30],
       [90, 60],
     ]);
+  });
+
+  it('magneticMoveClips tauscht Clips: Lücke schließt sich, Nachbar rückt zur Seite', () => {
+    const { tl, v } = setup();
+    const res = magneticMoveClips(tl, { ids: ['c1'], dFrames: 100, dVideoTrack: 0, dAudioTrack: 0, copy: false, anchorTrack: v }, FPS);
+    expect(res.clips.c2.start).toBe(0);
+    expect(res.clips.c1.start).toBe(60);
+    expect(res.clips.c3.start).toBe(0); // andere Spur bleibt
+    const back = magneticMoveClips(tl, { ids: ['c2'], dFrames: -80, dVideoTrack: 0, dAudioTrack: 0, copy: false, anchorTrack: v }, FPS);
+    expect(back.clips.c2.start).toBe(0);
+    expect(back.clips.c1.start).toBe(60);
+    // nichts überlappt
+    const vs = Object.values(back.clips).filter((c) => c.trackId === v).sort((a, b) => a.start - b.start);
+    for (let k = 1; k < vs.length; k++) expect(vs[k].start).toBeGreaterThanOrEqual(clipEnd(vs[k - 1]));
   });
 });

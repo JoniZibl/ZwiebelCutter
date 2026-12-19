@@ -31,6 +31,8 @@ export function TopBar() {
   const lang = useUiStore((s) => s.lang);
   const panels = useUiStore((s) => s.panels);
   const snapping = useUiStore((s) => s.snapping);
+  const focusMode = useUiStore((s) => s.focusMode);
+  const skimming = useUiStore((s) => s.skimming);
   const [editing, setEditing] = useState(false);
   const canInstall = usePwa((s) => s.canInstall);
 
@@ -107,6 +109,8 @@ export function TopBar() {
           { label: t('menu.panelTimeline'), checked: panels.timeline, onClick: () => ui().set({ panels: { ...panels, timeline: !panels.timeline } }) },
           { label: t('menu.sourceMonitor'), checked: useUiStore.getState().showSourceMonitor, onClick: () => ui().set({ showSourceMonitor: !ui().showSourceMonitor }) },
           { separator: true },
+          { label: t('cmd.focusMode'), shortcut: 'Tab', checked: focusMode, onClick: () => runCommand('focusMode') },
+          { label: t('cmd.skimming'), shortcut: 'S', checked: skimming, onClick: () => runCommand('skimming') },
           { label: t('cmd.fullscreen'), shortcut: 'F', onClick: () => runCommand('fullscreen') },
           { label: t('m.mobileView'), onClick: () => ui().set({ layoutPref: 'mobile' }) },
           { label: t('menu.resetLayout'), onClick: () => ui().set({ panels: { left: true, right: true, timeline: true }, sizes: { left: 300, right: 320, timeline: 300 } }) },
@@ -115,6 +119,7 @@ export function TopBar() {
       <Menu
         label={t('menu.help')}
         items={[
+          { label: t('cmd.palette'), shortcut: 'Ctrl+K', onClick: () => runCommand('palette') },
           { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
           { label: t('menu.about'), onClick: () => ui().set({ dialog: 'about' }) },
         ]}
@@ -145,6 +150,16 @@ export function TopBar() {
         </span>
       </div>
 
+      <button
+        data-testid="palette-open"
+        className="mr-1 flex h-8 items-center gap-2 rounded-full border border-line px-3 text-[0.92rem] text-fg3 hover:border-accent/50 hover:text-fg"
+        title={`${t('cmd.palette')} (Ctrl+K)`}
+        onClick={() => runCommand('palette')}
+      >
+        <Icon name="search" size={13} />
+        <span className="hidden lg:inline">{t('cmd.palette')}</span>
+        <kbd className="rounded bg-bg3 px-1 font-mono text-[0.72rem]">Ctrl K</kbd>
+      </button>
       <CollabButton />
       <div className="mx-1 h-5 w-px bg-white/10" />
       <IconButton icon="undo" title={`${t('cmd.undo')} (Ctrl+Z)${undoLabel ? ': ' + undoLabel : ''}`} disabled={!canUndo} onClick={() => runCommand('undo')} />

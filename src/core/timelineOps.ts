@@ -254,6 +254,99 @@ export function moveClips(tl: Timeline, p: MoveParams, fps: number): Timeline {
   return { ...tl, clips };
 }
 
+/**
+ * Magnetisches Verschieben (Einfach-Modus, Hauptspur): Die Clips werden an der
+ * alten Stelle herausgenommen (die Lücke schließt sich) und an der nächsten
+ * Clipgrenze eingefügt – die Nachbarn rücken zur Seite. Nichts wird überschrieben.
+ * `anchorTrack` ist die Spur, auf der die Einfügestelle gesucht wird.
+ */
+export function magneticMoveClips(tl: Timeline, p: MoveParams & { anchorTrack: ID }, fps: number): Timeline {
+  const locked = lockedTrackIds(tl);
+  const moving = p.ids.map((id) => tl.clips[id]).filter((c) => c && !locked.has(c.trackId));
+  if (!moving.length) return tl;
+  const blockStart = Math.min(...moving.map((c) => c.start));
+  const blockEnd = Math.max(...moving.map(clipEnd));
+  const len = blockEnd - blockStart;
+  let clips = { ...tl.clips };
+  // 1) herausnehmen und Lücke auf den Quellspuren schließen
+  const removedByTrack = new Map<ID, Clip[]>();
+  if (!p.copy) {
+    for (const c of moving) {
+      delete clips[c.id];
+      removedByTrack.set(c.trackId, [...(removedByTrack.get(c.trackId) ?? []), c]);
+    }
+    for (const [trackId, list] of removedByTrack) {
+      for (const r of [...list].sort((a, b) => b.start - a.start)) {
+        for (const id in clips) {
+          const o = clips[id];
+          if (o.trackId === trackId && o.start >= clipEnd(r)) clips[id] = { ...o, start: o.start - r.duration };
+        }
+      }
+    }
+  }
+  // Zielposition (in alten Koordinaten) in die geschlossene Spur umrechnen
+  const anchorRemoved = removedByTrack.get(p.anchorTrack) ?? [];
+  const map = (f: number) => {
+    let out = f;
+    for (const r of anchorRemoved) {
+      if (f >= clipEnd(r)) out -= r.duration;
+      else if (f > r.start) out -= f - r.start;
+    }
+    return out;
+  };
+  const d = Math.max(-blockStart, p.dFrames);
+  const center = map(blockStart + d + len / 2);
+  const left = Math.max(0, map(blockStart + d));
+  const onAnchor = Object.values(clips)
+    .filter((c) => c.trackId === p.anchorTrack)
+    .sort((a, b) => a.start - b.start);
+  let ins = left;
+  const hit = onAnchor.find((c) => c.start <= center && clipEnd(c) > center);
+  if (hit) ins = center < hit.start + hit.duration / 2 ? hit.start : clipEnd(hit);
+  else {
+    // In einer Lücke: nicht in den Clip davor ragen
+    const prevEnd = onAnchor.filter((c) => clipEnd(c) <= center).reduce((m, c) => Math.max(m, clipEnd(c)), 0);
+    ins = Math.max(prevEnd, Math.round(left));
+  }
+  ins = Math.round(ins);
+  // 2) Platz schaffen und einsetzen
+  const placed: Clip[] = [];
+  const linkMap = new Map<ID, ID>();
+  const groupMap = new Map<ID, ID>();
+  for (const c of moving) {
+    const kind = trackById(tl, c.trackId)?.kind;
+    let trackId = shiftTrack(tl, c.trackId, kind === 'video' ? p.dVideoTrack : p.dAudioTrack);
+    if (locked.has(trackId)) trackId = c.trackId;
+    let nc: Clip = { ...c, start: ins + (c.start - blockStart), trackId };
+    if (p.copy) {
+      const linkId = c.linkId ? linkMap.get(c.linkId) ?? (linkMap.set(c.linkId, uid('l')), linkMap.get(c.linkId)!) : null;
+      const groupId = c.groupId ? groupMap.get(c.groupId) ?? (groupMap.set(c.groupId, uid('g')), groupMap.get(c.groupId)!) : null;
+      nc = { ...nc, id: uid('c'), linkId, groupId };
+    }
+    placed.push(nc);
+  }
+  for (const trackId of new Set(placed.map((c) => c.trackId))) {
+    for (const id in clips) {
+      const c = clips[id];
+      if (c.trackId === trackId && c.start < ins && clipEnd(c) > ins) {
+        const parts = splitClip(c, ins, fps);
+        if (parts) {
+          delete clips[id];
+          clips[parts[0].id] = parts[0];
+          clips[parts[1].id] = parts[1];
+        }
+      }
+    }
+    for (const id in clips) {
+      const c = clips[id];
+      if (c.trackId === trackId && c.start >= ins) clips[id] = { ...c, start: c.start + len };
+    }
+  }
+  clips = { ...clips };
+  for (const c of placed) clips[c.id] = c;
+  return { ...tl, clips };
+}
+
 /** Grenzen für einen Trim (nicht-Ripple): Nachbarclips und Quellmaterial */
 export function trimLimits(tl: Timeline, c: Clip, edge: 'left' | 'right', fps: number, media: MediaLookup, ripple: boolean): [number, number] {
   const handles = handleFrames(c, edge, fps, media);

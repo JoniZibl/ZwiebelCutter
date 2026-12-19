@@ -6,7 +6,7 @@
  */
 import { openCompound } from '../../state/compound';
 import { feelCut, onCut } from '../feel';
-import { clipEnd, expandSelection, findSnap, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
+import { clipEnd, expandSelection, findSnap, magneticMoveClips, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
 import type { Clip, ID, Project, Timeline, Track } from '../../core/types';
 import { engine } from '../../engine/playbackEngine';
 import { clipsByTrack, findClipAt } from '../../engine/renderGraph';
@@ -82,7 +82,7 @@ let C = readColors();
 
 type DragState =
   | { kind: 'scrub' }
-  | { kind: 'move'; tl0: Timeline; ids: ID[]; x0: number; y0: number; trackIdx0: number; trackKind: Track['kind']; copy: boolean; started: boolean }
+  | { kind: 'move'; tl0: Timeline; id: ID; ids: ID[]; x0: number; y0: number; trackIdx0: number; trackKind: Track['kind']; copy: boolean; started: boolean }
   | { kind: 'trim'; tl0: Timeline; ids: ID[]; edge: 'left' | 'right'; x0: number; ripple: boolean; edgeFrame: number }
   | { kind: 'roll'; tl0: Timeline; left: ID; right: ID; x0: number; edgeFrame: number }
   | { kind: 'slip'; tl0: Timeline; id: ID; x0: number }
@@ -114,7 +114,19 @@ export class TimelineView {
   private trackCount = 0;
   private raf = 0;
   private preview: Timeline | null = null;
-  private drag: DragState | null = null;
+  private _drag: DragState | null = null;
+  private get drag() {
+    return this._drag;
+  }
+  private set drag(d: DragState | null) {
+    const changed = !d !== !this._drag;
+    this._drag = d;
+    if (changed) this.onLayout();
+  }
+  /** Läuft gerade eine Zieh-Geste? (Minileiste ausblenden) */
+  get dragging() {
+    return !!this._drag && this._drag.kind !== 'scrub';
+  }
   private snapLine: number | null = null;
   private hover: { x: number; y: number } | null = null;
   private dropGhost: { frame: number; trackId: ID; len: number } | null = null;
@@ -132,6 +144,12 @@ export class TimelineView {
   private inertia = 0;
   /** Laufende Schnitt-Animationen (Lichtschnitt an der Schnittstelle) */
   private cuts: { frame: number; t0: number }[] = [];
+  /** Gleiten: zuletzt gezeichnete Position je Clip + laufende Animationen */
+  private glide = new Map<ID, { start: number; y: number; trackId: ID; toStart: number; toY: number; fromStart: number; fromY: number; t0: number }>();
+  private glideTl = '';
+  private reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Überfliegen: Frame unter der Maus (Vorschau folgt, Playhead bleibt) */
+  skimFrame: number | null = null;
   onContextMenu: (x: number, y: number, clipId: ID | null) => void = () => {};
   onLayout: () => void = () => {};
   onCursor: (c: string) => void = () => {};
@@ -183,6 +201,7 @@ export class TimelineView {
     canvas.addEventListener('pointercancel', this.onPointerUp);
     canvas.addEventListener('pointerleave', () => {
       this.hover = null;
+      this.skim(null);
       this.invalidate();
     });
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
@@ -353,6 +372,28 @@ export class TimelineView {
     }
   }
 
+  /** Rechteck eines Clips in Designpixeln relativ zur Canvas (für die Minileiste) */
+  clipRect(id: ID): { x: number; y: number; w: number; h: number } | null {
+    const c = this.tl.clips[id];
+    if (!c) return null;
+    const r = this.layout().find((row) => row.track.id === c.trackId);
+    if (!r) return null;
+    const x = this.frameToX(c.start);
+    return { x, y: r.y - this.scrollY, w: c.duration * this.zoom, h: r.h };
+  }
+
+  /** Überfliegen: Vorschau zeigt das Bild unter der Maus, ohne den Playhead zu bewegen */
+  private skim(x: number | null) {
+    const on = x !== null && ui().skimming && !playback().playing && !this.drag && ui().tool !== 'blade';
+    const f = on ? Math.max(0, Math.round(this.xToFrame(x!))) : null;
+    if (f === this.skimFrame) return;
+    const was = this.skimFrame;
+    this.skimFrame = f;
+    if (f !== null) engine.requestRender(f, true);
+    else if (was !== null) engine.requestRender(playback().frame, true);
+    this.invalidate();
+  }
+
   invalidate() {
     if (this.raf) return;
     this.raf = requestAnimationFrame(() => {
@@ -409,7 +450,19 @@ export class TimelineView {
       ctx.fillRect(a, RULER_H, b - a, h);
     }
 
-    // Clips (nur sichtbare)
+    // Clips (nur sichtbare) – Positionsänderungen gleiten statt zu springen
+    const now = performance.now();
+    const tlKey = p.activeTimelineId;
+    if (tlKey !== this.glideTl) (this.glide.clear(), (this.glideTl = tlKey));
+    // Clips, die gerade der Maus folgen (oder getrimmt werden), gleiten nicht
+    const still = new Set<ID>();
+    const dd = this.drag;
+    if (dd && dd.kind !== 'move' && dd.kind !== 'marquee' && dd.kind !== 'pan' && dd.kind !== 'scrub') for (const id in tl.clips) still.add(id);
+    else if (dd?.kind === 'move' && dd.started) {
+      for (const id of expandSelection(dd.tl0, dd.ids, ui().linkedSelection)) still.add(id);
+      for (const id in tl.clips) if (!dd.tl0.clips[id]) still.add(id); // Kopien / geteilte Teile
+    }
+    const nextGlide: typeof this.glide = new Map();
     ctx.font = '650 11.5px "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     for (const r of rows) {
@@ -427,13 +480,16 @@ export class TimelineView {
       for (let i = lo; i < list.length; i++) {
         const c = list[i];
         if (c.start > f1) break;
-        this.drawClip(c, r, y, sel.has(c.id), fps, zoom);
+        const g = this.glideClip(c, r, now, still, nextGlide);
+        if (g) this.drawClip(g.c, r, g.y, sel.has(c.id), fps, zoom);
+        else this.drawClip(c, r, y, sel.has(c.id), fps, zoom);
       }
       if (r.track.muted) {
         ctx.fillStyle = 'rgba(10,10,12,0.45)';
         ctx.fillRect(0, y, w, r.h - 1);
       }
     }
+    this.glide = nextGlide;
     this.drawRemoteSelections(rows);
     // Drop-Vorschau
     if (this.dropGhost) {
@@ -483,6 +539,20 @@ export class TimelineView {
       ctx.stroke();
     }
     this.drawRemotePlayheads();
+    // Überfliegen-Linie
+    if (this.skimFrame !== null && !this.drag) {
+      const sx = Math.round(this.frameToX(this.skimFrame)) + 0.5;
+      ctx.strokeStyle = 'rgba(255,214,234,0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx, RULER_H - 8);
+      ctx.lineTo(sx, h);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,214,234,0.85)';
+      ctx.beginPath();
+      ctx.arc(sx, RULER_H - 8, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Playhead
     const px = Math.round(this.frameToX(playback().frame)) + 0.5;
     if (px >= -10 && px <= w + 10) {
@@ -511,6 +581,38 @@ export class TimelineView {
       ctx.bezierCurveTo(px - 3, t0 + 8, px - 3, t0 + 16, px, t0 + 20);
       ctx.stroke();
     }
+  }
+
+  /**
+   * Gleiten: Hat sich Start oder Spur eines Clips seit dem letzten Bild geändert,
+   * wird er ~180 ms lang weich zur neuen Position animiert.
+   */
+  private glideClip(c: Clip, r: RowLayout, now: number, still: Set<ID>, next: typeof this.glide): { c: Clip; y: number } | null {
+    const prev = this.glide.get(c.id);
+    const DUR = 180;
+    let e = prev;
+    if (!prev || this.reduceMotion || still.has(c.id)) {
+      next.set(c.id, { start: c.start, y: r.y, trackId: c.trackId, toStart: c.start, toY: r.y, fromStart: c.start, fromY: r.y, t0: 0 });
+      return null;
+    }
+    if (prev.toStart !== c.start || prev.trackId !== c.trackId) {
+      // neues Ziel: von der aktuell sichtbaren Position aus starten
+      const far = Math.abs((c.start - prev.start) * this.zoom) > this.w * 1.5;
+      e = { start: prev.start, y: prev.y, trackId: c.trackId, toStart: c.start, toY: r.y, fromStart: far ? c.start : prev.start, fromY: prev.trackId === c.trackId ? r.y : prev.y, t0: now };
+    } else e = { ...prev, toY: r.y, fromY: prev.fromY === prev.toY ? r.y : prev.fromY };
+    const k = e.t0 ? Math.min(1, (now - e.t0) / DUR) : 1;
+    const ease = 1 - Math.pow(1 - k, 3);
+    e.start = e.fromStart + (e.toStart - e.fromStart) * ease;
+    e.y = e.fromY + (e.toY - e.fromY) * ease;
+    if (k >= 1) {
+      e.fromStart = e.toStart;
+      e.fromY = e.toY;
+      e.t0 = 0;
+    }
+    next.set(c.id, e);
+    if (k >= 1) return null;
+    this.invalidate();
+    return { c: { ...c, start: e.start }, y: e.y - this.scrollY };
   }
 
   /** Schnitt: ein heller Lichtschnitt, der von oben durchfährt und mit einem Glühen verklingt */
@@ -1088,6 +1190,7 @@ export class TimelineView {
   };
 
   private onDown = (e: PointerEvent) => {
+    this.skim(null);
     const rect = this.canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) / this.k,
       y = (e.clientY - rect.top) / this.k;
@@ -1168,6 +1271,7 @@ export class TimelineView {
       this.drag = {
         kind: 'move',
         tl0: tl,
+        id,
         ids: selection.length ? selection : [id],
         x0: x,
         y0: y,
@@ -1203,6 +1307,7 @@ export class TimelineView {
     if (!d) {
       this.onCursor(this.cursorFor(x, y, e.altKey));
       if (ui().tool === 'blade') this.invalidate();
+      this.skim(e.pointerType === 'mouse' ? x : null);
       return;
     }
     switch (d.kind) {
@@ -1231,11 +1336,15 @@ export class TimelineView {
           const list = d.tl0.tracks.filter((t) => t.kind === d.trackKind);
           dTrack = list.findIndex((t) => t.id === row.track.id) - d.trackIdx0;
         }
-        this.preview = moveClips(
-          d.tl0,
-          { ids, dFrames: df, dVideoTrack: d.trackKind === 'video' ? dTrack : 0, dAudioTrack: d.trackKind === 'audio' ? dTrack : 0, copy: d.copy || e.altKey, insert: e.ctrlKey || e.metaKey },
-          fps,
-        );
+        const mp = { ids, dFrames: df, dVideoTrack: d.trackKind === 'video' ? dTrack : 0, dAudioTrack: d.trackKind === 'audio' ? dTrack : 0, copy: d.copy || e.altKey };
+        const ctrl = e.ctrlKey || e.metaKey;
+        // Einfach-Modus: auf der Hauptspur öffnet sich eine Lücke, Nachbarn gleiten zur Seite (Strg = überschreiben)
+        const main = d.tl0.tracks.find((t) => t.kind === 'video' && !t.subtitle);
+        const anchor = d.tl0.clips[d.id];
+        if (ui().mode === 'easy' && !ctrl && main && anchor?.trackId === main.id && dTrack === 0) {
+          this.preview = magneticMoveClips(d.tl0, { ...mp, anchorTrack: main.id }, fps);
+          this.snapLine = null;
+        } else this.preview = moveClips(d.tl0, { ...mp, insert: ctrl }, fps);
         this.autoScroll(x);
         break;
       }
