@@ -9,6 +9,7 @@ import { useCollabStore } from '../../state/collabStore';
 import { CollabButton } from '../collab/CollabUi';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { BrandMark, Wordmark } from '../common/Brand';
 import { useExportStore } from '../../export/exporter';
 import { promptInstall, usePwa } from '../../platform/pwa';
 
@@ -34,11 +35,13 @@ export function TopBar() {
   const canInstall = usePwa((s) => s.canInstall);
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-1 px-3">
-      <div className="mr-1 flex items-center gap-1.5">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} className="h-6 w-6" alt="" />
-        <span className="text-[1.12rem] font-semibold tracking-tight">ZwiebelCutter</span>
-        <span className="hidden text-[0.88rem] text-fg3 xl:inline">{t('app.by')}</span>
+    <div className="flex h-[3.4rem] shrink-0 items-center gap-1 px-3.5">
+      <div className="mr-2 flex items-center gap-2" title={t('app.by')}>
+        <BrandMark size={27} className="drop-shadow-[0_3px_8px_rgb(208_67_127/0.45)]" />
+        <div className="flex flex-col leading-none">
+          <Wordmark className="text-[1.3rem]" />
+          <span className="zc-display mt-0.5 hidden text-[0.74rem] font-medium tracking-[0.01em] text-gold/80 xl:inline">{t('app.by')}</span>
+        </div>
       </div>
       <Menu
         label={t('menu.file')}
@@ -133,7 +136,7 @@ export function TopBar() {
             }}
           />
         ) : (
-          <button className="max-w-72 truncate rounded-md px-2 text-fg hover:bg-bg3" onClick={() => setEditing(true)} title={t('project.renameTip')}>
+          <button className="zc-display max-w-72 truncate rounded-lg px-2.5 py-1 text-[1.02rem] font-semibold text-fg hover:bg-bg3" onClick={() => setEditing(true)} title={t('project.renameTip')}>
             {name}
           </button>
         )}
@@ -149,9 +152,9 @@ export function TopBar() {
       <IconButton icon="save" title={`${t('cmd.save')} (Ctrl+S)`} onClick={() => saveProject()} />
       <IconButton icon="gear" title={t('menu.projectSettings')} onClick={() => ui().set({ dialog: 'settings' })} />
       <div className="mx-1.5 h-5 w-px bg-line2" />
-      <div className="flex h-8 items-center gap-0.5 rounded-lg bg-bg1 p-0.5" title={t('mode.tip')}>
+      <div className="zc-well flex h-8 items-center gap-0.5 rounded-[10px] p-0.5" title={t('mode.tip')}>
         {(['easy', 'pro'] as const).map((m) => (
-          <button key={m} className={`h-7 rounded-md px-2.5 text-[0.96rem] font-medium transition-colors ${mode === m ? 'bg-bg4 text-fg shadow-sm' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
+          <button key={m} className={`zc-display h-7 rounded-lg px-3 text-[0.96rem] font-semibold ${mode === m ? 'zc-raised' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
             {m === 'easy' ? t('mode.easy') : t('mode.pro')}
           </button>
         ))}
@@ -159,7 +162,7 @@ export function TopBar() {
       <button className="h-8 rounded-lg px-2 text-[0.96rem] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
         {lang.toUpperCase()}
       </button>
-      <button className="ml-1.5 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-4 font-semibold text-white shadow-md shadow-accent/25 transition-colors hover:bg-accent2" onClick={() => ui().set({ page: 'export' })}>
+      <button className="zc-primary zc-display ml-1.5 flex h-9 items-center gap-2 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => ui().set({ page: 'export' })}>
         <Icon name="export" size={13} />
         <ExportLabel />
       </button>

@@ -17,7 +17,7 @@ import { Mixer } from './Mixer';
 import { Scopes } from './Scopes';
 
 function PanelHeader({ title }: { title: string }) {
-  return <div className="flex h-9 shrink-0 items-center px-3 text-[0.96rem] font-semibold text-fg">{title}</div>;
+  return <div className="zc-display flex h-9 shrink-0 items-center gap-2 px-3.5 pt-1 text-[0.92rem] font-semibold text-fg3">{title}</div>;
 }
 
 /** Standard-Layout: links | Mitte | rechts, darunter Timeline – alle Größen veränderbar */

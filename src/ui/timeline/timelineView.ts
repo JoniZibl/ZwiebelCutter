@@ -5,8 +5,8 @@
  *   (timelineOps) und committen beim Loslassen einen einzigen Undo-Schritt
  */
 import { openCompound } from '../../state/compound';
+import { feelCut, onCut } from '../feel';
 import { clipEnd, expandSelection, findSnap, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
-import { formatTimecode } from '../../core/time';
 import type { Clip, ID, Project, Timeline, Track } from '../../core/types';
 import { engine } from '../../engine/playbackEngine';
 import { clipsByTrack, findClipAt } from '../../engine/renderGraph';
@@ -27,6 +27,19 @@ export const RULER_H = 30;
 const SEP_H = 6;
 const EDGE_PX = 6;
 const SNAP_PX = 8;
+
+/** Kurze Lineal-Beschriftung: 0:05, 1:30, 1:02:00 – Frames nur, wenn das Raster feiner als 1 s ist */
+function rulerLabel(f: number, fps: number, major: number) {
+  const fi = Math.round(fps);
+  const sec = Math.floor(f / fi);
+  const ff = f % fi;
+  const h = Math.floor(sec / 3600),
+    m = Math.floor((sec % 3600) / 60),
+    s = sec % 60;
+  const p = (n: number) => String(n).padStart(2, '0');
+  const base = h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
+  return major < fi ? `${base}:${p(ff)}` : base;
+}
 
 /** Farben kommen aus den CSS-Variablen des aktiven Themas (index.css). */
 function readColors() {
@@ -117,6 +130,8 @@ export class TimelineView {
     | { kind: 'native'; id: number }
     | null = null;
   private inertia = 0;
+  /** Laufende Schnitt-Animationen (Lichtschnitt an der Schnittstelle) */
+  private cuts: { frame: number; t0: number }[] = [];
   onContextMenu: (x: number, y: number, clipId: ID | null) => void = () => {};
   onLayout: () => void = () => {};
   onCursor: (c: string) => void = () => {};
@@ -157,6 +172,10 @@ export class TimelineView {
       }),
       onThumbs(redraw),
       onWaveform(redraw),
+      onCut((f) => {
+        this.cuts.push({ frame: f, t0: performance.now() });
+        this.invalidate();
+      }),
     );
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
@@ -391,7 +410,7 @@ export class TimelineView {
     }
 
     // Clips (nur sichtbare)
-    ctx.font = '600 11.5px "Figtree Variable", system-ui, sans-serif';
+    ctx.font = '650 11.5px "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     for (const r of rows) {
       const y = r.y - this.scrollY;
@@ -449,6 +468,7 @@ export class TimelineView {
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    this.drawCuts(h);
     ctx.restore();
 
     this.drawRuler(tl, fps, zoom);
@@ -491,6 +511,39 @@ export class TimelineView {
       ctx.bezierCurveTo(px - 3, t0 + 8, px - 3, t0 + 16, px, t0 + 20);
       ctx.stroke();
     }
+  }
+
+  /** Schnitt: ein heller Lichtschnitt, der von oben durchfährt und mit einem Glühen verklingt */
+  private drawCuts(h: number) {
+    if (!this.cuts.length) return;
+    const { ctx } = this;
+    const now = performance.now();
+    const DUR = 520;
+    this.cuts = this.cuts.filter((c) => now - c.t0 < DUR);
+    for (const c of this.cuts) {
+      const p = (now - c.t0) / DUR;
+      const x = Math.round(this.frameToX(c.frame)) + 0.5;
+      // Messer fährt in den ersten 30 % durch, danach verglüht die Kante
+      const sweep = Math.min(1, p / 0.3);
+      const ease = 1 - Math.pow(1 - sweep, 3);
+      const yEnd = RULER_H + (h - RULER_H) * ease;
+      const fade = p < 0.3 ? 1 : 1 - (p - 0.3) / 0.7;
+      const g = ctx.createLinearGradient(x - 14, 0, x + 14, 0);
+      g.addColorStop(0, 'rgba(255,157,203,0)');
+      g.addColorStop(0.5, `rgba(255,157,203,${0.38 * fade})`);
+      g.addColorStop(1, 'rgba(255,157,203,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 14, RULER_H, 28, yEnd - RULER_H);
+      ctx.fillStyle = `rgba(255,248,252,${0.95 * fade})`;
+      ctx.fillRect(x - 1, RULER_H, 2, yEnd - RULER_H);
+      // Funke an der Messerspitze
+      if (p < 0.34) {
+        ctx.beginPath();
+        ctx.arc(x, yEnd, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (this.cuts.length) this.invalidate();
   }
 
   /** Von Mitarbeitern ausgewählte Clips: Rahmen und Namensschild in ihrer Farbe */
@@ -574,12 +627,19 @@ export class TimelineView {
     if (selected) base = c.kind === 'compound' ? C.compoundSel : isAudio ? C.audioSel : c.kind === 'text' ? C.textSel : c.kind === 'solid' || c.kind === 'shape' ? C.solidSel : C.videoSel;
     if (missing) base = C.missing;
     ctx.globalAlpha = c.enabled ? 1 : 0.4;
-    const rad = Math.min(6, cw / 2, ch / 2);
+    const rad = Math.min(8, cw / 2, ch / 2);
     // Abgerundete Ecken nur an echten Clipkanten (nicht am abgeschnittenen Rand)
     const radii = [x0 >= cx0 ? rad : 0, x1 <= cx1 ? rad : 0, x1 <= cx1 ? rad : 0, x0 >= cx0 ? rad : 0];
     ctx.fillStyle = base;
     ctx.beginPath();
     ctx.roundRect(cx0, top, cw, ch, radii);
+    ctx.fill();
+    // Hautglanz: oben heller, unten etwas tiefer – wie eine gewölbte Schicht
+    const sheen = ctx.createLinearGradient(0, top, 0, top + ch);
+    sheen.addColorStop(0, 'rgba(255,236,246,0.16)');
+    sheen.addColorStop(0.45, 'rgba(255,236,246,0.02)');
+    sheen.addColorStop(1, 'rgba(10,0,10,0.22)');
+    ctx.fillStyle = sheen;
     ctx.fill();
 
     ctx.save();
@@ -676,15 +736,17 @@ export class TimelineView {
       ctx.stroke();
     }
     // Beschriftung
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.fillRect(cx0, top, cw, labelH);
-    ctx.fillStyle = '#f4f5fa';
+    ctx.fillStyle = 'rgba(255,236,246,0.18)';
+    ctx.fillRect(cx0, top, cw, 1);
+    ctx.fillStyle = '#fff6fa';
     let label = c.kind === 'text' ? 'T  ' + (c.text?.text.split('\n')[0] ?? '') : c.kind === 'shape' ? '◆  ' + c.name : c.kind === 'compound' ? '⧉  ' + c.name : c.name || m?.name || '';
     if (c.speed !== 1) label += `  (${Math.round(c.speed * 100)}%)`;
     if (c.reverse) label += ' ⟲';
     if (c.freeze) label += ' ❚❚';
     if (missing) label = '⚠ ' + t('media.missing') + ' – ' + label;
-    if (cw > 24) ctx.fillText(label, Math.max(x0, 0) + 5, top + 2, cw - 10);
+    if (cw > 24) ctx.fillText(label, Math.max(x0, 0) + 7, top + 2, cw - 14);
     if (c.linkId && cw > 30) {
       ctx.fillStyle = 'rgba(255,255,255,0.5)';
       ctx.fillRect(Math.max(x0, 0) + 1, top + ch - 3, 3, 2);
@@ -706,12 +768,25 @@ export class TimelineView {
       }
     }
     ctx.restore();
-    // Rahmen
-    ctx.strokeStyle = selected ? C.selBorder : C.border;
-    ctx.lineWidth = selected ? 1.5 : 1;
+    // Rahmen – ausgewählt: zwei Ringe, innen Perlmutt, außen Zwiebelrot
+    const bx = Math.round(x0) + 0.5,
+      bw = Math.max(1, Math.round(x1 - x0) - 1);
+    if (selected) {
+      ctx.strokeStyle = C.accentA(0.55);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(bx - 1.5, top - 1, bw + 3, ch + 2, rad + 1.5);
+      ctx.stroke();
+      ctx.strokeStyle = C.selBorder;
+      ctx.lineWidth = 1.5;
+    } else {
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = 1;
+    }
     ctx.beginPath();
-    ctx.roundRect(Math.round(x0) + 0.5, top + 0.5, Math.max(1, Math.round(x1 - x0) - 1), ch - 1, rad);
+    ctx.roundRect(bx, top + 0.5, bw, ch - 1, rad);
     ctx.stroke();
+    ctx.lineWidth = 1;
     // Touch: gut greifbare Trim-Griffe an ausgewählten Clips
     if (selected && this.touchUi && x1 - x0 > 28) {
       ctx.fillStyle = C.selBorder;
@@ -738,7 +813,7 @@ export class TimelineView {
     const minor = steps.slice().reverse().find((s) => s < major && s * zoom >= 9 && major % s === 0) ?? major;
     const f0 = Math.floor(this.xToFrame(0) / minor) * minor;
     const f1 = this.xToFrame(w);
-    ctx.font = '10.5px "JetBrains Mono Variable", Consolas, monospace';
+    ctx.font = '500 10px "JetBrains Mono Variable", Consolas, monospace';
     ctx.textBaseline = 'top';
     for (let f = Math.max(0, f0); f <= f1; f += minor) {
       const x = Math.round(this.frameToX(f)) + 0.5;
@@ -747,7 +822,7 @@ export class TimelineView {
       ctx.fillRect(x, isMajor ? RULER_H - 12 : RULER_H - 6, 1, isMajor ? 11 : 5);
       if (isMajor) {
         ctx.fillStyle = C.tickText;
-        ctx.fillText(formatTimecode(f, fps), x + 3, 3);
+        ctx.fillText(rulerLabel(f, fps, major), x + 4, 4);
       }
     }
     // In/Out
@@ -1049,7 +1124,13 @@ export class TimelineView {
       if (ui().snapping && Math.abs(f - playback().frame) * this.zoom < SNAP_PX) f = playback().frame;
       if (hit && !row?.track.locked) {
         const ids = e.shiftKey ? undefined : [...expandSelection(tl, [hit.clip.id], ui().linkedSelection)];
-        useProjectStore.getState().commitTimeline(t('undo.split'), (cur) => bladeAt(cur, f, this.project.settings.fps, ids).tl);
+        let cut = false;
+        useProjectStore.getState().commitTimeline(t('undo.split'), (cur) => {
+          const r = bladeAt(cur, f, this.project.settings.fps, ids);
+          cut = r.created.length > 0;
+          return r.tl;
+        });
+        if (cut) feelCut(f);
       }
       return;
     }

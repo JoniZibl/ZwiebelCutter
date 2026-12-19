@@ -36,7 +36,7 @@ export function Scopes() {
     return () => void engine.onRendered.delete(draw);
   }, [scope]);
   return (
-    <div className="flex h-full min-h-0 flex-col bg-bg1">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-7 shrink-0 items-center gap-2 border-b border-line px-2">
         <span className="text-fg2">{t('scope.title')}</span>
         <Select<Scope>

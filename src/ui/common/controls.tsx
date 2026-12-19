@@ -30,8 +30,8 @@ export function IconButton({
       aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded-md transition-colors ${big ? 'h-9 min-w-9 px-2' : 'h-8 min-w-8 px-1.5'} ${
-        active ? 'bg-accent/18 text-accenthi' : 'text-fg2 hover:bg-bg3 hover:text-fg'
+      className={`inline-flex items-center justify-center rounded-lg ${big ? 'h-9 min-w-9 px-2' : 'h-8 min-w-8 px-1.5'} ${
+        active ? 'bg-accent/18 text-accenthi shadow-[inset_0_0_0_1px_rgb(var(--zc-glow)/0.35)]' : 'text-fg2 hover:bg-bg3 hover:text-fg'
       } disabled:opacity-35 disabled:pointer-events-none ${className}`}
     >
       <Icon name={icon} size={big ? 18 : size} />
@@ -65,8 +65,8 @@ export function Button({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-md ${small ? 'h-7 px-2.5' : 'h-8 px-3.5'} font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${
-        primary ? 'bg-accent text-white hover:bg-accent2' : 'bg-bg3 text-fg hover:bg-bg4 border border-line'
+      className={`inline-flex items-center gap-1.5 rounded-[9px] ${small ? 'h-7 px-2.5' : 'h-8 px-3.5'} font-semibold disabled:opacity-40 disabled:pointer-events-none ${
+        primary ? 'zc-primary' : 'zc-raised hover:brightness-110'
       } ${className}`}
     >
       {children}
@@ -187,9 +187,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
     <label className="inline-flex cursor-pointer items-center gap-1.5">
       <span
         onClick={() => onChange(!checked)}
-        className={`relative inline-block h-4 w-7 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-bg4'}`}
+        className={`relative inline-block h-[1.15rem] w-8 rounded-full transition-colors duration-200 ${checked ? 'zc-primary' : 'zc-well'}`}
       >
-        <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${checked ? 'left-3.5' : 'left-0.5'}`} />
+        <span className={`absolute top-[0.15rem] h-[0.85rem] w-[0.85rem] rounded-full bg-white shadow-md transition-all duration-300 ease-[var(--zc-spring)] ${checked ? 'left-[1.05rem]' : 'left-[0.15rem]'}`} />
       </span>
       {label && <span className="text-fg2" onClick={() => onChange(!checked)}>{label}</span>}
     </label>
@@ -228,9 +228,13 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }, [focus, title]);
   return (
-    <div ref={ref} data-section={title} className={`mx-2 mb-1.5 rounded-lg ${focus === title ? 'bg-bg3/70 ring-1 ring-accent/40' : 'bg-bg2/60'}`}>
-      <div className="flex h-8 cursor-pointer items-center gap-1 px-2.5 text-[0.96rem] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
-        <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
+    <div
+      ref={ref}
+      data-section={title}
+      className={`mx-2 mb-1.5 rounded-xl border transition-colors ${focus === title ? 'border-accent/45 bg-bg3/70' : 'border-[rgb(var(--zc-skin-hi)/0.045)] bg-bg2/70'}`}
+    >
+      <div className="zc-display flex h-9 cursor-pointer items-center gap-1.5 px-2.5 text-[1.02rem] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
+        <Icon name="chevronRight" size={12} className={`text-fg3 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
         <span className="flex-1">{title}</span>
         <span onClick={(e) => e.stopPropagation()}>{right}</span>
       </div>
@@ -275,19 +279,20 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         {label}
       </button>
       {open && (
-        <div className="absolute left-0 top-9 z-50 min-w-60 rounded-xl border border-white/5 bg-bg2/95 p-1 shadow-2xl shadow-black/60 backdrop-blur">
+        <div className="zc-pop absolute left-0 top-9 z-50 min-w-60 rounded-2xl border border-[rgb(var(--zc-skin-hi)/0.08)] bg-bg2/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
           {items.map((it, i) =>
             it.separator ? (
               <div key={i} className="my-1 h-px bg-line" />
             ) : (
               <button
                 key={i}
+                data-nopress
                 disabled={it.disabled}
                 onClick={() => {
                   setOpen(false);
                   it.onClick?.();
                 }}
-                className="flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left hover:bg-accent hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
+                className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-accent/90 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
               >
                 <span className="w-3">{it.checked ? '✓' : ''}</span>
                 <span className="flex-1">{it.label}</span>

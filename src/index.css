@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
 @import '@fontsource-variable/figtree/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
@@ -11,43 +12,64 @@
  * roten Zwiebel, Akzent Zwiebelrot (Magenta), Schalengold für Abspielkopf und
  * Marker, Lauchgrün für Ton.
  */
+/*
+ * Designsprache „Schicht für Schicht“
+ * -----------------------------------
+ * Eine rote Zwiebel besteht aus Schichten – genau wie jeder Schnitt.
+ * Die Oberfläche ist ein Querschnitt: dunkle Aubergine-Schale außen,
+ * leicht durchscheinende Häute als Flächen, ein perlmuttheller Kern.
+ *
+ *   Schale      #120b12  App-Hintergrund
+ *   Haut        #1b121b  Panels
+ *   Ring        #31222f  Bedienelemente
+ *   Perlmutt    #fbf0f3  Text
+ *   Zwiebelrot  #d0437f  Akzent, Hauptaktion
+ *   Schalengold #f4bb5c  Abspielkopf, Marker, Keyframes
+ *   Lauch       #8fd0a7  Ton
+ *
+ * Erkennungszeichen sind die Ringe (Querschnitt): hinter der Vorschau,
+ * am Abspielkopf, an der Auswahl und in leeren Flächen.
+ */
 :root,
 :root[data-theme='zwiebel'] {
-  --zc-bg0: #110d14;
-  --zc-bg1: #18131d;
-  --zc-bg2: #201a27;
-  --zc-bg3: #2a2232;
-  --zc-bg4: #372c41;
-  --zc-line: #2a2231;
-  --zc-line2: #3d3248;
-  --zc-fg: #f5eef6;
-  --zc-fg2: #bfb2c8;
-  --zc-fg3: #8a7d94;
-  --zc-accent: #b8468a;
-  --zc-accent2: #a03a77;
-  --zc-accenthi: #e588be;
-  --zc-gold: #ecb655;
-  --zc-danger: #ef6070;
-  --zc-warn: #ecb655;
-  --zc-ok: #8cc29a;
-  --zc-clip-video: #654a89;
-  --zc-clip-video-sel: #8a66b8;
-  --zc-clip-audio: #3b6a55;
-  --zc-clip-audio-sel: #4f8a6e;
-  --zc-clip-text: #8e6a2b;
-  --zc-clip-text-sel: #b58b3d;
-  --zc-clip-shape: #684c62;
-  --zc-clip-shape-sel: #8a6882;
-  --zc-clip-compound: #8a4f35;
-  --zc-clip-compound-sel: #b36848;
-  --zc-row-a: #1b1521;
-  --zc-row-b: #18131d;
-  --zc-grid: #261f2d;
-  --zc-tick: #4a3e55;
-  --zc-tick-text: #92869d;
-  --zc-playhead: #ecb655;
+  --zc-bg0: #120b12;
+  --zc-bg1: #1b121b;
+  --zc-bg2: #241924;
+  --zc-bg3: #31222f;
+  --zc-bg4: #40303d;
+  --zc-line: #2b1f2a;
+  --zc-line2: #45343f;
+  --zc-fg: #fbf0f3;
+  --zc-fg2: #cbb6c3;
+  --zc-fg3: #917b8b;
+  --zc-accent: #d0437f;
+  --zc-accent2: #b3346a;
+  --zc-accenthi: #ff9dcb;
+  --zc-gold: #f4bb5c;
+  --zc-danger: #f2606f;
+  --zc-warn: #f4bb5c;
+  --zc-ok: #8fd0a7;
+  --zc-clip-video: #6e3a6a;
+  --zc-clip-video-sel: #9a4f93;
+  --zc-clip-audio: #2f6650;
+  --zc-clip-audio-sel: #3f8a6b;
+  --zc-clip-text: #8f6526;
+  --zc-clip-text-sel: #b98535;
+  --zc-clip-shape: #6a4659;
+  --zc-clip-shape-sel: #8f6079;
+  --zc-clip-compound: #8a4733;
+  --zc-clip-compound-sel: #b4613f;
+  --zc-row-a: #1d141d;
+  --zc-row-b: #1a111a;
+  --zc-grid: #281c27;
+  --zc-tick: #4f3c4b;
+  --zc-tick-text: #9b8595;
+  --zc-playhead: #f4bb5c;
   --zc-snap: #ffd98a;
-  --zc-track-head: #1d1724;
+  --zc-track-head: #1f151f;
+  /* Licht, das durch die Zwiebelhaut fällt */
+  --zc-glow: 208 67 127;
+  --zc-skin-hi: 255 214 234;
   color-scheme: dark;
 }
 
@@ -88,6 +110,8 @@
   --zc-playhead: #ff5a6e;
   --zc-snap: #f5c518;
   --zc-track-head: #191c24;
+  --zc-glow: 111 95 240;
+  --zc-skin-hi: 220 225 255;
 }
 
 @theme inline {
@@ -112,6 +136,7 @@
   --color-clipa: var(--zc-clip-audio);
   --color-clipt: var(--zc-clip-text);
   --color-clipc: var(--zc-clip-compound);
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
   --font-sans: 'Figtree Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'SF Mono', Consolas, ui-monospace, monospace;
 }
@@ -161,6 +186,11 @@ textarea,
 button {
   font: inherit;
   color: inherit;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--zc-accent);
 }
 
 input[type='number']::-webkit-inner-spin-button {
@@ -252,13 +282,19 @@ textarea.zc-input {
 }
 
 
-/* Schwebende Panel-Karte */
+/* Schwebende Panel-Karte: eine Zwiebelhaut – oben vom Licht gestreift,
+   mit hellem Rand an der Oberkante (die nächste Schicht schimmert durch) */
 .zc-card {
-  background: var(--color-bg1);
-  border: 1px solid rgb(255 255 255 / 0.045);
-  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgb(var(--zc-skin-hi) / 0.035), transparent 7rem),
+    var(--color-bg1);
+  border: 1px solid rgb(var(--zc-skin-hi) / 0.055);
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.02) inset, 0 8px 24px rgb(0 0 0 / 0.25);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--zc-skin-hi) / 0.06),
+    0 1px 0 rgb(0 0 0 / 0.4),
+    0 14px 34px -12px rgb(6 0 6 / 0.55);
 }
 
 /* Dezente Fokus-Ringe für Tastaturbedienung */
@@ -280,4 +316,205 @@ button:focus-visible {
 }
 .zc-swatch-graphit {
   background: conic-gradient(#6f5ff0 0 50%, #2c313c 0 75%, #2a9d8a 0);
+}
+
+/* ------------------------------------------------------------------ Schicht für Schicht */
+
+:root {
+  --zc-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --zc-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+/* Licht von oben, das durch die äußere Schale fällt, plus feines Papierkorn */
+body {
+  background:
+    radial-gradient(70rem 26rem at 50% -14rem, rgb(var(--zc-glow) / 0.13), transparent 70%),
+    var(--color-bg0);
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#root {
+  background: transparent;
+}
+
+::selection {
+  background: rgb(var(--zc-glow) / 0.45);
+  color: #fff;
+}
+
+/* Überschriften, Marke, Navigation: Bricolage Grotesque */
+.zc-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+}
+
+/* Alles, was man drückt, gibt spürbar nach */
+button {
+  transition:
+    background-color 0.14s var(--zc-ease),
+    color 0.14s var(--zc-ease),
+    box-shadow 0.18s var(--zc-ease),
+    transform 0.18s var(--zc-spring),
+    opacity 0.14s;
+}
+button:active:not(:disabled):not([data-nopress]) {
+  transform: scale(0.955);
+  transition-duration: 0.06s;
+}
+
+/* Hauptaktion: Zwiebelrot mit Hautglanz */
+.zc-primary {
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--zc-accent) 82%, #fff 18%), var(--zc-accent) 55%, var(--zc-accent2));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 6px 18px -6px rgb(var(--zc-glow) / 0.75);
+}
+.zc-primary:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 8px 24px -6px rgb(var(--zc-glow) / 0.95);
+  filter: brightness(1.06);
+}
+
+/* Ausgewählter Schalter in einer Gruppe: eine erhabene Schicht */
+.zc-raised {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--zc-bg4) 85%, #fff 15%), var(--zc-bg4));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--zc-skin-hi) / 0.12),
+    0 2px 6px -2px rgb(0 0 0 / 0.5);
+  color: var(--color-fg);
+}
+
+/* Eingelassene Mulde für Gruppen, Felder und Leisten */
+.zc-well {
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(var(--zc-skin-hi) / 0.04);
+}
+.zc-input {
+  background: rgb(0 0 0 / 0.25);
+  border-color: rgb(var(--zc-skin-hi) / 0.07);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+  border-radius: 8px;
+}
+
+/* Der Querschnitt: konzentrische Ringe, nach außen verblassend */
+.zc-rings {
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgb(var(--zc-skin-hi) / 0.075) 0 1.5px,
+    transparent 1.5px 34px
+  );
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 92%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 92%);
+}
+
+/* Schieberegler: weißer Kern mit Zwiebelring */
+.zc-range {
+  background: rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--zc-skin-hi) / 0.05);
+}
+.zc-range::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  background: radial-gradient(circle, #fff 0 3px, var(--zc-accent) 3.5px 5px, #fff 5.5px);
+  border: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.45);
+  transition: transform 0.18s var(--zc-spring), box-shadow 0.18s;
+}
+.zc-range::-webkit-slider-thumb:hover,
+.zc-range:active::-webkit-slider-thumb {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 5px rgb(var(--zc-glow) / 0.22), 0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+/* Bewegungen */
+@keyframes zc-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes zc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zc-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes zc-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes zc-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 1;
+  }
+}
+.zc-pop {
+  animation: zc-pop 0.28s var(--zc-spring) both;
+  transform-origin: 50% 0;
+}
+.zc-fade {
+  animation: zc-fade 0.2s var(--zc-ease) both;
+}
+.zc-rise {
+  animation: zc-rise 0.36s var(--zc-ease) both;
+}
+.zc-slide-in {
+  animation: zc-slide-in 0.34s var(--zc-ease) both;
+}
+@keyframes zc-slide-in-r {
+  from {
+    transform: translateX(100%);
+  }
+}
+.zc-slide-in-r {
+  animation: zc-slide-in-r 0.34s var(--zc-ease) both;
+}
+
+/* Handy: eine Schicht, die über der darunterliegenden liegt */
+.zc-layer {
+  background:
+    linear-gradient(180deg, rgb(var(--zc-skin-hi) / 0.04), transparent 5rem),
+    var(--color-bg1);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--zc-skin-hi) / 0.08),
+    0 -10px 30px -12px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

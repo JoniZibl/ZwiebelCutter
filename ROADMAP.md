@@ -83,3 +83,12 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Installierbare Web-App (PWA): offline, Vollbild, Teilen-Menü auf Android
 - ✅ Android-APK über Capacitor, automatisch gebaut; Exporte in „Dokumente“, Zurück-Taste schließt Fenster
 - ⏭ Nicht enthalten: iOS-App, Play-Store-Version (Signatur), Teilen-Menü in der APK
+
+## ✅ Design 2 – „Schicht für Schicht“ (fertig, bereit zum Testen)
+
+- Eigene Designsprache rund um den Zwiebel-Querschnitt: Ringe hinter der Vorschau, am Abspielkopf, an der Auswahl
+- Material „Zwiebelhaut“ für Panels, feines Korn, Licht von oben
+- Bricolage Grotesque für Marke und Überschriften, neues Markenzeichen (aufgeschnittene Zwiebel)
+- Federnde Knöpfe, weich einblendende Dialoge, Fenster und Meldungen; Lichtschnitt-Animation beim Schneiden
+- Leere Vorschau als Startbühne mit Drag & Drop; schlanker Wegweiser in der Timeline
+- Handy: Timeline und Fenster als übereinanderliegende Schichten, Werkzeuge als „Kiesel“

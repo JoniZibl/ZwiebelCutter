@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#110d14",
-  "theme_color": "#110d14",
+  "background_color": "#120b12",
+  "theme_color": "#120b12",
   "lang": "de",
   "categories": ["photo", "productivity", "video"],
   "icons": [

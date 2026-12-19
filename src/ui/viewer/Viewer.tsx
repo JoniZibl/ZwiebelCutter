@@ -14,6 +14,8 @@ import { getProject, useProjectStore, useSettings, useTimeline } from '../../sta
 import { useUiStore, ui, type PreviewQuality } from '../../state/uiStore';
 import { IconButton, Select } from '../common/controls';
 import { MulticamOverlay, MulticamToggle } from '../multicam/MulticamUi';
+import { OnionRings } from '../common/Brand';
+import * as A from '../../state/actions';
 
 export function Viewer({ compact = false }: { compact?: boolean }) {
   const t = useT();
@@ -63,22 +65,26 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   }
   dw = Math.max(0, dw);
   dh = Math.max(0, dh);
+  const stageEmpty = useProjectStore((s) => Object.keys(s.project.timelines[s.project.activeTimelineId].clips).length === 0);
 
   return (
-    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-bg0">
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-[radial-gradient(ellipse_at_50%_45%,rgb(var(--zc-glow)/0.07),transparent_70%)]">
       <div ref={boxRef} className="relative min-h-0 flex-1 touch-none overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
-        <div className={`absolute ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
+        {/* Querschnitt: die Vorschau ist der Kern der Zwiebel */}
+        <div className="zc-rings pointer-events-none absolute inset-[-10%]" />
+        <div className={`absolute ${stageEmpty ? 'opacity-0' : 'shadow-[0_0_0_1px_rgb(var(--zc-skin-hi)/0.07),0_18px_50px_-10px_rgb(0_0_0/0.8)]'} ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
           <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
           {compare > 0 && <CompareSplit x={compare} w={dw} />}
           <ColorPicker w={dw} h={dh} />
           <MulticamOverlay />
         </div>
+        <EmptyStage compact={compact} />
         <FpsBadge />
       </div>
       <Transport compact={compact} easy={easy} />
       {!compact && (
-        <div className="flex h-7 shrink-0 items-center gap-2 border-t border-line bg-bg2 px-2 text-fg2">
+        <div className="flex h-8 shrink-0 items-center gap-2 border-t border-[rgb(var(--zc-skin-hi)/0.05)] bg-black/15 px-2.5 text-fg2">
           <span>{t('viewer.quality')}</span>
           <Select<PreviewQuality>
             value={quality}
@@ -183,7 +189,7 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
   const [edit, setEdit] = useState<string | null>(null);
   const big = easy;
   return (
-    <div className={`flex shrink-0 items-center gap-1 border-t border-line bg-bg2 px-2 ${big ? 'h-11' : 'h-9'}`}>
+    <div className={`flex shrink-0 items-center gap-1 border-t border-[rgb(var(--zc-skin-hi)/0.05)] bg-black/10 px-2.5 ${big ? 'h-12' : 'h-10'}`}>
       {edit !== null ? (
         <input
           autoFocus
@@ -213,7 +219,7 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
         <button
           title={`${t('cmd.playPause')} (Leertaste)`}
           onClick={() => engine.togglePlay()}
-          className={`mx-1 flex items-center justify-center rounded-full bg-bg4 text-fg hover:bg-accent hover:text-white ${big ? 'h-9 w-9' : 'h-7 w-7'}`}
+          className={`zc-primary mx-1.5 flex items-center justify-center rounded-full outline outline-1 outline-offset-[3px] outline-accent/35 ${big ? 'h-10 w-10' : 'h-8 w-8'}`}
         >
           {playing && rate === 1 ? (
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
@@ -221,7 +227,7 @@ function Transport({ compact, easy }: { compact: boolean; easy: boolean }) {
               <rect x="7" y="1.5" width="3" height="9" />
             </svg>
           ) : (
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" className="translate-x-[1px]">
               <path d="M3 1.5v9l7.5-4.5z" />
             </svg>
           )}
@@ -447,5 +453,63 @@ function Overlay({ w, h, safe, grid }: { w: number; h: number; safe: boolean; gr
       )}
       {handles}
     </svg>
+  );
+}
+
+/**
+ * Leere Bühne: Solange die Timeline leer ist, zeigt die Vorschau statt eines
+ * schwarzen Rechtecks den Zwiebel-Querschnitt und den nächsten Schritt.
+ * Dateien können direkt hierher gezogen werden.
+ */
+function EmptyStage({ compact }: { compact?: boolean }) {
+  const t = useT();
+  const empty = useProjectStore((s) => Object.keys(s.project.timelines[s.project.activeTimelineId].clips).length === 0);
+  const hasMedia = useProjectStore((s) => Object.keys(s.project.media).length > 0);
+  const [over, setOver] = useState(false);
+  if (!empty) return null;
+  const drop = async (files: File[]) => {
+    const items = await A.importFiles(files.map((file) => ({ file })));
+    if (items.length) A.appendMedia(items.map((m) => m.id));
+  };
+  return (
+    <div
+      data-testid="empty-stage"
+      className={`absolute inset-0 z-10 flex flex-col items-center justify-center text-center transition-colors ${over ? 'bg-accent/10' : ''}`}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void drop([...e.dataTransfer.files]);
+      }}
+    >
+      <OnionRings size={compact ? 84 : 150} className={over ? 'scale-110 transition-transform duration-300' : 'transition-transform duration-300'} />
+      <div className={`zc-display mt-3 font-bold tracking-[-0.03em] text-fg ${compact ? 'text-[1.25rem]' : 'text-[2.1rem]'}`}>{t(hasMedia ? 'stage.titleMedia' : 'stage.title')}</div>
+      {!compact && (
+        <>
+          <div className="mt-1.5 max-w-[26rem] text-[1.02rem] leading-relaxed text-fg2">{t(hasMedia ? 'stage.hintMedia' : 'stage.hint')}</div>
+          <div className="mt-5 flex gap-2">
+            {hasMedia ? (
+              <button className="zc-primary zc-display h-10 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => A.appendMedia(Object.keys(getProject().media))}>
+                {t('stage.addAll')}
+              </button>
+            ) : (
+              <button className="zc-primary zc-display h-10 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => void A.pickAndImport()}>
+                {t('stage.import')}
+              </button>
+            )}
+            <button className="zc-raised zc-display h-10 rounded-full px-5 text-[1.02rem] font-semibold" onClick={() => ui().set({ dialog: 'templates' })}>
+              {t('stage.template')}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

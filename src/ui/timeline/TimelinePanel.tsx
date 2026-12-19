@@ -59,10 +59,10 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
   const contentW = v ? v.contentWidth() : 1;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-bg1">
+    <div className="flex h-full min-h-0 flex-col">
       <NestBar />
       {/* Werkzeugleiste (auf dem Handy in der unteren Leiste) */}
-      {!mobile && <div className="flex h-[3.6rem] shrink-0 items-center gap-2 border-b border-line/70 px-2.5">
+      {!mobile && <div className="flex h-[3.6rem] shrink-0 items-center gap-2 border-b border-[rgb(var(--zc-skin-hi)/0.05)] px-2.5">
         <ToolGroup>
           <TB icon="cursor" title={`${t('tool.select')} (A)`} active={tool === 'select'} onClick={() => ui().set({ tool: 'select' })} />
           {!easy && <TB icon="trim" title={`${t('tool.trim')} (T)`} active={tool === 'trim'} onClick={() => ui().set({ tool: 'trim' })} />}
@@ -89,7 +89,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
           </ToolGroup>
         )}
         <div className="flex-1" />
-        <span className="mr-2 text-[0.88rem] text-fg3">{Object.keys(tl.clips).length} Clips</span>
+        <span className="zc-display mr-2 text-[0.9rem] font-medium text-fg3">{Object.keys(tl.clips).length} Clips</span>
         <IconButton icon="zoomOut" title={t('cmd.zoomOut')} onClick={() => v?.setZoom(zoom / 1.4)} />
         <input
           type="range"
@@ -107,8 +107,8 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
 
       <div className="flex min-h-0 flex-1">
         {/* Spurköpfe */}
-        <div className={`relative ${mobile ? 'w-[4.6rem]' : 'w-[12rem]'} shrink-0 overflow-hidden border-r border-line bg-bg2`}>
-          <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 border-b border-line/70 bg-bg2 px-1.5" style={{ height: rem(RULER_H) }}>
+        <div className={`relative ${mobile ? 'w-[4.6rem]' : 'w-[12rem]'} shrink-0 overflow-hidden border-r border-[rgb(var(--zc-skin-hi)/0.05)] bg-black/10`}>
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1 border-b border-[rgb(var(--zc-skin-hi)/0.05)] px-1.5" style={{ height: rem(RULER_H) }}>
             <button className="flex items-center gap-0.5 rounded-md px-1 text-[0.88rem] text-fg2 hover:bg-bg4 hover:text-fg" onClick={() => A.addTrack('video')} title={t('track.addVideo')}>
               <Icon name="plus" size={11} /> V
             </button>
@@ -160,7 +160,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
 }
 
 function ToolGroup({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-0.5 rounded-xl bg-bg2 p-1">{children}</div>;
+  return <div className="zc-well flex items-center gap-0.5 rounded-[13px] p-1">{children}</div>;
 }
 
 /** Werkzeugleisten-Knopf: groß, optional mit Beschriftung (Einfach-Modus) */
@@ -171,12 +171,12 @@ function TB({ icon, title, active, toggle, onClick, label }: { icon: IconName; t
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors ${
-        active ? (toggle ? 'bg-bg4 text-accenthi' : 'bg-accent text-white shadow-sm shadow-black/30') : 'text-fg2 hover:bg-bg4 hover:text-fg'
+      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-[10px] px-2 ${
+        active ? (toggle ? 'zc-raised !text-accenthi' : 'zc-primary') : 'text-fg2 hover:bg-bg4/70 hover:text-fg'
       }`}
     >
       <Icon name={icon} size={18} />
-      {label && <span className="text-[0.96rem] font-medium">{label}</span>}
+      {label && <span className="zc-display text-[0.98rem] font-semibold">{label}</span>}
     </button>
   );
 }
@@ -249,7 +249,7 @@ function TrackHeader({ row, compact = false }: { row: RowLayout; compact?: boole
   }, [menu]);
   return (
     <div
-      className="group relative flex flex-col justify-center border-b border-line px-1.5"
+      className="group relative flex flex-col justify-center border-b border-[rgb(var(--zc-skin-hi)/0.04)] pl-3 pr-1.5"
       style={{ position: 'absolute', top: rem(row.y), height: rem(row.h), left: 0, right: 0 }}
       data-testid={`track-${tr.id}`}
       onContextMenu={(e) => {
@@ -257,9 +257,11 @@ function TrackHeader({ row, compact = false }: { row: RowLayout; compact?: boole
         setMenu({ x: e.clientX, y: e.clientY });
       }}
     >
+      {/* Schichtfarbe der Spur */}
+      <div className={`absolute inset-y-[18%] left-1 w-[3px] rounded-full ${isAudio ? 'bg-ok/70' : tr.subtitle ? 'bg-warn/70' : 'bg-accent/80'}`} />
       {tr.group ? <div className="absolute inset-y-0 left-0 w-[3px]" style={{ background: GROUP_COLORS[(tr.group - 1) % GROUP_COLORS.length] }} title={t('track.groupTip', { n: tr.group })} /> : null}
       {menu && (
-        <div className="fixed z-50 min-w-40 rounded-lg border border-line2 bg-bg2 py-1 shadow-2xl shadow-black/60" style={{ left: menu.x, top: Math.min(menu.y, window.innerHeight - 200) }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="zc-pop fixed z-50 min-w-40 rounded-xl border border-[rgb(var(--zc-skin-hi)/0.08)] bg-bg2/95 p-1 shadow-2xl shadow-black/60 backdrop-blur-xl" style={{ left: menu.x, top: Math.min(menu.y, window.innerHeight - 200) }} onPointerDown={(e) => e.stopPropagation()}>
           <div className="px-3 pb-1 text-[0.85rem] text-fg3">{t('track.group')}</div>
           {[0, 1, 2, 3, 4].map((g) => (
             <button
@@ -277,7 +279,7 @@ function TrackHeader({ row, compact = false }: { row: RowLayout; compact?: boole
         </div>
       )}
       <div className="flex items-center gap-0.5">
-        <span className={`w-6 truncate text-[0.88rem] font-semibold ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accenthi'}`} title={tr.name}>
+        <span className={`zc-display truncate font-bold ${compact ? 'w-8 text-[0.86rem]' : 'w-7 text-[0.98rem]'} ${isAudio ? 'text-ok' : tr.subtitle ? 'text-warn' : 'text-accenthi'}`} title={tr.name}>
           {tr.subtitle ? t('sub.short') : tr.name}
         </span>
         {!compact && <IconButton size={12} icon={tr.locked ? 'lock' : 'unlock'} title={t('track.lock')} active={tr.locked} onClick={() => A.updateTrack(tr.id, { locked: !tr.locked })} />}
@@ -448,7 +450,7 @@ function MobileEmpty() {
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
       <button
         data-testid="m-empty-add"
-        className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-white shadow-lg shadow-accent/30 active:bg-accent2"
+        className="zc-primary zc-display pointer-events-auto flex h-12 items-center gap-2 rounded-full px-6 text-[1.05rem] font-bold"
         onClick={() => (hasMedia ? ui().set({ mobileSheet: 'media' }) : A.pickAndImport())}
       >
         <Icon name="plus" size={16} /> {hasMedia ? t('m.addToTimeline') : t('media.import')}
@@ -466,28 +468,23 @@ function EmptyGuide({ easy }: { easy: boolean }) {
     { n: 2, title: t('guide.place'), text: t('guide.placeText'), done: false, active: hasMedia },
     { n: 3, title: t('guide.export'), text: t('guide.exportText'), done: false },
   ];
+  // Schlanker Wegweiser: die Vorschau darüber zeigt bereits den großen Startknopf
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3">
-      <div className={`flex gap-2 ${easy ? 'scale-105' : ''}`}>
-        {steps.map((st) => {
+      <div className={`flex items-center gap-1.5 ${easy ? 'scale-105' : ''}`}>
+        {steps.map((st, i) => {
           const current = st.n === 1 ? !st.done : st.n === 2 ? hasMedia : false;
           return (
-            <div
-              key={st.n}
-              className={`w-56 rounded-xl border p-3 backdrop-blur-sm transition-colors ${current ? 'border-accent/60 bg-accent/10' : 'border-line2 bg-bg2/70'} ${st.done ? 'opacity-60' : ''}`}
-            >
-              <div className="mb-1 flex items-center gap-2">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.88rem] font-semibold ${st.done ? 'bg-ok text-black' : current ? 'bg-accent text-white' : 'bg-bg4 text-fg2'}`}>
+            <div key={st.n} className="flex items-center gap-1.5" title={st.text}>
+              {i > 0 && <span className="h-px w-8 bg-gradient-to-r from-line2 to-transparent" />}
+              <div
+                className={`flex h-9 items-center gap-2 rounded-full border pl-1.5 pr-3.5 transition-colors ${current ? 'border-accent/55 bg-accent/12 text-fg' : 'border-[rgb(var(--zc-skin-hi)/0.07)] bg-bg2/70 text-fg2'} ${st.done ? 'opacity-60' : ''}`}
+              >
+                <span className={`zc-display flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.9rem] font-bold ${st.done ? 'bg-ok text-black' : current ? 'zc-primary' : 'bg-bg4 text-fg2'}`}>
                   {st.done ? <Icon name="check" size={11} /> : st.n}
                 </span>
-                <span className="font-medium text-fg">{st.title}</span>
+                <span className="zc-display text-[0.98rem] font-semibold">{st.title}</span>
               </div>
-              <p className="text-[0.88rem] leading-4 text-fg2">{st.text}</p>
-              {st.action && !st.done && (
-                <button className="pointer-events-auto mt-2 flex h-6 items-center gap-1 rounded-md bg-accent px-2 text-[0.88rem] font-medium text-white hover:bg-accent2" onClick={st.action}>
-                  <Icon name="import" size={11} /> {st.button}
-                </button>
-              )}
             </div>
           );
         })}

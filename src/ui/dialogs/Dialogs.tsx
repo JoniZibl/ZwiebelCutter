@@ -27,15 +27,15 @@ function Modal({ title, children, onClose, width = 520 }: { title: string; child
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-[2px]" onPointerDown={onClose}>
-      <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-white/5 bg-bg1 shadow-2xl shadow-black/70" style={{ width: rem(width), maxWidth: '94vw' }} onPointerDown={(e) => e.stopPropagation()}>
-        <div className="flex h-12 shrink-0 items-center px-4 text-[1.12rem]">
-          <span className="flex-1 font-semibold">{title}</span>
-          <button className="text-fg3 hover:text-fg" onClick={onClose}>
+    <div className="zc-fade fixed inset-0 z-[100] flex items-center justify-center bg-[rgb(10_2_10/0.6)] backdrop-blur-[6px]" onPointerDown={onClose}>
+      <div className="zc-card zc-pop flex max-h-[85vh] flex-col !rounded-[22px] !shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(var(--zc-skin-hi)/0.08)]" style={{ width: rem(width), maxWidth: '94vw' }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="flex h-14 shrink-0 items-center px-5 pt-1">
+          <span className="zc-display flex-1 text-[1.45rem] font-bold tracking-[-0.02em]">{title}</span>
+          <button className="flex h-8 w-8 items-center justify-center rounded-full text-fg3 hover:bg-bg3 hover:text-fg" onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
-        <div className="min-h-0 overflow-y-auto px-4 pb-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
       </div>
     </div>
   );
@@ -311,7 +311,7 @@ export function Toasts() {
       {toasts.map((x) => (
         <div
           key={x.id}
-          className={`pointer-events-auto max-w-96 rounded-lg border px-3 py-2 shadow-xl shadow-black/50 ${x.kind === 'error' ? 'border-danger/50 bg-[#2a1416]' : x.kind === 'warn' ? 'border-warn/50 bg-[#2a2214]' : 'border-line2 bg-bg3'}`}
+          className={`zc-pop pointer-events-auto max-w-96 rounded-2xl border px-3.5 py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${x.kind === 'error' ? 'border-danger/50 bg-[#2c1219]/95' : x.kind === 'warn' ? 'border-warn/50 bg-[#2a2014]/95' : 'border-[rgb(var(--zc-skin-hi)/0.1)] bg-bg3/95'}`}
           onClick={() => useToastStore.getState().remove(x.id)}
         >
           {x.text}

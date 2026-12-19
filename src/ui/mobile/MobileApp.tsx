@@ -3,6 +3,7 @@
  * Werkzeuge öffnen Fenster (unten im Hochformat, rechts im Querformat), die
  * dieselben Bausteine wie die Desktop-Ansicht verwenden – alle Funktionen bleiben erreichbar.
  */
+import { BrandMark } from '../common/Brand';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT, type TKey } from '../../i18n';
 import { newProject, openProjectFile, saveProject, saveProjectFile } from '../../project/persistence';
@@ -33,7 +34,7 @@ export function MobileApp({ banner }: { banner?: ReactNode }) {
   // Export füllt den ganzen Bildschirm
   if (sheet === 'export') return <FullSheet title="menu.export" content={<ExportPage />} />;
   return (
-    <div className="flex h-full flex-col bg-bg0" data-testid="mobile-app" data-orientation={landscape ? 'landscape' : 'portrait'}>
+    <div className="flex h-full flex-col" data-testid="mobile-app" data-orientation={landscape ? 'landscape' : 'portrait'}>
       <MTopBar />
       {banner}
       {landscape ? (
@@ -43,12 +44,12 @@ export function MobileApp({ banner }: { banner?: ReactNode }) {
             <div className="min-h-0 flex-[11]">
               <Viewer compact />
             </div>
-            <div className="min-h-0 flex-[9] border-t border-line">
+            <div className="zc-layer min-h-0 flex-[9] rounded-tl-[22px]">
               <TimelinePanel mobile />
             </div>
           </div>
           {sheet && (
-            <div className="w-[46%] max-w-[30rem] shrink-0 border-l border-line bg-bg1">
+            <div className="zc-layer zc-slide-in-r w-[46%] max-w-[30rem] shrink-0 rounded-l-[22px]">
               <SheetBody sheet={sheet} />
             </div>
           )}
@@ -58,7 +59,7 @@ export function MobileApp({ banner }: { banner?: ReactNode }) {
           <div className="min-h-0 flex-[10]">
             <Viewer compact />
           </div>
-          <div className="min-h-0 flex-[9] border-t border-line">
+          <div className="zc-layer min-h-0 flex-[9] rounded-t-[22px]">
             <TimelinePanel mobile />
           </div>
           <MToolbar />
@@ -83,9 +84,9 @@ function MTopBar() {
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 px-1.5">
       <TapIcon icon="menu" label={t('m.menu')} onClick={() => open('menu')} testid="m-menu" />
-      <img src={`${import.meta.env.BASE_URL}logo.svg`} className="h-5 w-5 shrink-0" alt="" />
+      <BrandMark size={24} className="shrink-0 drop-shadow-[0_2px_6px_rgb(208_67_127/0.45)]" />
       <button
-        className="min-w-0 flex-1 truncate px-1 text-left font-semibold"
+        className="zc-display min-w-0 flex-1 truncate px-1.5 text-left text-[1.08rem] font-bold tracking-[-0.02em]"
         onClick={() => {
           const n = prompt(t('project.renameTip'), name);
           if (n?.trim()) A.renameProject(n.trim());
@@ -95,7 +96,7 @@ function MTopBar() {
       </button>
       <TapIcon icon="undo" label={t('cmd.undo')} disabled={!canUndo} onClick={() => runCommand('undo')} />
       <TapIcon icon="redo" label={t('cmd.redo')} disabled={!canRedo} onClick={() => runCommand('redo')} />
-      <button data-testid="m-export" className="ml-1 flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 font-semibold text-white shadow-md shadow-accent/25 active:bg-accent2" onClick={() => open('export')}>
+      <button data-testid="m-export" className="zc-primary zc-display ml-1 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 font-bold" onClick={() => open('export')}>
         <Icon name="export" size={14} />
         <ExportLabel />
       </button>
@@ -112,7 +113,7 @@ function TapIcon({ icon, label, onClick, disabled, active, testid }: { icon: Ico
       data-testid={testid}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-30 ${active ? 'bg-bg4 text-accenthi' : 'text-fg2 active:bg-bg3'}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-30 ${active ? 'zc-raised text-accenthi' : 'text-fg2 active:bg-bg3'}`}
     >
       <Icon name={icon} size={19} />
     </button>
@@ -200,10 +201,10 @@ function MToolbar({ vertical = false }: { vertical?: boolean }) {
     scroller.current?.scrollTo({ left: 0, top: 0 });
   }, [clipMode]);
   return (
-    <div className={`flex shrink-0 border-line bg-bg1 ${vertical ? 'w-[4.6rem] flex-col border-r' : 'h-[4.6rem] border-t'}`} data-testid="m-toolbar">
+    <div className={`flex shrink-0 bg-bg1 ${vertical ? 'w-[4.8rem] flex-col' : 'h-[4.9rem] border-t border-[rgb(var(--zc-skin-hi)/0.05)]'}`} data-testid="m-toolbar">
       {clipMode && (
         <button
-          className={`flex shrink-0 items-center justify-center text-fg2 active:bg-bg3 ${vertical ? 'h-12 border-b border-line' : 'w-12 border-r border-line'}`}
+          className={`flex shrink-0 items-center justify-center text-accenthi active:bg-bg3 ${vertical ? 'h-12 border-b border-[rgb(var(--zc-skin-hi)/0.06)]' : 'w-12 border-r border-[rgb(var(--zc-skin-hi)/0.06)]'}`}
           aria-label={t('m.back')}
           data-testid="m-deselect"
           onClick={() => ui().select([])}
@@ -217,10 +218,12 @@ function MToolbar({ vertical = false }: { vertical?: boolean }) {
             key={x.id}
             data-testid={`m-tool-${x.id}`}
             onClick={x.run}
-            className={`flex shrink-0 flex-col items-center justify-center gap-1 px-1 active:bg-bg3 ${vertical ? 'h-[4.2rem] w-full' : 'h-full w-[4.4rem]'} ${x.danger ? 'text-danger' : x.active ? 'text-accenthi' : 'text-fg'}`}
+            className={`group flex shrink-0 flex-col items-center justify-center gap-1 px-1 ${vertical ? 'h-[4.4rem] w-full' : 'h-full w-[4.5rem]'} ${x.danger ? 'text-danger' : x.active ? 'text-accenthi' : 'text-fg'}`}
           >
-            <Icon name={x.icon} size={20} />
-            <span className="w-full truncate text-center text-[0.78rem] leading-tight text-fg2">{x.label}</span>
+            <span className={`flex h-9 w-9 items-center justify-center rounded-[14px] transition-colors group-active:bg-accent/25 ${x.active ? 'bg-accent/15 shadow-[inset_0_0_0_1px_rgb(var(--zc-glow)/0.4)]' : 'bg-bg2 shadow-[inset_0_1px_0_rgb(var(--zc-skin-hi)/0.06)]'}`}>
+              <Icon name={x.icon} size={19} />
+            </span>
+            <span className="zc-display w-full truncate text-center text-[0.78rem] font-medium leading-tight text-fg2">{x.label}</span>
           </button>
         ))}
       </div>
@@ -251,7 +254,7 @@ function BottomSheet({ sheet }: { sheet: MobileSheet }) {
   useEffect(() => setH(sheet === 'menu' ? 70 : 58), [sheet]);
   return (
     <>
-      <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col rounded-t-2xl border-t border-white/10 bg-bg1 shadow-[0_-12px_40px_rgba(0,0,0,.55)]" style={{ height: `${h}%` }} data-testid="m-sheet">
+      <div className="zc-layer zc-rise absolute inset-x-0 bottom-0 z-40 flex flex-col rounded-t-[26px] shadow-[0_-16px_50px_rgba(0,0,0,.6)]" style={{ height: `${h}%` }} data-testid="m-sheet">
         <div
           className="flex h-6 shrink-0 cursor-grab touch-none items-center justify-center"
           onPointerDown={(e) => {
@@ -269,7 +272,7 @@ function BottomSheet({ sheet }: { sheet: MobileSheet }) {
             setH((x) => (x < 30 ? (close(), 58) : x > 78 ? 96 : x));
           }}
         >
-          <div className="h-1.5 w-10 rounded-full bg-fg3/50" />
+          <div className="h-1.5 w-11 rounded-full bg-fg3/45" />
         </div>
         <SheetBody sheet={sheet} expanded={h > 78} onExpand={() => setH((x) => (x > 78 ? 58 : 96))} />
       </div>
@@ -282,7 +285,7 @@ function SheetBody({ sheet, expanded, onExpand }: { sheet: MobileSheet; expanded
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-1 px-3">
-        <span className="flex-1 text-[1.05rem] font-semibold">{t(SHEET_TITLES[sheet])}</span>
+        <span className="zc-display flex-1 text-[1.3rem] font-bold tracking-[-0.02em]">{t(SHEET_TITLES[sheet])}</span>
         {onExpand && (
           <button className="flex h-9 w-9 items-center justify-center rounded-full text-fg2 active:bg-bg3" aria-label={t('m.expand')} onClick={onExpand}>
             <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={16} className={expanded ? '' : '-rotate-90'} />
@@ -349,10 +352,10 @@ function ColorSheet() {
 function FullSheet({ title, content }: { title: TKey; content: ReactNode }) {
   const t = useT();
   return (
-    <div className="flex h-full flex-col bg-bg0" data-testid="m-fullsheet">
+    <div className="zc-rise flex h-full flex-col" data-testid="m-fullsheet">
       <div className="flex h-12 shrink-0 items-center gap-1 px-1.5">
         <TapIcon icon="chevronLeft" label={t('m.back')} onClick={close} testid="m-fullsheet-back" />
-        <span className="flex-1 text-[1.1rem] font-semibold">{t(title)}</span>
+        <span className="zc-display flex-1 text-[1.3rem] font-bold tracking-[-0.02em]">{t(title)}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
     </div>
@@ -382,7 +385,7 @@ function MainMenu() {
   return (
     <div className="h-full overflow-y-auto px-2 pb-6">
       {canInstall && (
-        <button data-testid="m-install" className="mb-2 flex h-12 w-full items-center gap-3 rounded-xl bg-accent px-3 text-left font-semibold text-white active:bg-accent2" onClick={() => void promptInstall()}>
+        <button data-testid="m-install" className="mb-2 flex h-12 w-full items-center gap-3 rounded-xl zc-primary zc-display px-3.5 text-left font-bold" onClick={() => void promptInstall()}>
           <Icon name="import" size={18} />
           <span className="flex-1">{t('pwa.install')}</span>
         </button>

@@ -16,20 +16,24 @@ export function PageNav() {
   const t = useT();
   const page = useUiStore((s) => s.page);
   return (
-    <div className="flex h-12 shrink-0 items-center justify-center">
-      <div className="flex items-center gap-0.5 rounded-xl border border-white/5 bg-bg1 p-1 shadow-lg shadow-black/30">
-        {PAGES.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => ui().set({ page: p.id })}
-            title={t(`${p.label}Tip` as never)}
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-[0.96rem] font-medium transition-colors ${page === p.id ? 'bg-accent text-white shadow-sm shadow-accent/30' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
-          >
-            <Icon name={p.icon} size={14} />
-            <span>{t(p.label)}</span>
-          </button>
-        ))}
-      </div>
+    <div className="flex h-14 shrink-0 items-center justify-center">
+      <nav className="zc-card flex items-center gap-1 !rounded-full p-1.5">
+        {PAGES.map((p) => {
+          const on = page === p.id;
+          return (
+            <button
+              key={p.id}
+              onClick={() => ui().set({ page: p.id })}
+              title={t(`${p.label}Tip` as never)}
+              aria-current={on ? 'page' : undefined}
+              className={`zc-display flex h-9 items-center gap-2 rounded-full px-3.5 text-[1rem] font-semibold ${on ? 'zc-primary' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
+            >
+              <Icon name={p.icon} size={15} />
+              <span>{t(p.label)}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

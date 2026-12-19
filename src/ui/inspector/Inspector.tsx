@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { OnionRings } from '../common/Brand';
 import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
@@ -303,8 +304,8 @@ export function Inspector() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="border-b border-line px-2 py-1.5">
-        <div className="truncate font-semibold">{clip.kind === 'text' ? clip.text?.text.split('\n')[0] : clip.name || m?.name}</div>
+      <div className="mb-1.5 border-b border-[rgb(var(--zc-skin-hi)/0.06)] px-3.5 pb-2.5 pt-3">
+        <div className="zc-display truncate text-[1.22rem] font-bold">{clip.kind === 'text' ? clip.text?.text.split('\n')[0] : clip.name || m?.name}</div>
         <div className="text-[0.88rem] text-fg3">
           {clips.length > 1 ? t('inspector.multi', { n: clips.length }) + ' · ' : ''}
           {formatTimecode(clip.duration, fps)} · {m ? `${m.width || ''}${m.width ? '×' : ''}${m.height || ''} ${m.videoCodec ?? m.audioCodec ?? ''}` : t(`clip.kind.${clip.kind}` as TKey)}
@@ -954,21 +955,24 @@ function ProjectInfo() {
   const tl = useTimeline();
   const media = useProjectStore((st) => st.project.media);
   return (
-    <div className="h-full overflow-y-auto p-3 text-fg2">
-      <div className="mb-3 text-fg3">{t('inspector.empty')}</div>
-      <div className="space-y-1">
-        <div>
-          {t('settings.resolution')}:{' '}
-          <span className="text-fg">
-            {s.width}×{s.height}
-          </span>
-        </div>
-        <div>
-          {t('settings.fps')}: <span className="text-fg">{s.fps}</span>
-        </div>
-        <div>
-          Clips: <span className="text-fg">{Object.keys(tl.clips).length}</span> · {t('tab.media')}: <span className="text-fg">{Object.keys(media).length}</span>
-        </div>
+    <div className="flex h-full flex-col overflow-y-auto p-3.5 text-fg2">
+      <div className="zc-display text-[1.22rem] font-bold text-fg">{t('inspector.projectTitle')}</div>
+      <div className="mb-4 mt-1 leading-relaxed text-fg3">{t('inspector.empty')}</div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {[
+          [t('settings.resolution'), `${s.width}×${s.height}`],
+          [t('settings.fps'), `${s.fps}`],
+          ['Clips', `${Object.keys(tl.clips).length}`],
+          [t('tab.media'), `${Object.keys(media).length}`],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[rgb(var(--zc-skin-hi)/0.05)] bg-bg2/70 px-3 py-2">
+            <div className="text-[0.84rem] text-fg3">{k}</div>
+            <div className="zc-display text-[1.2rem] font-semibold tabular-nums text-fg">{v}</div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-1 items-end justify-center pt-6 opacity-70">
+        <OnionRings size={120} />
       </div>
     </div>
   );

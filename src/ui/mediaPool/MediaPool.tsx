@@ -106,7 +106,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
     >
       {/* Werkzeuge */}
       <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
-        <button className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 font-semibold text-white hover:bg-accent2" onClick={() => A.pickAndImport()} title={`${t('cmd.import')} (Ctrl+I)`}>
+        <button className="flex h-8 items-center gap-1.5 rounded-lg zc-primary zc-display px-3.5 font-bold" onClick={() => A.pickAndImport()} title={`${t('cmd.import')} (Ctrl+I)`}>
           <Icon name="import" size={14} /> {t('media.import')}
         </button>
         {!filter && !easy && (
@@ -167,7 +167,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
           <span className="flex-1 leading-tight">{t('tpl.banner', { n: freeSlots })}</span>
           <button
             data-testid="tpl-fill"
-            className="shrink-0 rounded-md bg-accent px-2 py-0.5 font-semibold text-white hover:bg-accent2"
+            className="shrink-0 rounded-md zc-primary px-2.5 py-0.5 font-semibold"
             onClick={() => fillPlaceholders(sel.length ? items.filter((m) => sel.includes(m.id)).map((m) => m.id) : items.map((m) => m.id))}
           >
             {t('tpl.fill')}
@@ -180,9 +180,11 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5" onClick={(e) => e.target === e.currentTarget && setSel([])}>
         {items.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-fg3">
-            <Icon name="import" size={28} />
-            <div>{filter === 'favorites' ? t('media.noFavorites') : t('media.empty')}</div>
+          <div className="m-1 flex h-[calc(100%-0.5rem)] flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[rgb(var(--zc-skin-hi)/0.08)] p-5 text-center text-fg3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/12 text-accenthi shadow-[0_0_0_6px_rgb(var(--zc-glow)/0.06),0_0_0_12px_rgb(var(--zc-glow)/0.03)]">
+              <Icon name="import" size={20} />
+            </span>
+            <div className="max-w-[16rem] leading-relaxed">{filter === 'favorites' ? t('media.noFavorites') : t('media.empty')}</div>
           </div>
         )}
         {view === 'grid' ? (
@@ -240,7 +242,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
           <span className="flex-1 text-fg2">{t('m.selected', { n: sel.length })}</span>
           <button
             data-testid="m-media-insert"
-            className="h-10 rounded-full bg-accent px-4 font-semibold text-white active:bg-accent2"
+            className="h-10 rounded-full zc-primary zc-display px-5 font-bold"
             onClick={() => {
               A.insertMedia(sel, playback().frame, { insert: true });
               setSel([]);
@@ -363,11 +365,11 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
         e.preventDefault();
         onMenu(e.clientX, e.clientY);
       }}
-      className={`group cursor-default overflow-hidden rounded-md border ${selected ? 'border-accent bg-accent/15' : 'border-transparent hover:bg-bg3'}`}
+      className={`group cursor-default overflow-hidden rounded-xl p-1 transition-colors ${selected ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_var(--zc-accent)]' : 'hover:bg-bg3/70'}`}
       title={`${m.name}\n${m.error ?? ''}`}
     >
       <div
-        className="relative aspect-video overflow-hidden rounded bg-bg0"
+        className="relative aspect-video overflow-hidden rounded-lg bg-bg0 shadow-[0_4px_12px_-4px_rgb(0_0_0/0.6),inset_0_0_0_1px_rgb(var(--zc-skin-hi)/0.06)] transition-transform duration-300 ease-[var(--zc-spring)] group-hover:scale-[1.03]"
         onMouseMove={(e) => {
           if (m.kind !== 'video') return;
           const r = e.currentTarget.getBoundingClientRect();
@@ -383,7 +385,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
           </div>
         )}
         {hover != null && <div className="absolute bottom-0 h-0.5 bg-accent" style={{ width: `${hover * 100}%` }} />}
-        <div className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[0.8rem] text-white">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
+        <div className="absolute bottom-1 right-1 rounded-md bg-black/65 px-1.5 text-[0.8rem] font-semibold tabular-nums text-white backdrop-blur-sm">{m.kind === 'image' ? 'IMG' : formatDuration(m.duration)}</div>
         {m.favorite && <Icon name="star" fill size={11} className="absolute left-1 top-1 text-warn" />}
         <ProxyBadge id={m.id} />
         <ConvertBadge id={m.id} />
@@ -393,7 +395,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
           </div>
         )}
       </div>
-      <div className="truncate px-0.5 pt-0.5 text-[0.88rem]">{m.name}</div>
+      <div className="truncate px-0.5 pt-1 text-[0.9rem] font-medium">{m.name}</div>
       <div className="truncate px-0.5 pb-0.5 text-[0.8rem] text-fg3">
         {m.kind === 'audio' ? `${(m.sampleRate / 1000).toFixed(1)} kHz · ${m.channels} ch` : `${m.width}×${m.height}${m.fps ? ` · ${+m.fps.toFixed(2)} fps` : ''}`}
       </div>

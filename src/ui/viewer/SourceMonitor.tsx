@@ -112,7 +112,7 @@ export function SourceMonitor() {
         <button className="h-6 rounded-md bg-bg3 px-2 hover:bg-bg4" onClick={() => add('playhead')} title={t('source.overwriteTip')}>
           {t('source.overwrite')}
         </button>
-        <button className="h-6 rounded-md bg-accent px-2 text-white hover:bg-accent2" onClick={() => add('end')}>
+        <button className="h-6 rounded-md zc-primary px-2.5" onClick={() => add('end')}>
           {t('source.append')}
         </button>
       </div>

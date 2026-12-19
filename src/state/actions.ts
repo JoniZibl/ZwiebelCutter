@@ -3,6 +3,7 @@
  * (Import, Engine). UI-Komponenten und Tastaturkürzel rufen nur diese Funktionen auf.
  */
 import { applyTrackPatch } from '../core/trackGroups';
+import { feelCut } from '../ui/feel';
 import { DEFAULT_PROPS, DEFAULT_TEXT, makeClip, makeTrack, MARKER_COLORS, uid } from '../core/defaults';
 import { upsertKeyframe } from '../core/keyframes';
 import {
@@ -468,10 +469,14 @@ export function selectedOrAll(): ID[] {
 export function splitAtPlayhead() {
   const frame = playback().frame;
   const sel = selectedOrAll();
+  let cut = false;
   store().commitTimeline(t('undo.split'), (tl) => {
     const ids = sel.length ? [...expandSelection(tl, sel, ui().linkedSelection)] : undefined;
-    return bladeAt(tl, frame, fps(), ids).tl;
+    const r = bladeAt(tl, frame, fps(), ids);
+    cut = r.created.length > 0;
+    return r.tl;
   });
+  if (cut) feelCut(frame);
 }
 
 export function deleteSelection(ripple: boolean) {

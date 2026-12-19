@@ -23,18 +23,18 @@ export function LeftPanel({ only }: { only?: LeftTab }) {
   const tab = useUiStore((s) => s.leftTab);
   const active = only ?? tab;
   return (
-    <div className="flex h-full min-h-0 flex-col bg-bg1">
+    <div className="flex h-full min-h-0 flex-col">
       {!only && (
-        <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-line/70 px-1">
+        <div className="zc-well mx-2 mt-2 flex h-9 shrink-0 items-center gap-0.5 rounded-xl p-1">
           {TABS.map((x) => (
             <button
               key={x.id}
               title={t(x.label)}
               onClick={() => ui().set({ leftTab: x.id })}
-              className={`flex h-6 items-center gap-1 rounded-md px-1.5 ${active === x.id ? 'bg-bg4 text-fg' : 'text-fg2 hover:bg-bg3 hover:text-fg'}`}
+              className={`flex h-7 items-center gap-1.5 rounded-lg px-2 ${active === x.id ? 'zc-raised' : 'text-fg2 hover:bg-bg3/70 hover:text-fg'}`}
             >
-              <Icon name={x.icon} size={13} />
-              {active === x.id && <span className="text-[0.88rem]">{t(x.label)}</span>}
+              <Icon name={x.icon} size={14} />
+              {active === x.id && <span className="zc-display text-[0.94rem] font-semibold">{t(x.label)}</span>}
             </button>
           ))}
         </div>

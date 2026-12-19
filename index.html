@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <meta name="theme-color" content="#110d14" />
+    <meta name="theme-color" content="#120b12" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -15,7 +15,7 @@
     <meta name="claude:search" content="ZwiebelCutter ist ein Videoeditor, der komplett im Browser läuft. Man importiert Videos, Musik und Bilder, schneidet sie auf einer mehrspurigen Timeline, fügt Texte, Übergänge und Farbkorrekturen hinzu und exportiert als MP4 oder WebM. Dunkle, moderne Oberfläche ähnlich wie Schnittprogramme wie CapCut oder Resolve." />
     <style>
       /* Ladebildschirm – inline, damit er sofort sichtbar ist, bevor das App-Bundle geladen ist */
-      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#110d14;color:#bfb2c8;font:12px "Figtree Variable",Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .35s ease}
+      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#120b12;color:#bfb2c8;font:12px "Figtree Variable",Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .35s ease}
       #zc-loader.hide{opacity:0;pointer-events:none}
       #zc-loader .stage{position:relative;width:180px;height:150px}
       #zc-loader svg{overflow:visible}
@@ -28,8 +28,8 @@
       @keyframes zcR{0%,36%{transform:translateX(0) rotate(0)}52%,78%{transform:translateX(9px) rotate(4deg)}96%,100%{transform:translateX(0) rotate(0)}}
       @keyframes zcS{0%,38%{opacity:0}48%,76%{opacity:1}92%,100%{opacity:0}}
       #zc-loader .bar{width:200px;height:3px;border-radius:2px;background:#2a2232;overflow:hidden}
-      #zc-loader .fill{height:100%;width:0;background:#b8468a;transition:width .25s ease}
-      #zc-loader .title{color:#f5eef6;font-weight:600;font-size:14px;letter-spacing:-.01em}
+      #zc-loader .fill{height:100%;width:0;background:linear-gradient(90deg,#b3346a,#ff9dcb);transition:width .25s ease}
+      #zc-loader .title{color:#fbf0f3;font-weight:800;font-size:18px;letter-spacing:-.03em}
       #zc-loader .by{margin-top:-14px;font-size:11px;color:#ecb655;letter-spacing:.01em}
       #zc-loader .step{height:14px;font-size:11px;color:#8a7d94}
     </style>
