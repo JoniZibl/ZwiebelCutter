@@ -151,6 +151,9 @@ function useTools(): { tools: Tool[]; clipMode: boolean } {
         { id: 'audio', icon: 'audio', label: t('tab.audio'), run: () => open('audio') },
         { id: 'effects', icon: 'fx', label: t('tab.effects'), run: () => open('effects') },
         { id: 'transitions', icon: 'transition', label: t('tab.transitions'), run: () => open('transitions') },
+        { id: 'script', icon: 'script', label: t('tab.script'), run: () => open('script') },
+        { id: 'layers3d', icon: 'layers', label: t('l3.short'), run: () => ui().set({ layers3d: !ui().layers3d }) },
+        { id: 'firstCut', icon: 'magic', label: t('fc.short'), run: () => ui().set({ dialog: 'firstCut' }) },
         { id: 'templates', icon: 'film', label: t('m.templates'), run: () => ui().set({ dialog: 'templates' }) },
         { id: 'mixer', icon: 'mixer', label: t('panel.mixer'), run: () => open('mixer') },
         { id: 'split', icon: 'cut', label: t('m.split'), run: () => A.splitAtPlayhead() },
@@ -249,6 +252,7 @@ const SHEET_TITLES: Record<MobileSheet, TKey> = {
   mixer: 'panel.mixer',
   export: 'menu.export',
   subtitles: 'tab.titles',
+      script: 'tc.title',
 };
 
 /** Hochformat: Fenster von unten, Griff zum Vergrößern/Schließen */
@@ -321,6 +325,8 @@ function SheetContent({ sheet }: { sheet: MobileSheet }) {
       return <LeftPanel only="effects" />;
     case 'transitions':
       return <LeftPanel only="transitions" />;
+    case 'script':
+      return <LeftPanel only="script" />;
     case 'inspector':
       return <Inspector />;
     case 'color':

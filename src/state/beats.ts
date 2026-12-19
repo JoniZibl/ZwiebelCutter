@@ -2,7 +2,7 @@
 import { duckKeys } from '../core/beats';
 import { MARKER_COLORS, uid } from '../core/defaults';
 import { silentRanges } from '../core/silence';
-import type { Clip, ID, Timeline } from '../core/types';
+import type { Clip, ID, MediaItem, Timeline } from '../core/types';
 import { t } from '../i18n';
 import type { BeatMessage } from '../media/beatWorker';
 import { mediaSources } from '../media/registry';
@@ -37,34 +37,47 @@ export function beatFrames(c: Clip, fps: number): number[] {
 let worker: Worker | null = null;
 const waiting = new Map<string, (m: BeatMessage) => void>();
 
+/** Takt eines Mediums erkennen und am Medium speichern (ohne Meldung). Liefert die Schläge oder null. */
+export async function detectMediaBeats(mediaId: ID, onProgress?: (p: number) => void): Promise<MediaItem['beats'] | null> {
+  const m = getProject().media[mediaId];
+  if (!m) return null;
+  if (m.beats) return m.beats;
+  const blob = mediaSources.getBlob(m.id);
+  if (!blob) return null;
+  if (!worker) {
+    worker = new Worker(new URL('../media/beatWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<BeatMessage>) => waiting.get(e.data.id)?.(e.data);
+  }
+  const id = `${mediaId}-${Date.now()}`;
+  const res = await new Promise<BeatMessage>((resolve) => {
+    waiting.set(id, (msg) => (msg.type === 'progress' ? onProgress?.(msg.progress) : resolve(msg)));
+    worker!.postMessage({ id, blob, t0: 0, t1: m.duration || 36000 });
+  });
+  waiting.delete(id);
+  if (res.type !== 'done' || res.times.length < 4) {
+    if (res.type === 'error') console.warn('Takterkennung', res.message);
+    return null;
+  }
+  const beats = { bpm: Math.round(res.bpm * 10) / 10, times: res.times, confidence: res.confidence };
+  useProjectStore.getState().commit(t('undo.beats'), (p) => (p.media[m.id] ? { ...p, media: { ...p.media, [m.id]: { ...p.media[m.id], beats } } } : p));
+  return beats;
+}
+
 /** Takt des ganzen Mediums erkennen und am Medium speichern */
 export async function detectBeats(clipId: ID): Promise<boolean> {
   const c = getTimeline().clips[clipId];
   const m = c?.mediaId ? getProject().media[c.mediaId] : undefined;
   if (!c || !m) return false;
-  const blob = mediaSources.getBlob(m.id);
-  if (!blob || useAutoStore.getState().busy[clipId]) return false;
-  if (!worker) {
-    worker = new Worker(new URL('../media/beatWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<BeatMessage>) => waiting.get(e.data.id)?.(e.data);
-  }
+  if (!mediaSources.getBlob(m.id) || useAutoStore.getState().busy[clipId]) return false;
   setBusyFor(clipId, 'beats', 0);
-  const id = `${clipId}-${Date.now()}`;
-  const res = await new Promise<BeatMessage>((resolve) => {
-    waiting.set(id, (msg) => (msg.type === 'progress' ? setBusyFor(clipId, 'beats', msg.progress) : resolve(msg)));
-    worker!.postMessage({ id, blob, t0: 0, t1: m.duration || 36000 });
-  });
-  waiting.delete(id);
+  const b = m.beats ? null : await detectMediaBeats(m.id, (p) => setBusyFor(clipId, 'beats', p));
   setBusyFor(clipId, 'beats', null);
-  if (res.type !== 'done' || res.times.length < 4) {
-    toast(`${t('beat.failed')}${res.type === 'error' ? ` (${res.message})` : ''}`, 'error');
+  const got = b ?? getProject().media[m.id]?.beats;
+  if (!got) {
+    toast(t('beat.failed'), 'error');
     return false;
   }
-  useProjectStore.getState().commit(t('undo.beats'), (p) => ({
-    ...p,
-    media: { ...p.media, [m.id]: { ...p.media[m.id], beats: { bpm: Math.round(res.bpm * 10) / 10, times: res.times, confidence: res.confidence } } },
-  }));
-  toast(t('beat.done', { bpm: Math.round(res.bpm) }));
+  toast(t('beat.done', { bpm: Math.round(got.bpm) }));
   return true;
 }
 

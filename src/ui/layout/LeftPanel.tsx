@@ -8,13 +8,15 @@ import { addLowerThird, addShape, LOWER_THIRDS, type LowerThirdId } from '../../
 import { SubtitlePanel } from './SubtitlePanel';
 import { Icon, type IconName } from '../common/Icon';
 import { MediaPool } from '../mediaPool/MediaPool';
+import { TextCutPanel } from '../magic/TextCutPanel';
 
-const TABS: { id: LeftTab; icon: IconName; label: 'tab.media' | 'tab.effects' | 'tab.transitions' | 'tab.titles' | 'tab.audio' | 'tab.favorites' }[] = [
+const TABS: { id: LeftTab; icon: IconName; label: 'tab.media' | 'tab.effects' | 'tab.transitions' | 'tab.titles' | 'tab.audio' | 'tab.favorites' | 'tab.script' }[] = [
   { id: 'media', icon: 'media', label: 'tab.media' },
   { id: 'effects', icon: 'fx', label: 'tab.effects' },
   { id: 'transitions', icon: 'transition', label: 'tab.transitions' },
   { id: 'titles', icon: 'text', label: 'tab.titles' },
   { id: 'audio', icon: 'audio', label: 'tab.audio' },
+  { id: 'script', icon: 'script', label: 'tab.script' },
   { id: 'favorites', icon: 'star', label: 'tab.favorites' },
 ];
 
@@ -46,6 +48,7 @@ export function LeftPanel({ only }: { only?: LeftTab }) {
         {active === 'effects' && <FxList />}
         {active === 'transitions' && <TransitionList />}
         {active === 'titles' && <TitleList />}
+        {active === 'script' && <TextCutPanel inSheet={!!only} />}
       </div>
     </div>
   );

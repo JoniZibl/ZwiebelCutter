@@ -40,7 +40,7 @@ export function groupOf(tl: Timeline, c: Clip): Clip[] {
 
 export const usable = (c: Clip) => c.kind === 'media' && !c.reverse && !c.freeze;
 export const srcEnd = (c: Clip, fps: number) => c.sourceIn + (c.duration * c.speed) / fps;
-const frameOf = (c: Clip, src: number, fps: number) => c.start + ((src - c.sourceIn) * fps) / c.speed;
+export const frameOf = (c: Clip, src: number, fps: number) => c.start + ((src - c.sourceIn) * fps) / c.speed;
 
 /** Clip der Gruppe, dessen Medium Ton hat */
 export function audioClip(tl: Timeline, c: Clip): { clip: Clip; media: MediaItem } | null {
@@ -67,7 +67,6 @@ export async function findSilence(clipId: ID, o: SilenceOpts = auto().silence): 
 /** Pausen aus den Clips schneiden (Lücken werden geschlossen). Liefert entfernte Sekunden. */
 export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence): Promise<number> {
   const tl0 = getTimeline();
-  const fps = getProject().settings.fps;
   // je verknüpfter Gruppe nur einmal
   const seen = new Set<ID>();
   const jobs: { ids: ID[]; clip: Clip; ranges: [number, number][] }[] = [];
@@ -85,10 +84,18 @@ export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence):
     toast(t('auto.noSilence'));
     return 0;
   }
+  const removed = removeSourceRanges(jobs, t('undo.silence'));
+  toast(t('auto.silenceDone', { s: removed.toFixed(1) }));
+  return removed;
+}
+
+/** Quellbereiche (Sekunden) aus Clips schneiden und die Lücken schließen. Liefert entfernte Sekunden. */
+export function removeSourceRanges(jobs: { ids: ID[]; clip: Clip; ranges: [number, number][] }[], label: string): number {
+  const fps = getProject().settings.fps;
   let removed = 0;
   // von hinten nach vorn, damit frühere Positionen gültig bleiben
-  jobs.sort((x, y) => y.clip.start - x.clip.start);
-  useProjectStore.getState().commitTimeline(t('undo.silence'), (tl) => {
+  jobs = [...jobs].sort((x, y) => y.clip.start - x.clip.start);
+  useProjectStore.getState().commitTimeline(label, (tl) => {
     for (const j of jobs) {
       const c = j.clip;
       const end = c.start + c.duration;
@@ -98,7 +105,7 @@ export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence):
         if (fb - fa < 1) continue;
         const live = j.ids.filter((id) => tl.clips[id]);
         if (!live.length) break;
-        tl = bladeAt(tl, fb, fps, live).tl;
+        if (fb < end) tl = bladeAt(tl, fb, fps, live).tl;
         const r = bladeAt(tl, fa, fps, live);
         tl = r.tl;
         const middle = fa <= c.start ? live : r.created;
@@ -108,7 +115,6 @@ export async function removeSilence(ids: ID[], o: SilenceOpts = auto().silence):
     }
     return tl;
   });
-  toast(t('auto.silenceDone', { s: removed.toFixed(1) }));
   return removed;
 }
 

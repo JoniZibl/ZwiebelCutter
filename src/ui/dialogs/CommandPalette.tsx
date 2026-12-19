@@ -25,6 +25,9 @@ interface Entry {
 
 /** Zusätzliche Suchwörter, damit man findet, was man meint – nicht nur, wie es heißt. */
 const SYN: Partial<Record<string, string>> = {
+  'tab:script': 'text transkript abschrift füllwörter äh pausen schneiden über text script transcript filler words descript',
+  layers3d: 'schichten ebenen 3d explosion aufgefächert spuren übereinander layers exploded stack',
+  firstCut: 'automatisch rohschnitt highlights beste stellen montage musik takt auto edit magic zauber first cut',
   split: 'teilen schneiden trennen zerschneiden split cut razor',
   bladeTool: 'klinge messer rasierklinge schneiden blade razor',
   delete: 'löschen entfernen weg delete remove',
@@ -65,7 +68,7 @@ const SYN: Partial<Record<string, string>> = {
 };
 
 const PAGES: Page[] = ['media', 'cut', 'edit', 'effects', 'color', 'audio', 'export'];
-const TABS: LeftTab[] = ['media', 'titles', 'effects', 'transitions', 'audio'];
+const TABS: LeftTab[] = ['media', 'titles', 'effects', 'transitions', 'audio', 'script'];
 const RECENT_KEY = 'zc.paletteRecent';
 
 function norm(s: string) {
@@ -142,6 +145,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const more: [string, string, () => void][] = [
       ['addVideoTrack', t('palette.addVideoTrack'), () => A.addTrack('video')],
       ['addAudioTrack', t('palette.addAudioTrack'), () => A.addTrack('audio')],
+      ['firstCut', t('fc.cmd'), () => ui().set({ dialog: 'firstCut' })],
+      ['layers3d', t('l3.title'), () => ui().set({ layers3d: !ui().layers3d })],
       ['settings', t('menu.projectSettings'), () => ui().set({ dialog: 'settings' })],
       ['templates', t('menu.newFromTemplate'), () => ui().set({ dialog: 'templates' })],
       ['project', t('menu.projectManager'), () => ui().set({ dialog: 'project' })],

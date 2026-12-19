@@ -10,9 +10,9 @@ export type Page = 'media' | 'cut' | 'edit' | 'effects' | 'color' | 'audio' | 'e
 export type Tool = 'select' | 'trim' | 'blade';
 export type PreviewQuality = 1 | 0.5 | 0.25 | 0.125;
 /** Handy: geöffnetes Fenster (Bottom-Sheet bzw. Seitenleiste im Querformat) */
-export type MobileSheet = 'menu' | 'media' | 'titles' | 'audio' | 'effects' | 'transitions' | 'inspector' | 'color' | 'mixer' | 'export' | 'subtitles';
+export type MobileSheet = 'menu' | 'media' | 'titles' | 'audio' | 'effects' | 'transitions' | 'inspector' | 'color' | 'mixer' | 'export' | 'subtitles' | 'script';
 export type LayoutPref = 'auto' | 'desktop' | 'mobile';
-export type LeftTab = 'media' | 'effects' | 'transitions' | 'titles' | 'audio' | 'favorites';
+export type LeftTab = 'media' | 'effects' | 'transitions' | 'titles' | 'audio' | 'favorites' | 'script';
 
 interface UiState {
   lang: 'de' | 'en';
@@ -31,6 +31,8 @@ interface UiState {
   useProxies: boolean;
   showSafeAreas: boolean;
   showGrid: boolean;
+  /** Schichten-Ansicht in 3D (nicht gespeichert) */
+  layers3d: boolean;
   showTransparency: boolean;
   showSourceMonitor: boolean;
   panels: { left: boolean; right: boolean; timeline: boolean };
@@ -58,7 +60,7 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut';
   /** Fokus-Modus: nur Vorschau und Timeline */
   focusMode: boolean;
   /** Überfliegen: Vorschau folgt der Maus über der Timeline */
@@ -116,6 +118,7 @@ export const useUiStore = create<UiState>((set) => ({
   useProxies: true,
   showSafeAreas: false,
   showGrid: false,
+  layers3d: false,
   showTransparency: false,
   showSourceMonitor: false,
   panels: { left: true, right: true, timeline: true },

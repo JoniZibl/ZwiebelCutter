@@ -16,6 +16,25 @@ const waiting = new Map<string, (m: TranscribeMessage) => void>();
 export const KARAOKE_COLOR = '#ffd23f';
 export const WHISPER_SIZES: Record<'tiny' | 'base' | 'small', number> = { tiny: 41, base: 77, small: 249 };
 
+/** Whisper im Worker laufen lassen (ein Worker für alles, Modell bleibt geladen) */
+export async function runWhisper(blob: Blob, t0: number, t1: number, onProgress: (stage: 'download' | 'decode' | 'transcribe', p: number) => void): Promise<TranscribeMessage> {
+  if (!worker) {
+    worker = new Worker(new URL('../media/transcribeWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<TranscribeMessage>) => waiting.get(e.data.id)?.(e.data);
+    worker.onerror = (e) => {
+      for (const [id, cb] of waiting) cb({ type: 'error', id, message: e.message || 'worker error' });
+    };
+  }
+  const st = useAutoStore.getState();
+  const req: TranscribeRequest = { id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, blob, t0, t1, model: st.subModel, language: st.subLang };
+  const res = await new Promise<TranscribeMessage>((resolve) => {
+    waiting.set(req.id, (m) => (m.type === 'progress' ? onProgress(m.stage, m.progress) : resolve(m)));
+    worker!.postMessage(req);
+  });
+  waiting.delete(req.id);
+  return res;
+}
+
 /** Liefert die Anzahl erzeugter Untertitel (0 = nichts erkannt / Fehler) */
 export async function autoSubtitles(clipId: ID): Promise<number> {
   const tl = getTimeline();
@@ -30,26 +49,12 @@ export async function autoSubtitles(clipId: ID): Promise<number> {
   const ac = a.clip;
   const t0 = ac.sourceIn;
   const t1 = srcEnd(ac, fps);
-  if (!worker) {
-    worker = new Worker(new URL('../media/transcribeWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<TranscribeMessage>) => waiting.get(e.data.id)?.(e.data);
-    worker.onerror = (e) => {
-      for (const [id, cb] of waiting) cb({ type: 'error', id, message: e.message || 'worker error' });
-    };
-  }
   setBusyFor(clipId, 'subs', 0);
   st.set({ subStage: 'decode' });
-  const req: TranscribeRequest = { id: `${clipId}-${Date.now()}`, blob, t0, t1, model: st.subModel, language: st.subLang };
-  const res = await new Promise<TranscribeMessage>((resolve) => {
-    waiting.set(req.id, (m) => {
-      if (m.type === 'progress') {
-        useAutoStore.getState().set({ subStage: m.stage });
-        setBusyFor(clipId, 'subs', m.progress);
-      } else resolve(m);
-    });
-    worker!.postMessage(req);
+  const res = await runWhisper(blob, t0, t1, (stage, p) => {
+    useAutoStore.getState().set({ subStage: stage });
+    setBusyFor(clipId, 'subs', p);
   });
-  waiting.delete(req.id);
   setBusyFor(clipId, 'subs', null);
   useAutoStore.getState().set({ subStage: null });
   if (res.type !== 'done') {

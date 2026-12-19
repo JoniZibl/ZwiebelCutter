@@ -43,6 +43,8 @@ export interface MediaItem {
   matteFor?: ID;
   /** erkannter Takt (Quellsekunden) */
   beats?: { bpm: number; times: number[]; confidence: number };
+  /** Wortgenaue Abschrift des Tons (Quellsekunden) für das Schneiden über Text */
+  transcript?: { words: [text: string, start: number, end: number][]; lang: string | null; model: string };
   /** Mit FFmpeg.wasm umgewandelt (ursprüngliche Codecs) */
   converted?: { from: string; at: number };
   addedAt: number;

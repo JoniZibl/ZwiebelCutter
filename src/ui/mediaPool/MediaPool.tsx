@@ -32,6 +32,7 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
   const sort = useUiStore((s) => s.mediaSort);
   const folder = useUiStore((s) => s.currentFolder);
   const easy = useUiStore((s) => s.mode === 'easy');
+  const hasVisual = Object.values(media).some((m) => m.status === 'ok' && (m.kind === 'image' || m.hasVideo));
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState<ID[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -109,6 +110,11 @@ export function MediaPool({ filter }: { filter?: 'audio' | 'favorites' }) {
         <button className="flex h-8 items-center gap-1.5 rounded-lg zc-primary zc-display px-3.5 font-bold" onClick={() => A.pickAndImport()} title={`${t('cmd.import')} (Ctrl+I)`}>
           <Icon name="import" size={14} /> {t('media.import')}
         </button>
+        {hasVisual && (
+          <button data-testid="firstcut-open" aria-label={t('fc.cmd')} className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accenthi hover:bg-accent/25" onClick={() => ui().set({ dialog: 'firstCut' })} title={t('fc.cmd')}>
+            <Icon name="magic" size={15} />
+          </button>
+        )}
         {!filter && !easy && (
           <IconButton
             icon="folder"

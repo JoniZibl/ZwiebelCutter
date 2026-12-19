@@ -84,6 +84,14 @@ Unten stehen leise: mit Vorlage starten, Datei öffnen, Live-Sitzung beitreten u
 
 Ehrlich: Eine öffentliche Online-Mediathek, in die man Projekte hochlädt, bräuchte einen eigenen Server – den hat der ZwiebelCutter bewusst nicht. Weitergeben geht deshalb über das Paket oder live über den Einladungslink. Medien, die gerade nicht verbunden sind (z. B. nach einem Neustart ohne Dateizugriff), können nicht ins Paket; das wird beim Teilen angezeigt. Im Claude-Fenster lassen sich keine Pakete speichern.
 
+## Magie
+
+Drei Werkzeuge, die viel Arbeit auf einmal abnehmen. Alles läuft im Browser, nichts wird hochgeladen.
+
+- **Erster Schnitt per Knopfdruck:** Videos, Fotos und ein Lied importieren, dann auf „Erster Schnitt“ (leere Bühne, Zauberstab in den Medien oder Befehlssuche). Der ZwiebelCutter sieht sich jede Aufnahme an und bewertet Schärfe, Belichtung, Kontrast und Bewegung. Dann nimmt er die besten Stellen jeder Aufnahme und schneidet sie im Takt der Musik zusammen. Wählbar sind die Länge (ganzes Lied, 15, 30 oder 60 s) und das Tempo (ruhig oder lebhaft). Ohne Musik wird in festen Abständen geschnitten, mit Originalton. Ein Klick auf „Rückgängig“ holt den alten Stand zurück.
+- **Schneiden über Text:** Im Reiter „Text“ (links neben Audio) steht, was in den Clips gesagt wird. Ein Klick auf ein Wort springt dorthin, das gerade gesprochene Wort leuchtet mit. Wörter markieren (Klick, Shift-Klick oder ziehen) und Entf drücken: Bild und Ton werden an dieser Stelle herausgeschnitten, die Lücke schließt sich. „Füllwörter entfernen“ nimmt alle „äh“, „ähm“ und „hm“ heraus, „Pausen kürzen“ kürzt jede Pause über einer Sekunde auf eine kurze Atempause. Die Abschrift wird einmal erstellt und im Projekt gespeichert.
+- **Schichten in 3D:** Das Ebenen-Symbol unter der Vorschau fächert das aktuelle Bild in seine Spuren auf: unten das Video, darüber Bild-im-Bild, Titel und Untertitel. Mit der Maus dreht man die Ansicht, mit dem Mausrad fächert man weiter auf. Ein Klick auf eine Schicht wählt deren Clip. Esc schließt die Ansicht.
+
 ## Wohlgefühl
 
 Damit sich das Arbeiten ruhig und flüssig anfühlt:
@@ -209,6 +217,9 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Hintergrund entfernen** erkennt nur Personen (keine Gegenstände). Die Maske hat höchstens 512 px Kantenlänge und wird weich hochskaliert; Haare, Finger und schnelle Bewegungen werden unscharf. In der Canvas-2D-Notlösung (ohne WebGL2) wird die Maske nicht angewendet.
 - **Automatisch zuschneiden** folgt dem größten Gesicht (6 Messungen pro Sekunde, geglättet); ohne erkanntes Gesicht wird mittig zugeschnitten. Mehrere Personen im Wechsel werden nicht erkannt.
 - Die Szenenerkennung findet harte Schnitte; weiche Überblendungen werden selten erkannt.
+- **Erster Schnitt** bewertet nur das Bild (Schärfe, Licht, Kontrast, Bewegung, Wackeln) und erkennt keine Inhalte: lachende Gesichter oder schöne Motive kennt er nicht. Jede Aufnahme wird höchstens einmal je Stelle verwendet; reicht das Material nicht für das ganze Lied, wird der Schnitt kürzer (mit Hinweis). Die Analyse sieht etwa 4 Bilder pro Sekunde an, bei langen Videos höchstens 480.
+- **Schneiden über Text** nutzt die Wortzeiten von Whisper (typisch ±0,1–0,3 s); an harten Stellen kann ein Silbenrest stehen bleiben, dann von Hand nachtrimmen. Erkannt werden Füllwörter auf Deutsch und Englisch. Clips mit Tempoänderung gehen, rückwärts laufende und Standbilder nicht.
+- **Schichten in 3D** zeigt höchstens 8 Videospuren und rendert in kleiner Auflösung (640 px breit). Beim Abspielen hinkt die Ansicht etwas hinterher.
 
 ### Handy und App
 

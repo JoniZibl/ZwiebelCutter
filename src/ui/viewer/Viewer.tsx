@@ -14,6 +14,7 @@ import { getProject, useProjectStore, useSettings, useTimeline } from '../../sta
 import { useUiStore, ui, type PreviewQuality } from '../../state/uiStore';
 import { IconButton, Select } from '../common/controls';
 import { Icon } from '../common/Icon';
+import { Layers3D } from '../magic/Layers3D';
 import { MulticamOverlay, MulticamToggle } from '../multicam/MulticamUi';
 import { Aurora } from '../common/Brand';
 import * as A from '../../state/actions';
@@ -31,6 +32,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   const safe = useUiStore((s) => s.showSafeAreas);
   const grid = useUiStore((s) => s.showGrid);
   const checker = useUiStore((s) => s.showTransparency);
+  const layers3d = useUiStore((s) => s.layers3d);
   const compare = useUiStore((s) => s.compare);
   const easy = useUiStore((s) => s.mode === 'easy');
 
@@ -82,6 +84,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
         </div>
         <EmptyStage compact={compact} />
         <FpsBadge />
+        <Layers3D />
       </div>
       <Transport compact={compact} easy={easy} />
       {!compact && (
@@ -105,6 +108,7 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           </label>
           <div className="flex-1" />
           <MulticamToggle />
+          <IconButton icon="layers" title={t('l3.title')} active={layers3d} onClick={() => ui().set({ layers3d: !layers3d })} />
           <IconButton icon="compare" title={t('viewer.compare')} active={compare > 0} onClick={() => ui().set({ compare: compare > 0 ? 0 : 0.5 })} />
           <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />
           <IconButton icon="grid" title={t('viewer.grid')} active={grid} onClick={() => ui().set({ showGrid: !grid })} />
@@ -501,9 +505,14 @@ function EmptyStage({ compact }: { compact?: boolean }) {
           <div className="mt-1.5 max-w-[26rem] text-[1.02rem] leading-relaxed text-fg2">{t(hasMedia ? 'stage.hintMedia' : 'stage.hint')}</div>
           <div className="mt-5 flex gap-2">
             {hasMedia ? (
-              <button className="zc-primary zc-display h-10 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => A.appendMedia(Object.keys(getProject().media))}>
-                {t('stage.addAll')}
-              </button>
+              <>
+                <button data-testid="stage-firstcut" className="zc-primary zc-display flex h-10 items-center gap-2 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => ui().set({ dialog: 'firstCut' })}>
+                  <Icon name="magic" size={15} /> {t('fc.title')}
+                </button>
+                <button className="zc-raised zc-display h-10 rounded-full px-5 text-[1.02rem] font-semibold" onClick={() => A.appendMedia(Object.keys(getProject().media))}>
+                  {t('stage.addAll')}
+                </button>
+              </>
             ) : (
               <button className="zc-primary zc-display h-10 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => void A.pickAndImport()}>
                 {t('stage.import')}

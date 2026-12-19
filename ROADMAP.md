@@ -123,3 +123,10 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Handy: Vollbild beim Antippen (abschaltbar; nicht auf dem iPhone möglich)
 - ✅ Entspannt: Formatvorschlag als Karte statt Dialog, Ablagefläche für die ganze App, weicher Übergang vom Ladebildschirm
 - ⏭ Noch offen: seltene Knöpfe erst beim Darüberfahren zeigen (bewusst zurückgestellt, damit nichts gesucht werden muss)
+
+## ✅ Phase 12 – Magie (fertig, bereit zum Testen)
+
+- ✅ Erster Schnitt per Knopfdruck: beste Stellen jeder Aufnahme (Schärfe, Licht, Kontrast, Bewegung), im Takt der Musik geschnitten
+- ✅ Schneiden über Text: Abschrift, Wörter markieren und löschen, Füllwörter entfernen, Pausen kürzen, mitlaufendes Wort
+- ✅ Schichten in 3D: Spuren aufgefächert, drehbar, Klick wählt den Clip
+- ⏭ Als Nächstes möglich: Claude-Steuerung (MCP) als eigene Phase

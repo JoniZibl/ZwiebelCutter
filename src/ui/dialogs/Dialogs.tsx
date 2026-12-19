@@ -21,6 +21,7 @@ import { TEMPLATE_IDS, templateInfo } from '../../core/projectTemplates';
 import { newProjectFromTemplate } from '../../state/projectTemplates';
 import { CommandPalette } from './CommandPalette';
 import { useDevice } from '../mobile/device';
+import { FirstCutDialog } from '../magic/FirstCutDialog';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -56,6 +57,7 @@ export function Dialogs() {
   if (d === 'performance') return <PerformanceDialog onClose={close} />;
   if (d === 'templates') return <TemplatesDialog onClose={close} />;
   if (d === 'palette') return <CommandPalette onClose={close} />;
+  if (d === 'firstCut') return <FirstCutDialog onClose={close} />;
   return null;
 }
 
