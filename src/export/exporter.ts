@@ -136,6 +136,11 @@ export async function startExport(project: Project, settings: ExportSettings, us
       if (blob) {
         url = URL.createObjectURL(blob);
         lastBlob = blob;
+        // Warteschlange: Datei behalten, bis der Auftrag entfernt wird
+        if (!autoSave && m.opfsName) {
+          retained.add(m.opfsName);
+          opfsOf.set(blob, m.opfsName);
+        }
       }
       const seconds = (performance.now() - startedAt) / 1000;
       set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds }, celebrate: autoSave });
@@ -178,12 +183,28 @@ export function cancelExport() {
   worker?.postMessage({ type: 'cancel' } satisfies WorkerIn);
 }
 
-/** Alte temporäre Exportdateien im OPFS entfernen (die aktuelle bleibt bis zum nächsten Export) */
+/** Exportdateien der Warteschlange: werden beim Aufräumen nicht gelöscht */
+const retained = new Set<string>();
+const opfsOf = new WeakMap<Blob, string>();
+
+/** Temporäre Datei eines Warteschlangen-Ergebnisses freigeben */
+export async function releaseExportBlob(blob: Blob) {
+  const name = opfsOf.get(blob);
+  if (!name) return;
+  retained.delete(name);
+  try {
+    await (await navigator.storage.getDirectory()).removeEntry(name);
+  } catch {
+    /* schon weg */
+  }
+}
+
+/** Alte temporäre Exportdateien im OPFS entfernen (die aktuelle und die der Warteschlange bleiben) */
 async function cleanupOpfs(keep: string | null) {
   try {
     const root = await navigator.storage.getDirectory();
     for await (const [name] of (root as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      if (name.startsWith('export-') && name !== keep) await root.removeEntry(name).catch(() => {});
+      if (name.startsWith('export-') && name !== keep && !retained.has(name)) await root.removeEntry(name).catch(() => {});
     }
   } catch {
     /* OPFS nicht verfügbar */

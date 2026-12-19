@@ -7,6 +7,8 @@ import { deleteWords, removeFillers, shortenPauses, timelineWords, transcribeTim
 import { useAutoStore } from '../../state/autoEdit';
 import { WHISPER_SIZES } from '../../state/transcribe';
 import { Icon } from '../common/Icon';
+import { clearPunchZooms, punchZooms } from '../../state/magic13';
+import { toast } from '../../state/toastStore';
 
 /** Pausen ab dieser Länge (Sekunden) werden im Text als Marke gezeigt */
 const PAUSE_SHOW = 1;
@@ -117,6 +119,7 @@ export function TextCutPanel({ inSheet = false }: { inSheet?: boolean }) {
           </button>
         </div>
       )}
+      {flat.length > 0 && <ZoomRow />}
 
       <div
         ref={box}
@@ -171,6 +174,34 @@ export function TextCutPanel({ inSheet = false }: { inSheet?: boolean }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Sprung-Zooms: an Satzanfängen abwechselnd näher heran */
+function ZoomRow() {
+  const t = useT();
+  const [strength, setStrength] = useState(0.12);
+  const [smooth, setSmooth] = useState(false);
+  const sel = 'h-8 rounded-full bg-bg3 px-2 text-[0.88rem] outline-none';
+  return (
+    <div className="mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl bg-bg2/70 p-2" data-testid="punch-row">
+      <span className="mr-auto text-[0.9rem] font-semibold">{t('pz.title')}</span>
+      <select data-testid="punch-strength" className={sel} value={strength} onChange={(e) => setStrength(+e.target.value)}>
+        <option value={0.08}>{t('pz.light')}</option>
+        <option value={0.12}>{t('pz.medium')}</option>
+        <option value={0.18}>{t('pz.strong')}</option>
+      </select>
+      <select data-testid="punch-style" className={sel} value={smooth ? 'smooth' : 'cut'} onChange={(e) => setSmooth(e.target.value === 'smooth')}>
+        <option value="cut">{t('pz.cut')}</option>
+        <option value="smooth">{t('pz.smooth')}</option>
+      </select>
+      <button data-testid="punch-go" className="zc-primary h-8 rounded-full px-3 text-[0.9rem] font-bold" onClick={() => punchZooms({ strength, smooth })}>
+        {t('pz.go')}
+      </button>
+      <button data-testid="punch-clear" className="h-8 rounded-full px-2 text-[0.86rem] text-fg3 hover:text-fg" title={t('pz.clearTip')} onClick={() => clearPunchZooms() && toast(t('pz.cleared'))}>
+        {t('pz.clear')}
+      </button>
     </div>
   );
 }

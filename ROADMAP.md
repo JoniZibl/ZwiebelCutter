@@ -129,4 +129,10 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Erster Schnitt per Knopfdruck: beste Stellen jeder Aufnahme (Schärfe, Licht, Kontrast, Bewegung), im Takt der Musik geschnitten
 - ✅ Schneiden über Text: Abschrift, Wörter markieren und löschen, Füllwörter entfernen, Pausen kürzen, mitlaufendes Wort
 - ✅ Schichten in 3D: Spuren aufgefächert, drehbar, Klick wählt den Clip
+
+## ✅ Phase 13 – Social-fertig (fertig, bereit zum Testen)
+
+- ✅ Zooms beim Sprechen: an Satzwechseln abwechselnd näher (Sprung oder Gleiten, drei Stärken)
+- ✅ Musik an Videolänge anpassen: im Takt kürzen oder verlängern, Anfang und Ende bleiben
+- ✅ Für alle Plattformen: 16:9, 9:16, 4:5, 1:1 mit einem Klick, mit Hinweisen zu Zuschnitt und Länge
 - ⏭ Als Nächstes möglich: Claude-Steuerung (MCP) als eigene Phase

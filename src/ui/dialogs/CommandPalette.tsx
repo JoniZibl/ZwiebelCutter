@@ -13,6 +13,10 @@ import { COMMANDS, useShortcuts, type CommandId } from '../../state/shortcuts';
 import { ui, type LeftTab, type Page } from '../../state/uiStore';
 import { Icon } from '../common/Icon';
 import { openHome } from '../home/Home';
+import { getProject } from '../../state/projectStore';
+import { toast } from '../../state/toastStore';
+import { musicClipIn } from '../../state/beats';
+import { fitMusicToVideo, punchZooms } from '../../state/magic13';
 
 interface Entry {
   id: string;
@@ -26,6 +30,9 @@ interface Entry {
 /** Zusätzliche Suchwörter, damit man findet, was man meint – nicht nur, wie es heißt. */
 const SYN: Partial<Record<string, string>> = {
   'tab:script': 'text transkript abschrift füllwörter äh pausen schneiden über text script transcript filler words descript',
+  punch: 'zoom sprung punch in reinzoomen heranzoomen sprechen dynamisch talking head jump zoom',
+  musicFit: 'musik länge anpassen kürzen verlängern loop schleife takt song passend music fit length',
+  platforms: 'plattformen tiktok reels shorts instagram youtube hochformat quadrat alle formate export social',
   layers3d: 'schichten ebenen 3d explosion aufgefächert spuren übereinander layers exploded stack',
   firstCut: 'automatisch rohschnitt highlights beste stellen montage musik takt auto edit magic zauber first cut',
   split: 'teilen schneiden trennen zerschneiden split cut razor',
@@ -146,6 +153,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ['addVideoTrack', t('palette.addVideoTrack'), () => A.addTrack('video')],
       ['addAudioTrack', t('palette.addAudioTrack'), () => A.addTrack('audio')],
       ['firstCut', t('fc.cmd'), () => ui().set({ dialog: 'firstCut' })],
+      ['punch', t('pz.cmd'), () => punchZooms({ strength: 0.12, smooth: false })],
+      ['musicFit', t('mf.cmd'), () => { const p = getProject(); const tl = p.timelines[p.activeTimelineId]; const c = musicClipIn(tl, ui().selection) ?? musicClipIn(tl, Object.keys(tl.clips)); if (c) void fitMusicToVideo(c.id); else toast(t('mf.noMusic'), 'warn'); }],
+      ['platforms', t('px.title'), () => ui().set({ page: 'export' })],
       ['layers3d', t('l3.title'), () => ui().set({ layers3d: !ui().layers3d })],
       ['settings', t('menu.projectSettings'), () => ui().set({ dialog: 'settings' })],
       ['templates', t('menu.newFromTemplate'), () => ui().set({ dialog: 'templates' })],

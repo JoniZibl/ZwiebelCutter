@@ -16,6 +16,7 @@ import { Badge, Button, Row, Select, Toggle } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { OnionProgress } from '../common/Brand';
 import { Viewer } from '../viewer/Viewer';
+import { PlatformExport } from '../magic/PlatformExport';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 
 const VLABEL: Record<VCodec, string> = { avc: 'H.264 (AVC)', hevc: 'H.265 (HEVC)', vp9: 'VP9', av1: 'AV1', vp8: 'VP8' };
@@ -99,6 +100,7 @@ export function ExportPage() {
     <div className={`flex h-full min-h-0 gap-2 ${mobile ? 'px-1.5 pb-2' : 'px-2 pb-1'}`}>
       <div className={`zc-card flex shrink-0 flex-col ${mobile ? 'w-full' : 'w-[28.8rem]'}`}>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <PlatformExport base={s} durSec={dur / fps} disabled={dur <= 0} />
           <div className="mb-2 text-[0.96rem] font-semibold text-fg">{t('export.presets')}</div>
           <div className="mb-4 grid grid-cols-2 gap-1">
             {PRESETS.map((p) => (

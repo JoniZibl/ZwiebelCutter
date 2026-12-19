@@ -9,6 +9,7 @@ import { getTimeline, useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
 import { Button, Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
 import { autoSubtitles, WHISPER_SIZES } from '../../state/transcribe';
+import { fitMusicToVideo } from '../../state/magic13';
 import { autoDuck, beatMarkers, detectBeats, musicClipIn, syncToBeats } from '../../state/beats';
 import { autoReframe, removeBackground, removeMatte, updateMatte } from '../../state/vision';
 
@@ -155,6 +156,9 @@ function MusicPart({ music, ids }: { music: Clip; ids: string[] }) {
           {!others.length && <p className="px-1 text-[0.88rem] text-fg3">{t('beat.syncHint')}</p>}
         </>
       )}
+      <Button className={wide} disabled={!!busy} onClick={() => void fitMusicToVideo(music.id)} data-testid="music-fit" title={t('mf.tip')}>
+        {t('mf.go')}
+      </Button>
       <div className="px-1 pb-0.5 pt-1 font-semibold">{t('duck.section')}</div>
       <Row label={t('duck.amount')}>
         <ScrubNumber value={duck} step={0.2} min={-30} max={-3} digits={0} suffix=" dB" onChange={setDuck} />

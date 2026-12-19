@@ -3,7 +3,7 @@ import { deliverFile } from '../platform/save';
 import { create } from 'zustand';
 import type { Project } from '../core/types';
 import { hostSave, inHostFrame } from '../platform/host';
-import { startExport, useExportStore } from './exporter';
+import { releaseExportBlob, startExport, useExportStore } from './exporter';
 import type { ExportSettings } from './types';
 
 export type JobStatus = 'waiting' | 'running' | 'done' | 'error' | 'canceled';
@@ -41,7 +41,10 @@ export function addJob(project: Project, settings: ExportSettings, label: string
 export function removeJob(id: string) {
   const j = q().jobs.find((x) => x.id === id);
   if (!j || j.status === 'running') return;
-  if (j.result) URL.revokeObjectURL(j.result.url);
+  if (j.result) {
+    URL.revokeObjectURL(j.result.url);
+    void releaseExportBlob(j.result.blob);
+  }
   q().set({ jobs: q().jobs.filter((x) => x.id !== id) });
 }
 

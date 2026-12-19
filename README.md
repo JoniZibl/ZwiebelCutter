@@ -86,10 +86,13 @@ Ehrlich: Eine öffentliche Online-Mediathek, in die man Projekte hochlädt, brä
 
 ## Magie
 
-Drei Werkzeuge, die viel Arbeit auf einmal abnehmen. Alles läuft im Browser, nichts wird hochgeladen.
+Werkzeuge, die viel Arbeit auf einmal abnehmen. Alles läuft im Browser, nichts wird hochgeladen.
 
 - **Erster Schnitt per Knopfdruck:** Videos, Fotos und ein Lied importieren, dann auf „Erster Schnitt“ (leere Bühne, Zauberstab in den Medien oder Befehlssuche). Der ZwiebelCutter sieht sich jede Aufnahme an und bewertet Schärfe, Belichtung, Kontrast und Bewegung. Dann nimmt er die besten Stellen jeder Aufnahme und schneidet sie im Takt der Musik zusammen. Wählbar sind die Länge (ganzes Lied, 15, 30 oder 60 s) und das Tempo (ruhig oder lebhaft). Ohne Musik wird in festen Abständen geschnitten, mit Originalton. Ein Klick auf „Rückgängig“ holt den alten Stand zurück.
 - **Schneiden über Text:** Im Reiter „Text“ (links neben Audio) steht, was in den Clips gesagt wird. Ein Klick auf ein Wort springt dorthin, das gerade gesprochene Wort leuchtet mit. Wörter markieren (Klick, Shift-Klick oder ziehen) und Entf drücken: Bild und Ton werden an dieser Stelle herausgeschnitten, die Lücke schließt sich. „Füllwörter entfernen“ nimmt alle „äh“, „ähm“ und „hm“ heraus, „Pausen kürzen“ kürzt jede Pause über einer Sekunde auf eine kurze Atempause. Die Abschrift wird einmal erstellt und im Projekt gespeichert.
+- **Zooms beim Sprechen:** Im Reiter „Text-Schnitt“ setzt „Zooms setzen“ an jedem neuen Satz einen Wechsel: abwechselnd normal und näher, bei Ausrufen noch näher. So wirkt ein Video, in dem jemand in die Kamera spricht, lebendig wie auf YouTube oder TikTok. Stärke (leicht, mittel, deutlich) und Art (harter Sprung oder kurzes Gleiten) sind wählbar, „Entfernen“ nimmt die Zooms wieder heraus.
+- **Musik an die Videolänge anpassen:** Musikclip wählen, dann unter „Automatisch“ auf „Musik an Videolänge anpassen“. Ist das Lied zu lang, werden ganze Takte aus der Mitte herausgenommen; ist es zu kurz, wird ein Mittelteil im Takt wiederholt. Anfang und Schluss des Lieds bleiben erhalten, und die Musik endet mit dem letzten Bild. Nur ein kleiner Rest (unter einem Takt) wird am Ende weich ausgeblendet.
+- **Für alle Plattformen exportieren:** Ganz oben auf der Export-Seite wählt man die Formate 16:9 (YouTube, LinkedIn), 9:16 (Reels, TikTok, Shorts, Story), 4:5 (Instagram-Feed) und 1:1 (Quadrat). Ein Klick erstellt je Format eine MP4-Datei, nacheinander in der Warteschlange. Angezeigt wird, wie viel vom Bild abgeschnitten wird und für welche Plattform das Video zu lang ist.
 - **Schichten in 3D:** Das Ebenen-Symbol unter der Vorschau fächert das aktuelle Bild in seine Spuren auf: unten das Video, darüber Bild-im-Bild, Titel und Untertitel. Mit der Maus dreht man die Ansicht, mit dem Mausrad fächert man weiter auf. Ein Klick auf eine Schicht wählt deren Clip. Esc schließt die Ansicht.
 
 ## Wohlgefühl
@@ -219,6 +222,9 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Die Szenenerkennung findet harte Schnitte; weiche Überblendungen werden selten erkannt.
 - **Erster Schnitt** bewertet nur das Bild (Schärfe, Licht, Kontrast, Bewegung, Wackeln) und erkennt keine Inhalte: lachende Gesichter oder schöne Motive kennt er nicht. Jede Aufnahme wird höchstens einmal je Stelle verwendet; reicht das Material nicht für das ganze Lied, wird der Schnitt kürzer (mit Hinweis). Die Analyse sieht etwa 4 Bilder pro Sekunde an, bei langen Videos höchstens 480.
 - **Schneiden über Text** nutzt die Wortzeiten von Whisper (typisch ±0,1–0,3 s); an harten Stellen kann ein Silbenrest stehen bleiben, dann von Hand nachtrimmen. Erkannt werden Füllwörter auf Deutsch und Englisch. Clips mit Tempoänderung gehen, rückwärts laufende und Standbilder nicht.
+- **Zooms beim Sprechen** zoomen zur Bildmitte (Gesichter werden nicht gesucht). Vorhandene Skalierungs-Keyframes der gesprochenen Clips werden dabei ersetzt.
+- **Musik anpassen** braucht einen erkannten Takt; ohne Takt wird nur am Ende gekürzt bzw. das ganze Lied wiederholt. Taktwechsel und Tempoänderungen im Lied werden nicht erkannt. Lautstärke-Keyframes (z. B. vom automatischen Absenken) gehen dabei verloren; danach „Absenken“ erneut ausführen.
+- **Für alle Plattformen** schneidet das Bild mittig zu. Wer etwas am Rand zeigen will, legt besser eine eigene Timeline im Zielformat an (oder nutzt „Automatisch zuschneiden“). Die Längengrenzen der Plattformen ändern sich immer wieder; angezeigt wird der Stand von 2025. Fehlt dem Browser der AAC-Encoder (z. B. Chromium unter Linux), wird der Ton als Opus gespeichert.
 - **Schichten in 3D** zeigt höchstens 8 Videospuren und rendert in kleiner Auflösung (640 px breit). Beim Abspielen hinkt die Ansicht etwas hinterher.
 
 ### Handy und App
