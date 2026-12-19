@@ -52,6 +52,7 @@ ZwiebelCutter erkennt Handys und kleine Tablets und zeigt dann eine eigene Oberf
 - **Vorschau:** ausgewählten Clip mit einem Finger verschieben, mit zwei Fingern skalieren und drehen (rastet bei 0°/90° ein)
 - **Medien:** Medien antippen (mehrere möglich), dann „Einfügen“ (an der Abspielposition) oder „Ans Ende“
 - Umschalten zwischen Handy- und Desktop-Ansicht: Menü ☰ → „Desktop-Ansicht“ bzw. am Rechner Ansicht → „Handy-Ansicht“
+- **Vollbild beim Antippen:** Im Browser wechselt die App beim ersten Tippen in den Vollbildmodus, ohne Adress- und Navigationsleiste. Verlässt man ihn (Zurück-Geste), holt das nächste Tippen ihn zurück. Abschaltbar im Menü ☰ → „Vollbild beim Antippen“. Ehrlich: Safari auf dem iPhone erlaubt Webseiten keinen Vollbildmodus. Dort startet die App ohne Leisten, wenn man sie über „Teilen → Zum Home-Bildschirm“ hinzufügt.
 
 **Als App installieren (PWA):** In Chrome auf Android im Menü ☰ auf „App installieren“ tippen (oder Chrome-Menü → „Zum Startbildschirm hinzufügen“). Die App startet dann im Vollbild, funktioniert offline und erscheint im **Teilen-Menü**: Videos aus Galerie oder Messenger direkt an ZwiebelCutter teilen. Auf dem iPhone: in Safari „Teilen → Zum Home-Bildschirm“.
 
@@ -82,6 +83,23 @@ Unten stehen leise: mit Vorlage starten, Datei öffnen, Live-Sitzung beitreten u
 **Projekte weitergeben (Projektpaket `.zwiebel`):** „Teilen“ packt ein Projekt samt aller Videos, Bilder und Töne in eine einzige Datei. Auf dem Handy öffnet sich das Teilen-Menü (WhatsApp, AirDrop, Mail …), am Computer wird die Datei gespeichert. Wer sie im ZwiebelCutter öffnet (Datei öffnen oder einfach auf den Startbildschirm ziehen), hat das komplette Projekt – es wird als eigene Kopie angelegt, nichts wird überschrieben.
 
 Ehrlich: Eine öffentliche Online-Mediathek, in die man Projekte hochlädt, bräuchte einen eigenen Server – den hat der ZwiebelCutter bewusst nicht. Weitergeben geht deshalb über das Paket oder live über den Einladungslink. Medien, die gerade nicht verbunden sind (z. B. nach einem Neustart ohne Dateizugriff), können nicht ins Paket; das wird beim Teilen angezeigt. Im Claude-Fenster lassen sich keine Pakete speichern.
+
+## Wohlgefühl
+
+Damit sich das Arbeiten ruhig und flüssig anfühlt:
+
+- **Weiches Zoomen und Scrollen:** Mausrad mit Strg/⌘ zoomt kurz gleitend, und der Punkt unter der Maus bleibt stehen. Ein Mausrad mit Rasten scrollt gleitend, ein Trackpad folgt direkt. Die Zoom-Knöpfe und „Alles zeigen“ (Shift+Z) gleiten ebenfalls.
+- **Flüssiger Abspielkopf:** Beim Abspielen läuft der Abspielkopf mit der Bildwiederholrate des Bildschirms, statt von Bild zu Bild zu hüpfen. Beim Seitenwechsel scrollt die Timeline weich mit.
+- **Ton beim Scrubben:** Zieht man über das Lineal, hört man kurze Tonschnipsel an der Stelle, wie an einem Schnittplatz. Abschaltbar unter Ansicht.
+- **Weiches Einblenden:** Vorschaubilder und Wellenformen blenden ein, statt plötzlich aufzutauchen.
+- **Zeigen, was passiert ist:** Neue Clips leuchten kurz auf. Durch Schneiden entstandene Teile leuchten nicht, dort gibt es schon den Lichtschnitt. Neue Medien landen federnd in der Ablage. Beim Einrasten leuchtet die Linie kurz auf.
+- **Leise Klänge:** Schneiden, Einrasten, Hinzufügen, Rückgängig und fertiger Export haben je einen sehr leisen Klang. Alles wird im Browser erzeugt, ohne Dateien. Abschaltbar unter Ansicht → „Leise Klänge“, auf dem Handy im Menü.
+- **Weiche Seitenwechsel:** Beim Wechsel zwischen Medien, Schnitt, Edit, Farbe usw. gleitet der Inhalt kurz herein.
+- **Keine Unterbrechung:** „Projektformat anpassen?“ ist jetzt eine kleine Karte unten rechts statt eines Fensters in der Mitte. Man kann weiterarbeiten und später entscheiden.
+- **Ablagefläche überall:** Zieht man Dateien vom Desktop in die App, leuchtet der Rand auf. Loslassen importiert die Dateien, egal wo. Ist die Timeline leer, kommen sie direkt hinein.
+- **Weicher Start:** Der Ladebildschirm löst sich auf, und die App gleitet herein.
+
+Wer „Bewegung reduzieren“ im Betriebssystem eingestellt hat, bekommt alles ohne Animation.
 
 ## Bediengefühl: „Flow“
 

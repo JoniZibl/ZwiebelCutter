@@ -5,13 +5,14 @@
  *   (timelineOps) und committen beim Loslassen einen einzigen Undo-Schritt
  */
 import { openCompound } from '../../state/compound';
-import { feelCut, onCut } from '../feel';
+import { feelCut, haptic, onCut } from '../feel';
 import { clipEnd, expandSelection, findSnap, magneticMoveClips, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
 import type { Clip, ID, Project, Timeline, Track } from '../../core/types';
 import { engine } from '../../engine/playbackEngine';
 import { clipsByTrack, findClipAt } from '../../engine/renderGraph';
 import { t } from '../../i18n';
 import { mediaSources } from '../../media/registry';
+import { sound } from '../sounds';
 import { getThumbs, onThumbs, requestThumbs, thumbAt } from '../../media/thumbnails';
 import { getWaveform, onWaveform, PEAKS_PER_SEC, requestWaveform } from '../../media/waveform';
 import { entriesFromDataTransfer, importFiles, insertMedia, mediaLookup } from '../../state/actions';
@@ -142,6 +143,17 @@ export class TimelineView {
     | { kind: 'native'; id: number }
     | null = null;
   private inertia = 0;
+  /** Weiches Zoomen/Scrollen: Zielwerte, denen die Ansicht pro Bild nachgleitet */
+  private ease: { zoom: number | null; anchorF: number; anchorX: number; sx: number | null; k: number } | null = null;
+  private easeRaf = 0;
+  /** Einblenden neuer Vorschaubilder/Wellenformen */
+  private appear = new WeakMap<object, number>();
+  private appearing = false;
+  /** Neue Clips leuchten kurz auf (zeigt, wo etwas passiert ist) */
+  private flash = new Map<ID, number>();
+  private knownClips: { tl: string; clips: Timeline['clips'] } | null = null;
+  /** Einrast-Impuls: Zeitpunkt des letzten Einrastens */
+  private snapPulse = 0;
   /** Laufende Schnitt-Animationen (Lichtschnitt an der Schnittstelle) */
   private cuts: { frame: number; t0: number }[] = [];
   /** Gleiten: zuletzt gezeichnete Position je Clip + laufende Animationen */
@@ -158,6 +170,11 @@ export class TimelineView {
     this.canvas = canvas;
     activeTimelineView = this;
     this.ctx = canvas.getContext('2d', { alpha: false })!;
+    {
+      const p = getProject();
+      const tl0 = p.timelines[p.activeTimelineId];
+      if (tl0) this.knownClips = { tl: tl0.id, clips: tl0.clips };
+    }
     const redraw = () => this.invalidate();
     this.unsubs.push(
       onUiScale(() => this.resize(this.cssW, this.cssH)),
@@ -168,6 +185,7 @@ export class TimelineView {
         }
       }),
       useProjectStore.subscribe(() => {
+        this.detectNewClips();
         // Kamen Spuren hinzu, bleibt die Hauptspur (V1) samt erster Tonspur sichtbar
         const n = this.tl.tracks.length;
         if (n > this.trackCount && this.trackCount > 0) this.keepMainVisible();
@@ -343,7 +361,97 @@ export class TimelineView {
     this.scrollY = Math.max(0, Math.min(this.scrollY, Math.max(0, this.contentHeight() - this.h)));
   }
 
+  /** Zielzoom (während einer Zoom-Animation der Endwert) */
+  get zoomTarget() {
+    return this.ease?.zoom ?? this.zoom;
+  }
+
+  /** Zoomt weich (gleitend) auf z; Anker bleibt unter dem Mauszeiger */
+  zoomTo(z: number, anchorX = this.w / 2, k = 0.45) {
+    const nz = Math.max(0.02, Math.min(60, z));
+    if (this.reduceMotion) return this.setZoom(nz, anchorX);
+    const cur = this.ease;
+    const anchorF = cur?.zoom != null && Math.abs(cur.anchorX - anchorX) < 2 ? cur.anchorF : this.xToFrame(anchorX);
+    this.ease = { zoom: nz, anchorF, anchorX, sx: null, k };
+    this.runEase();
+  }
+
+  /** Scrollt weich um dx (Mausrad mit Rasten) */
+  scrollBy(dx: number) {
+    if (this.reduceMotion) {
+      this.scrollX += dx;
+      this.clampScroll();
+      this.onLayout();
+      return this.invalidate();
+    }
+    const base = this.ease?.sx ?? this.scrollX;
+    const max = Math.max(0, this.contentWidth() - this.w);
+    this.ease = { zoom: null, anchorF: 0, anchorX: 0, ...this.ease, sx: Math.max(0, Math.min(max, base + dx)), k: 0.4 };
+    this.runEase();
+  }
+
+  /** Scrollt weich zu x (z. B. Seitenwechsel beim Abspielen) */
+  scrollToX(x: number, k = 0.16) {
+    const max = Math.max(0, this.contentWidth() - this.w);
+    const sx = Math.max(0, Math.min(max, x));
+    if (this.reduceMotion) {
+      this.scrollX = sx;
+      this.onLayout();
+      return this.invalidate();
+    }
+    this.ease = { zoom: null, anchorF: 0, anchorX: 0, ...this.ease, sx, k };
+    this.runEase();
+  }
+
+  stopEase() {
+    this.ease = null;
+    cancelAnimationFrame(this.easeRaf);
+    this.easeRaf = 0;
+  }
+
+  private runEase() {
+    if (this.easeRaf) return;
+    let last = performance.now();
+    const step = () => {
+      this.easeRaf = 0;
+      const e = this.ease;
+      if (!e) return;
+      const now = performance.now();
+      // bildratenunabhängig: Faktor auf 60 Hz normiert
+      const k = 1 - Math.pow(1 - e.k, Math.min(4, (now - last) / 16.7));
+      last = now;
+      let done = true;
+      if (e.zoom != null) {
+        const cz = this.zoom;
+        const lz = Math.log(cz) + (Math.log(e.zoom) - Math.log(cz)) * k;
+        let nz = Math.exp(lz);
+        if (Math.abs(nz / e.zoom - 1) < 0.002) nz = e.zoom;
+        else done = false;
+        ui().set({ zoom: nz });
+        this.scrollX = e.anchorF * nz - e.anchorX;
+        if (nz === e.zoom) e.zoom = null;
+      }
+      if (e.sx != null) {
+        const d = e.sx - this.scrollX;
+        if (Math.abs(d) < 0.5) {
+          this.scrollX = e.sx;
+          e.sx = null;
+        } else {
+          this.scrollX += d * k;
+          done = false;
+        }
+      }
+      this.clampScroll();
+      this.onLayout();
+      this.invalidate();
+      if (done) this.ease = null;
+      else this.easeRaf = requestAnimationFrame(step);
+    };
+    this.easeRaf = requestAnimationFrame(step);
+  }
+
   setZoom(z: number, anchorX = this.w / 2) {
+    this.stopEase();
     const f = this.xToFrame(anchorX);
     const nz = Math.max(0.02, Math.min(60, z));
     ui().set({ zoom: nz });
@@ -357,19 +465,26 @@ export class TimelineView {
     let end = 0;
     for (const id in this.tl.clips) end = Math.max(end, clipEnd(this.tl.clips[id]));
     if (end <= 0) end = this.project.settings.fps * 60;
-    ui().set({ zoom: Math.max(0.02, (this.w - 40) / end) });
-    this.scrollX = 0;
-    this.onLayout();
-    this.invalidate();
+    const z = Math.max(0.02, (this.w - 40) / end);
+    if (this.reduceMotion || !this.w) {
+      this.stopEase();
+      ui().set({ zoom: z });
+      this.scrollX = 0;
+      this.onLayout();
+      return this.invalidate();
+    }
+    // Anker so wählen, dass am Ende Bild 0 links steht
+    this.ease = { zoom: z, anchorF: 0, anchorX: 0, sx: null, k: 0.35 };
+    this.runEase();
   }
 
   private followPlayhead(frame: number) {
     if (!playback().playing || this.drag) return;
+    if (this.ease?.zoom != null) return;
     const x = this.frameToX(frame);
-    if (x > this.w - 40 || x < 0) {
-      this.scrollX = Math.max(0, frame * this.zoom - 40);
-      this.onLayout();
-    }
+    const target = this.ease?.sx;
+    if (target != null) return; // Seitenwechsel läuft schon
+    if (x > this.w - 40 || x < 0) this.scrollToX(frame * this.zoom - 40);
   }
 
   /** Rechteck eines Clips in Designpixeln relativ zur Canvas (für die Minileiste) */
@@ -526,17 +641,36 @@ export class TimelineView {
     }
     this.drawCuts(h);
     ctx.restore();
+    if (this.appearing) {
+      this.appearing = false;
+      this.invalidate();
+    }
 
     this.drawRuler(tl, fps, zoom);
 
     // Snap-Linie
     if (this.snapLine != null) {
       const x = Math.round(this.frameToX(this.snapLine)) + 0.5;
+      // Einrast-Impuls: Linie leuchtet kurz breit auf und zieht sich zusammen
+      const p = this.reduceMotion ? 1 : Math.min(1, (performance.now() - this.snapPulse) / 260);
+      if (p < 1) {
+        const a = 1 - p;
+        const gw = 3 + 9 * a;
+        const g = ctx.createLinearGradient(x - gw, 0, x + gw, 0);
+        g.addColorStop(0, 'rgba(255,217,138,0)');
+        g.addColorStop(0.5, `rgba(255,217,138,${0.45 * a})`);
+        g.addColorStop(1, 'rgba(255,217,138,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - gw, 0, gw * 2, h);
+        this.invalidate();
+      }
       ctx.strokeStyle = C.snap;
+      ctx.lineWidth = p < 1 ? 1 + (1 - p) : 1;
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
       ctx.stroke();
+      ctx.lineWidth = 1;
     }
     this.drawRemotePlayheads();
     // Überfliegen-Linie
@@ -554,7 +688,11 @@ export class TimelineView {
       ctx.fill();
     }
     // Playhead
-    const px = Math.round(this.frameToX(playback().frame)) + 0.5;
+    const pb = playback();
+    // Beim Abspielen gleitet der Playhead mit der Bildwiederholrate (nicht von Bild zu Bild)
+    const phF = pb.playing && Math.abs(engine.frameF - pb.frame) < 2 ? engine.frameF : pb.frame;
+    const px = (pb.playing && zoom > 1.5 ? this.frameToX(phF) : Math.round(this.frameToX(phF))) + 0.5;
+    if (pb.playing) this.invalidate();
     if (px >= -10 && px <= w + 10) {
       ctx.strokeStyle = C.playhead;
       ctx.lineWidth = 1;
@@ -613,6 +751,48 @@ export class TimelineView {
     if (k >= 1) return null;
     this.invalidate();
     return { c: { ...c, start: e.start }, y: e.y - this.scrollY };
+  }
+
+  /** Erkennt neu hinzugekommene Clips (nicht durch Schneiden entstandene) und lässt sie aufleuchten */
+  private detectNewClips() {
+    const p = this.project;
+    const tl = p.timelines[p.activeTimelineId];
+    if (!tl) return;
+    const prev = this.knownClips;
+    this.knownClips = { tl: tl.id, clips: tl.clips };
+    if (!prev || prev.tl !== tl.id || prev.clips === tl.clips || this.reduceMotion) return;
+    const fresh: ID[] = [];
+    for (const id in tl.clips) {
+      if (prev.clips[id]) continue;
+      const c = tl.clips[id];
+      // Schnittprodukt? (rechter Teil eines geteilten Clips)
+      let split = false;
+      for (const pid in prev.clips) {
+        const o = prev.clips[pid];
+        if (o.trackId === c.trackId && o.mediaId === c.mediaId && o.kind === c.kind && o.start < c.start && clipEnd(o) > c.start) {
+          split = true;
+          break;
+        }
+      }
+      if (!split) fresh.push(id);
+      if (fresh.length > 40) return; // Projekt/Vorlage geladen: kein Feuerwerk
+    }
+    if (!fresh.length) return;
+    const now = performance.now();
+    for (const id of fresh) this.flash.set(id, now);
+    sound.pop();
+    this.invalidate();
+  }
+
+  /** Deckkraft fürs weiche Einblenden (240 ms ab dem ersten Zeichnen) */
+  private fadeIn(o: object): number {
+    if (this.reduceMotion) return 1;
+    const now = performance.now();
+    let t = this.appear.get(o);
+    if (t === undefined) this.appear.set(o, (t = now));
+    const a = Math.min(1, (now - t) / 240);
+    if (a < 1) this.appearing = true;
+    return a * a * (3 - 2 * a);
   }
 
   /** Schnitt: ein heller Lichtschnitt, der von oben durchfährt und mit einem Glühen verklingt */
@@ -764,7 +944,11 @@ export class TimelineView {
           const frame = c.start + (k * tw) / zoom;
           const st = m.kind === 'image' ? 0 : sourceTimeAt(c, frame, fps);
           const bmp = thumbAt(strip, st);
-          if (bmp) ctx.drawImage(bmp, tx, top + labelH, tw, th);
+          if (bmp) {
+            ctx.globalAlpha = this.fadeIn(bmp);
+            ctx.drawImage(bmp, tx, top + labelH, tw, th);
+            ctx.globalAlpha = 1;
+          }
         }
         ctx.fillStyle = 'rgba(0,0,0,0.15)';
         ctx.fillRect(cx0, top + labelH, cw, ch - labelH);
@@ -778,6 +962,7 @@ export class TimelineView {
         const mid = top + labelH + (ch - labelH) / 2;
         const amp = (ch - labelH) / 2 - 1;
         ctx.fillStyle = selected ? 'rgba(236,250,240,0.9)' : 'rgba(200,232,210,0.62)';
+        ctx.globalAlpha = this.fadeIn(wf);
         const vol = c.props.volume;
         for (let x = Math.floor(cx0); x < cx1; x++) {
           const fa = this.xToFrame(x),
@@ -801,6 +986,7 @@ export class TimelineView {
           const yBot = mid - (mn / 127) * amp * vol;
           ctx.fillRect(x, Math.max(top + labelH, yTop), 1, Math.max(1, Math.min(top + ch, yBot) - Math.max(top + labelH, yTop)));
         }
+        ctx.globalAlpha = 1;
       }
       // Blenden
       if (c.fadeIn > 0 || c.fadeOut > 0) {
@@ -901,6 +1087,27 @@ export class TimelineView {
       for (const gx of [x0 + 3, x1 - 4]) ctx.fillRect(Math.round(gx), top + ch / 2 - 6, 1, 12);
     }
     ctx.globalAlpha = 1;
+    // Aufleuchten neuer Clips: heller Schein, der in ~0,8 s verklingt
+    const ft = this.flash.get(c.id);
+    if (ft !== undefined) {
+      const p = (performance.now() - ft) / 800;
+      if (p >= 1) this.flash.delete(c.id);
+      else {
+        const a = Math.pow(1 - p, 2);
+        ctx.save();
+        ctx.shadowColor = C.accentA(0.9 * a);
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = `rgba(255,236,246,${0.9 * a})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx - 1, top - 0.5, bw + 2, ch + 1, rad + 1);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255,236,246,${0.16 * a})`;
+        ctx.fill();
+        ctx.restore();
+        this.appearing = true;
+      }
+    }
   }
 
   private drawRuler(tl: Timeline, fps: number, zoom: number) {
@@ -973,7 +1180,13 @@ export class TimelineView {
     }
     const pts = snapPoints(tl, exclude, [playback().frame]);
     const s = findSnap(pts, candidates, this.snapThreshold());
-    this.snapLine = s ? s.at : null;
+    const nl = s ? s.at : null;
+    if (nl !== null && nl !== this.snapLine) {
+      this.snapPulse = performance.now();
+      sound.snap();
+      haptic(6);
+    }
+    this.snapLine = nl;
     return s ? s.delta : 0;
   }
 
@@ -1024,6 +1237,7 @@ export class TimelineView {
   }
 
   private onPointerDown = (e: PointerEvent) => {
+    this.stopEase();
     if (e.pointerType !== 'touch') return this.onDown(e);
     cancelAnimationFrame(this.inertia);
     if (!this.touchUi) {
@@ -1294,6 +1508,7 @@ export class TimelineView {
       const s = findSnap(pts, [f], this.snapThreshold());
       if (s) f = s.at;
     }
+    if (f !== playback().frame) engine.scrubAudio(f);
     engine.seek(f);
   }
 
@@ -1435,13 +1650,22 @@ export class TimelineView {
     e.preventDefault();
     const rect = this.canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) / this.k;
+    // Mausrad mit Rasten (große, glatte Sprünge) → weich gleiten; Trackpad → direkt folgen
+    const lines = e.deltaMode === 1;
+    const dy = lines ? e.deltaY * 16 : e.deltaY,
+      dx = lines ? e.deltaX * 16 : e.deltaX;
+    const notched = lines || (Math.abs(dy) >= 50 && Number.isInteger(dy) && dx === 0);
     if (e.ctrlKey || e.metaKey || e.altKey) {
-      this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.0025), x);
+      const base = this.ease?.zoom ?? this.zoom;
+      this.zoomTo(base * Math.exp(-dy * 0.0025), x, notched ? 0.45 : 0.7);
       return;
     }
-    if (e.shiftKey) this.scrollY += e.deltaY;
+    if (e.shiftKey) this.scrollY += dy;
     else {
-      this.scrollX += e.deltaX + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 0 : e.deltaY);
+      const d = dx + (Math.abs(dx) > Math.abs(dy) ? 0 : dy);
+      if (notched) return this.scrollBy(d);
+      this.stopEase();
+      this.scrollX += d;
     }
     this.clampScroll();
     this.onLayout();

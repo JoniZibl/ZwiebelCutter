@@ -36,7 +36,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
     v.onLayout = () => setTick((x) => x + 1);
     v.onCursor = setCursor;
     v.onContextMenu = (x, y, clip) => setMenu({ x, y, clip });
-    timelineView.zoomBy = (f) => v.setZoom(ui().zoom * f);
+    timelineView.zoomBy = (f) => v.zoomTo(v.zoomTarget * f);
     timelineView.fit = () => v.fit();
     const ro = new ResizeObserver(() => {
       if (!wrapRef.current) return;
@@ -92,7 +92,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
         )}
         <div className="flex-1" />
         <span className="zc-display mr-2 text-[0.9rem] font-medium text-fg3">{Object.keys(tl.clips).length} Clips</span>
-        <IconButton icon="zoomOut" title={t('cmd.zoomOut')} onClick={() => v?.setZoom(zoom / 1.4)} />
+        <IconButton icon="zoomOut" title={t('cmd.zoomOut')} onClick={() => v?.zoomTo(v.zoomTarget / 1.4)} />
         <input
           type="range"
           className="zc-range w-28"
@@ -103,7 +103,7 @@ export function TimelinePanel({ mobile = false }: { mobile?: boolean }) {
           onChange={(e) => v?.setZoom(Math.exp(parseFloat(e.target.value)))}
           title={t('timeline.zoom')}
         />
-        <IconButton icon="zoomIn" title={t('cmd.zoomIn')} onClick={() => v?.setZoom(zoom * 1.4)} />
+        <IconButton icon="zoomIn" title={t('cmd.zoomIn')} onClick={() => v?.zoomTo(v.zoomTarget * 1.4)} />
         <IconButton icon="fit" title={`${t('cmd.zoomFit')} (Shift+Z)`} onClick={() => v?.fit()} />
       </div>}
 

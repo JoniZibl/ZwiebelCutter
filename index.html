@@ -15,8 +15,11 @@
     <meta name="claude:search" content="ZwiebelCutter ist ein Videoeditor, der komplett im Browser läuft. Man importiert Videos, Musik und Bilder, schneidet sie auf einer mehrspurigen Timeline, fügt Texte, Übergänge und Farbkorrekturen hinzu und exportiert als MP4 oder WebM. Dunkle, moderne Oberfläche ähnlich wie Schnittprogramme wie CapCut oder Resolve." />
     <style>
       /* Ladebildschirm – inline, damit er sofort sichtbar ist, bevor das App-Bundle geladen ist */
-      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#120b12;color:#bfb2c8;font:12px "Figtree Variable",Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .35s ease}
-      #zc-loader.hide{opacity:0;pointer-events:none}
+      #zc-loader{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#120b12;color:#bfb2c8;font:12px "Figtree Variable",Inter,'Segoe UI',system-ui,sans-serif;transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1),filter .55s ease}
+      #zc-loader.hide{opacity:0;pointer-events:none;transform:scale(1.06);filter:blur(6px)}
+      #root.zc-enter{animation:zcEnter .6s cubic-bezier(.22,1,.36,1) both}
+      @keyframes zcEnter{from{opacity:.4;transform:scale(.985)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion: reduce){#zc-loader,#root.zc-enter{transition:none;animation:none}}
       #zc-loader .stage{position:relative;width:180px;height:150px}
       #zc-loader svg{overflow:visible}
       .zc-half-l{animation:zcL 2.4s cubic-bezier(.6,0,.3,1) infinite}
@@ -81,7 +84,9 @@
           var l = document.getElementById('zc-loader');
           if (!l) return;
           l.classList.add('hide');
-          setTimeout(function () { l.remove(); }, 400);
+          var r = document.getElementById('root');
+          if (r) { r.classList.add('zc-enter'); setTimeout(function () { r.classList.remove('zc-enter'); }, 700); }
+          setTimeout(function () { l.remove(); }, 600);
         },
       };
       window.__zcLoader.set(0.1, 'Lade Anwendung …');

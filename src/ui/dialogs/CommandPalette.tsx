@@ -42,6 +42,8 @@ const SYN: Partial<Record<string, string>> = {
   nest: 'verschachteln zusammenfassen compound nest',
   focusMode: 'fokus ruhe aufgeräumt ausblenden panels focus zen',
   skimming: 'überfliegen skim vorschau maus',
+  uiSounds: 'klänge töne geräusche sound leise stumm',
+  scrubAudio: 'scrubben ton hören ziehen scrub audio',
   save: 'speichern sichern save',
   'page:color': 'farbe korrektur grading lut look color',
   'page:audio': 'ton lautstärke mixer audio sound',

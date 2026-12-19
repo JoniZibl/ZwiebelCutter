@@ -58,11 +58,17 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'matchMedia' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette';
   /** Fokus-Modus: nur Vorschau und Timeline */
   focusMode: boolean;
   /** Überfliegen: Vorschau folgt der Maus über der Timeline */
   skimming: boolean;
+  /** Ton beim Scrubben (Ziehen über Lineal/Playhead) */
+  scrubAudio: boolean;
+  /** Leise Klänge bei Aktionen */
+  uiSounds: boolean;
+  /** Handy: beim Antippen Vollbild */
+  autoFullscreen: boolean;
   /** Startbildschirm sichtbar */
   home: boolean;
   /** Startbildschirm beim Öffnen zeigen */
@@ -82,7 +88,7 @@ interface UiState {
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref', 'skimming', 'homeOnStart'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref', 'skimming', 'homeOnStart', 'scrubAudio', 'uiSounds', 'autoFullscreen'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
@@ -131,6 +137,9 @@ export const useUiStore = create<UiState>((set) => ({
   dialog: null,
   focusMode: false,
   skimming: true,
+  scrubAudio: true,
+  uiSounds: true,
+  autoFullscreen: true,
   home: false,
   homeOnStart: true,
   matchMediaId: null,

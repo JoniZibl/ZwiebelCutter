@@ -7,6 +7,7 @@ import * as A from './actions';
 import { playback } from './playbackStore';
 import { getTimeline, useProjectStore } from './projectStore';
 import { multicamClipAt, switchAngle } from './multicam';
+import { sound } from '../ui/sounds';
 import { comboFromEvent, commandForCombo, type CommandId } from './shortcuts';
 import { ui } from './uiStore';
 
@@ -53,6 +54,7 @@ export function runCommand(id: CommandId) {
     case 'split':
       return A.splitAtPlayhead();
     case 'undo':
+      sound.undo();
       return useProjectStore.getState().undo();
     case 'redo':
       return useProjectStore.getState().redo();
@@ -121,6 +123,12 @@ export function runCommand(id: CommandId) {
       return A.toggleFocusMode();
     case 'skimming':
       return A.toggleSkimming();
+    case 'uiSounds':
+      ui().set({ uiSounds: !ui().uiSounds });
+      if (ui().uiSounds) sound.pop();
+      return;
+    case 'scrubAudio':
+      return ui().set({ scrubAudio: !ui().scrubAudio });
   }
 }
 

@@ -1,5 +1,6 @@
 /** Hauptthread-Steuerung des Exports (Worker starten, Fortschritt, Abbruch, Download) */
 import { deliverFile } from '../platform/save';
+import { sound } from '../ui/sounds';
 import { collectMediaIds, mainTimelineId } from '../core/timelineOps';
 import { canEncodeAudio, canEncodeVideo, QUALITY_HIGH } from 'mediabunny';
 import { create } from 'zustand';
@@ -138,6 +139,7 @@ export async function startExport(project: Project, settings: ExportSettings, us
       }
       const seconds = (performance.now() - startedAt) / 1000;
       set({ running: false, result: { url, name: `${settings.fileName}.${ext}`, bytes: m.bytes, seconds }, celebrate: autoSave });
+      sound.done();
       if (!autoSave) {
         /* Warteschlange übernimmt */
       } else if (url && !fileHandle && inHostFrame) {

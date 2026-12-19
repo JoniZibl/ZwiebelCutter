@@ -382,6 +382,103 @@ export class AudioEngine {
     }
   }
 
+  // ---------------------------------------------------------------- Ton beim Scrubben
+
+  private scrubBusy = false;
+  private scrubNext: number | null = null;
+  private scrubLast = 0;
+  private scrubSinks = new WeakMap<InputAudioTrack, AudioSampleSink>();
+
+  /**
+   * Spielt beim Ziehen über die Timeline einen kurzen Tonschnipsel (~90 ms) an der
+   * Position ab – wie an einem Schnittplatz. Neue Anfragen während einer laufenden
+   * Dekodierung ersetzen sich (nur die letzte zählt).
+   */
+  scrub(project: Project, tl: Timeline, sec: number) {
+    if (this.playing) return;
+    this.scrubNext = sec;
+    if (this.scrubBusy) return;
+    void this.scrubLoop(project, tl);
+  }
+
+  private async scrubLoop(project: Project, tl: Timeline) {
+    this.scrubBusy = true;
+    try {
+      while (this.scrubNext !== null) {
+        const sec = this.scrubNext;
+        this.scrubNext = null;
+        const wait = 55 - (performance.now() - this.scrubLast);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        this.scrubLast = performance.now();
+        await this.scrubGrain(project, tl, sec);
+      }
+    } finally {
+      this.scrubBusy = false;
+    }
+  }
+
+  private async scrubGrain(project: Project, tl: Timeline, sec: number) {
+    const ctx = this.ctx;
+    if (ctx.state !== 'running') await ctx.resume().catch(() => {});
+    const fps = project.settings.fps;
+    const f = sec * fps;
+    const solo = tl.tracks.some((t) => t.kind === 'audio' && t.solo);
+    const GRAIN = 0.09;
+    const jobs: Promise<void>[] = [];
+    for (const c of flattenAudioClips(project, tl)) {
+      if (jobs.length >= 3) break;
+      if (!c.enabled || c.freeze || c.reverse || f < c.start || f >= clipEnd(c) || !c.mediaId) continue;
+      const tr = tl.tracks.find((t) => t.id === c.trackId);
+      if (!tr || tr.kind !== 'audio' || tr.muted || (solo && !tr.solo)) continue;
+      const m = project.media[c.mediaId];
+      if (!m?.hasAudio || !this.sources.has(m.id)) continue;
+      jobs.push(
+        (async () => {
+          const track = await this.sources.audioTrack(m.id);
+          if (!track) return;
+          let sink = this.scrubSinks.get(track);
+          if (!sink) this.scrubSinks.set(track, (sink = new AudioSampleSink(track)));
+          const src = Math.max(0, sourceTimeAt(c, f, fps));
+          const len = GRAIN * c.speed;
+          const sr = track.sampleRate || ctx.sampleRate;
+          const n = Math.max(1, Math.round(len * sr));
+          const out = ctx.createBuffer(2, n, sr);
+          const L = out.getChannelData(0),
+            R = out.getChannelData(1);
+          let got = false;
+          for await (const s of sink.samples(src, src + len)) {
+            const b = s.toAudioBuffer();
+            const off = Math.round((s.timestamp - src) * sr);
+            s.close();
+            const l = b.getChannelData(0),
+              r = b.numberOfChannels > 1 ? b.getChannelData(1) : l;
+            for (let i = Math.max(0, -off); i < b.length && off + i < n; i++) {
+              L[off + i] = l[i];
+              R[off + i] = r[i];
+            }
+            got = true;
+          }
+          if (!got) return;
+          const node = ctx.createBufferSource();
+          node.buffer = out;
+          node.playbackRate.value = c.speed;
+          const g = ctx.createGain();
+          const now = ctx.currentTime + 0.005;
+          const v = c.props.volume;
+          const dur = GRAIN;
+          g.gain.setValueAtTime(0, now);
+          g.gain.linearRampToValueAtTime(v, now + 0.008);
+          g.gain.setValueAtTime(v, now + dur - 0.025);
+          g.gain.linearRampToValueAtTime(0, now + dur);
+          node.connect(g).connect(this.bus(tr).slot.input);
+          node.start(now);
+          node.stop(now + dur + 0.01);
+        })().catch(() => {}),
+      );
+    }
+    await Promise.all(jobs);
+  }
+
   stop() {
     this.playing = false;
     clearInterval(this.tickTimer);

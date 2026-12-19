@@ -335,7 +335,7 @@ export function insertMedia(mediaIds: ID[], start: number, opts: { videoIndex?: 
   // Erstes Video in leerer Timeline mit anderem Format → Projekt anpassen anbieten
   if (wasEmpty) {
     const v = items.find((m) => m.kind === 'video' && m.width && m.height);
-    if (v && projectFormatDiffers(v) && formatChoice.projectId !== getProject().id) ui().set({ dialog: 'matchMedia', matchMediaId: v.id });
+    if (v && projectFormatDiffers(v) && formatChoice.projectId !== getProject().id) ui().set({ matchMediaId: v.id });
   }
 }
 

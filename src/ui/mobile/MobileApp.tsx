@@ -24,7 +24,8 @@ import { Scopes } from '../pages/Scopes';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 import { Viewer } from '../viewer/Viewer';
 import { useDevice } from './device';
-import { androidBrowser, APK_URL, iosNeedsManualInstall, promptInstall, usePwa } from '../../platform/pwa';
+import { androidBrowser, APK_URL, inNativeShell, iosNeedsManualInstall, promptInstall, usePwa } from '../../platform/pwa';
+import { fullscreenSupported } from '../../platform/fullscreen';
 
 const open = (s: MobileSheet, focusSection: string | null = null) => ui().set({ mobileSheet: s, focusSection });
 const close = () => ui().set({ mobileSheet: null, focusSection: null });
@@ -371,6 +372,8 @@ function MainMenu() {
   const t = useT();
   const lang = useUiStore((s) => s.lang);
   const mode = useUiStore((s) => s.mode);
+  const uiSounds = useUiStore((s) => s.uiSounds);
+  const autoFs = useUiStore((s) => s.autoFullscreen);
   const canInstall = usePwa((s) => s.canInstall);
   const item = (icon: IconName, label: string, fn: () => void, testid?: string) => (
     <button
@@ -422,6 +425,20 @@ function MainMenu() {
           </button>
         ))}
       </div>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <span className="flex-1 text-fg2">{t('cmd.uiSounds')}</span>
+        <button data-testid="m-sounds" className={`h-9 rounded-full px-4 ${uiSounds ? 'bg-accent text-white' : 'bg-bg2 text-fg2'}`} onClick={() => runCommand('uiSounds')}>
+          {uiSounds ? t('m.on') : t('m.off')}
+        </button>
+      </div>
+      {fullscreenSupported() && !inNativeShell && (
+        <div className="flex items-center gap-2 px-3 py-2">
+          <span className="flex-1 text-fg2">{t('m.autoFullscreen')}</span>
+          <button data-testid="m-fullscreen" className={`h-9 rounded-full px-4 ${autoFs ? 'bg-accent text-white' : 'bg-bg2 text-fg2'}`} onClick={() => ui().set({ autoFullscreen: !autoFs })}>
+            {autoFs ? t('m.on') : t('m.off')}
+          </button>
+        </div>
+      )}
       {androidBrowser && item('deliver', t('native.download'), () => window.open(APK_URL, '_blank'))}
       {item('grid', t('m.desktopView'), () => ui().set({ layoutPref: 'desktop' }), 'm-desktop')}
       {item('help', t('menu.about'), () => ui().set({ dialog: 'about' }))}

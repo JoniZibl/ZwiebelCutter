@@ -112,3 +112,14 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Projektpaket `.zwiebel`: Projekt samt Medien teilen und öffnen, Medien bleiben im Browser-Speicher
 - ✅ Hintergrund: fließende Farbverläufe statt Kreise
 - ⏭ Nicht möglich ohne Server: öffentliche Online-Mediathek
+
+## ✅ Phase 11 – Wohlgefühl (fertig, bereit zum Testen)
+
+- ✅ Butterweich: gleitender Zoom am Mauszeiger, gleitendes Mausrad-Scrollen, flüssiger Abspielkopf, weicher Seitenwechsel beim Abspielen
+- ✅ Ton beim Scrubben (abschaltbar)
+- ✅ Vorschaubilder und Wellenformen blenden weich ein
+- ✅ Lebendig: neue Clips leuchten auf, Medien landen federnd, Einrast-Impuls, weiche Seitenwechsel
+- ✅ Leise Klänge (Schneiden, Einrasten, Hinzufügen, Rückgängig, Export fertig), abschaltbar
+- ✅ Handy: Vollbild beim Antippen (abschaltbar; nicht auf dem iPhone möglich)
+- ✅ Entspannt: Formatvorschlag als Karte statt Dialog, Ablagefläche für die ganze App, weicher Übergang vom Ladebildschirm
+- ⏭ Noch offen: seltene Knöpfe erst beim Darüberfahren zeigen (bewusst zurückgestellt, damit nichts gesucht werden muss)

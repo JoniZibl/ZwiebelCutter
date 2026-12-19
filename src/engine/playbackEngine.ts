@@ -37,6 +37,8 @@ class PlaybackEngine {
   private slowWindows = 0;
   private audioResyncTimer = 0;
   masterVolume = 1;
+  /** Genaue (gebrochene) Abspielposition während der Wiedergabe – für den flüssigen Playhead */
+  frameF = 0;
   /** Callback nach jedem gerenderten Frame (z. B. Scopes, Overlay) */
   onRendered = new Set<() => void>();
 
@@ -235,6 +237,7 @@ class PlaybackEngine {
       pb.set({ frame: 0 });
       return;
     }
+    this.frameF = frameF;
     const frame = Math.floor(frameF);
     if (frame !== pb.frame) pb.set({ frame });
     // Render nur, wenn der vorige fertig ist (sonst Frame verwerfen = adaptive Wiedergabe)
@@ -317,6 +320,13 @@ class PlaybackEngine {
     this.masterVolume = v;
     const p = getProject();
     this.audio?.updateMix(p, p.timelines[p.activeTimelineId], v);
+  }
+
+  /** Ton beim Scrubben: kurzer Schnipsel an der Position (nur im Stillstand) */
+  scrubAudio(frame: number) {
+    if (playback().playing || !ui().scrubAudio || this.masterVolume <= 0) return;
+    const p = getProject();
+    this.ensureAudio().scrub(p, p.timelines[p.activeTimelineId], frame / p.settings.fps);
   }
 
   get audioEngine() {

@@ -34,6 +34,8 @@ export function TopBar() {
   const snapping = useUiStore((s) => s.snapping);
   const focusMode = useUiStore((s) => s.focusMode);
   const skimming = useUiStore((s) => s.skimming);
+  const uiSounds = useUiStore((s) => s.uiSounds);
+  const scrubAudio = useUiStore((s) => s.scrubAudio);
   const [editing, setEditing] = useState(false);
   const canInstall = usePwa((s) => s.canInstall);
 
@@ -113,6 +115,8 @@ export function TopBar() {
           { separator: true },
           { label: t('cmd.focusMode'), shortcut: 'Tab', checked: focusMode, onClick: () => runCommand('focusMode') },
           { label: t('cmd.skimming'), shortcut: 'S', checked: skimming, onClick: () => runCommand('skimming') },
+          { label: t('cmd.scrubAudio'), checked: scrubAudio, onClick: () => runCommand('scrubAudio') },
+          { label: t('cmd.uiSounds'), checked: uiSounds, onClick: () => runCommand('uiSounds') },
           { label: t('cmd.fullscreen'), shortcut: 'F', onClick: () => runCommand('fullscreen') },
           { label: t('m.mobileView'), onClick: () => ui().set({ layoutPref: 'mobile' }) },
           { label: t('menu.resetLayout'), onClick: () => ui().set({ panels: { left: true, right: true, timeline: true }, sizes: { left: 300, right: 320, timeline: 300 } }) },

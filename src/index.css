@@ -576,6 +576,23 @@ button:active:not(:disabled):not([data-nopress]) {
     opacity: 1;
   }
 }
+/* Neu importiert: Medium „landet“ federnd in der Ablage */
+@keyframes zc-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.86);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+.zc-arrive {
+  animation: zc-arrive 0.45s var(--zc-ease) both;
+}
 .zc-pop {
   animation: zc-pop 0.28s var(--zc-spring) both;
   transform-origin: 50% 0;

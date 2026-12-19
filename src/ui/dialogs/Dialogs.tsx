@@ -20,6 +20,7 @@ import { toast } from '../../state/toastStore';
 import { TEMPLATE_IDS, templateInfo } from '../../core/projectTemplates';
 import { newProjectFromTemplate } from '../../state/projectTemplates';
 import { CommandPalette } from './CommandPalette';
+import { useDevice } from '../mobile/device';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -49,7 +50,6 @@ export function Dialogs() {
   if (d === 'settings') return <SettingsDialog onClose={close} />;
   if (d === 'shortcuts') return <ShortcutsDialog onClose={close} />;
   if (d === 'about') return <AboutDialog onClose={close} />;
-  if (d === 'matchMedia') return <MatchMediaDialog onClose={close} />;
   if (d === 'collab') return <CollabDialog onClose={close} />;
   if (d === 'join') return <JoinDialog onClose={close} />;
   if (d === 'multicam') return <MulticamDialog onClose={close} />;
@@ -339,59 +339,66 @@ export function Toasts() {
 }
 
 /** Beim ersten Video: Projektformat übernehmen? (z. B. Hochformat 1080×1920) */
-function MatchMediaDialog({ onClose }: { onClose: () => void }) {
+/**
+ * Ruhiger Vorschlag statt eines Fensters in der Mitte: Das erste Video hat ein
+ * anderes Format als das Projekt → kleine Karte unten rechts, die nicht unterbricht.
+ */
+export function FormatSuggestion() {
   const t = useT();
   const id = useUiStore((s) => s.matchMediaId);
+  const home = useUiStore((s) => s.home);
   const m = useProjectStore((s) => (id ? s.project.media[id] : undefined));
   const cur = useProjectStore((s) => s.project.settings);
+  const { mobile } = useDevice();
   const [withFps, setWithFps] = useState(true);
-  if (!m) return null;
+  if (!m || home) return null;
   const f = formatForMedia(m);
   const fpsDiffers = f.fps !== cur.fps;
+  const close = () => ui().set({ matchMediaId: null });
   const shape = (w: number, h: number, accent: boolean) => {
-    const k = 72 / Math.max(w, h);
-    return <div className={`rounded-md border-2 ${accent ? 'border-accent bg-accent/15' : 'border-line2 bg-bg3'}`} style={{ width: w * k, height: h * k }} />;
+    const k = 34 / Math.max(w, h);
+    return <div className={`rounded-[5px] border-2 ${accent ? 'border-accent bg-accent/15' : 'border-line2 bg-bg3'}`} style={{ width: w * k, height: h * k }} />;
   };
   const orient = (w: number, h: number) => (h > w ? t('match.portrait') : w > h ? t('match.landscape') : t('match.square'));
   const apply = () => {
     updateSettings({ width: f.width, height: f.height, ...(withFps && fpsDiffers ? { fps: f.fps } : {}) });
-    onClose();
+    close();
   };
   return (
-    <Modal title={t('match.title')} onClose={onClose} width={440}>
-      <p className="mb-4 text-fg2">{t('match.text', { name: m.name })}</p>
-      <div className="mb-4 flex items-end justify-center gap-8">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-20 items-end">{shape(cur.width, cur.height, false)}</div>
-          <div className="text-center text-[0.88rem] text-fg3">
-            {t('match.current')}
-            <br />
-            <span className="text-fg2">{cur.width}×{cur.height} · {orient(cur.width, cur.height)}</span>
+    <div
+      data-testid="format-suggestion"
+      role="status"
+      className={`zc-card zc-pop fixed z-[86] w-[25rem] max-w-[calc(100vw-1.5rem)] !rounded-[20px] p-4 shadow-[0_24px_60px_-18px_rgb(0_0_0/0.9)] ${mobile ? 'bottom-24 left-1/2 -translate-x-1/2' : 'bottom-20 right-4'}`}
+    >
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-10 shrink-0 items-end gap-1.5">
+          {shape(cur.width, cur.height, false)}
+          <Icon name="chevronRight" size={12} className="mb-2 text-fg3" />
+          {shape(f.width, f.height, true)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="zc-display text-[1.02rem] font-bold leading-tight">{t('match.title')}</div>
+          <div className="mt-0.5 text-[0.88rem] leading-snug text-fg3">
+            {t('match.short', { size: `${f.width}×${f.height}`, orient: orient(f.width, f.height) })}
           </div>
         </div>
-        <Icon name="chevronRight" className="mb-10 text-fg3" />
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-20 items-end">{shape(f.width, f.height, true)}</div>
-          <div className="text-center text-[0.88rem] text-fg3">
-            {t('match.video')}
-            <br />
-            <span className="text-fg">{f.width}×{f.height} · {orient(f.width, f.height)}</span>
-          </div>
-        </div>
+        <button className="-mr-1 self-start rounded-full p-1 text-fg3 hover:bg-bg3 hover:text-fg" title={t('match.keep')} onClick={close} data-nopress>
+          <Icon name="close" size={14} />
+        </button>
       </div>
       {fpsDiffers && (
-        <label className="mb-4 flex cursor-pointer items-center gap-2 text-fg2">
+        <label className="mt-3 flex cursor-pointer items-center gap-2 text-[0.88rem] text-fg2">
           <input type="checkbox" checked={withFps} onChange={(e) => setWithFps(e.target.checked)} className="accent-[var(--color-accent)]" />
           {t('match.fps', { a: cur.fps, b: f.fps })}
         </label>
       )}
-      <div className="flex justify-end gap-2">
-        <Button onClick={onClose}>{t('match.keep')}</Button>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button onClick={close}>{t('match.keep')}</Button>
         <Button primary onClick={apply}>
           {t('match.apply')}
         </Button>
       </div>
-    </Modal>
+    </div>
   );
 }
 

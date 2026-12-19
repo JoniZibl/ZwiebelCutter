@@ -1,5 +1,10 @@
+import { useEffect, useRef, type DragEvent } from 'react';
 import { useT } from './i18n';
-import { Dialogs, Toasts } from './ui/dialogs/Dialogs';
+import * as A from './state/actions';
+import { getTimeline } from './state/projectStore';
+import { useUiStore } from './state/uiStore';
+import { DropHint } from './ui/common/DropHint';
+import { Dialogs, FormatSuggestion, Toasts } from './ui/dialogs/Dialogs';
 import { ExportMoment } from './ui/dialogs/ExportMoment';
 import { Home } from './ui/home/Home';
 import { RemoteCursors } from './ui/collab/CollabUi';
@@ -9,9 +14,39 @@ import { PageContent } from './ui/pages/Workspaces';
 import { MobileApp } from './ui/mobile/MobileApp';
 import { useDevice } from './ui/mobile/device';
 
+/** Dateien, die keine Fläche selbst angenommen hat: importieren (und bei leerer Timeline anfügen) */
+function onAppDrop(e: DragEvent) {
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  if (!e.dataTransfer.files.length || e.dataTransfer.types.includes('application/x-zc-media')) return;
+  const dt = e.dataTransfer;
+  void (async () => {
+    const items = await A.importFiles(await A.entriesFromDataTransfer(dt));
+    if (items.length && !Object.keys(getTimeline().clips).length) A.appendMedia(items.map((m) => m.id));
+  })();
+}
+
+/** Seitenwechsel: Inhalt gleitet weich herein (ohne neu aufzubauen) */
+function usePageGlide() {
+  const ref = useRef<HTMLDivElement>(null);
+  const page = useUiStore((s) => s.page);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const el = ref.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate([{ opacity: 0.35, transform: 'translateY(6px) scale(0.995)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }, [page]);
+  return ref;
+}
+
 export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } }) {
   const t = useT();
   const { mobile } = useDevice();
+  const glide = usePageGlide();
   const banner = (
     <>
       {!caps.webcodecs && <div className="shrink-0 bg-danger/20 px-3 py-1.5 text-danger">{t('boot.noWebcodecs')}</div>}
@@ -20,27 +55,31 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
   );
   if (mobile)
     return (
-      <div className="h-full" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
+      <div className="h-full" onDragOver={(e) => e.preventDefault()} onDrop={onAppDrop}>
         <MobileApp banner={banner} />
         <RemoteCursors />
         <Home />
+        <DropHint />
         <Dialogs />
         <ExportMoment />
+        <FormatSuggestion />
         <Toasts />
       </div>
     );
   return (
-    <div className="flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
+    <div className="flex h-full flex-col" onDragOver={(e) => e.preventDefault()} onDrop={onAppDrop}>
       <TopBar />
       {banner}
-      <div className="min-h-0 flex-1">
+      <div ref={glide} className="min-h-0 flex-1">
         <PageContent />
       </div>
       <PageNav />
       <RemoteCursors />
       <Home />
+      <DropHint />
       <Dialogs />
       <ExportMoment />
+      <FormatSuggestion />
       <Toasts />
     </div>
   );

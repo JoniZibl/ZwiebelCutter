@@ -10,6 +10,7 @@ import { installAppearance } from './ui/appearance';
 import { applyProfile } from './engine/perf';
 import { ui } from './state/uiStore';
 import { installPwa, takeSharedFiles } from './platform/pwa';
+import { installAutoFullscreen } from './platform/fullscreen';
 import { installNativeBack } from './platform/save';
 import { importFiles } from './state/actions';
 
@@ -34,6 +35,7 @@ async function boot() {
   if (ui().homeOnStart && !parseInvite()) ui().set({ home: true });
   startAutosave();
   installKeyboard();
+  installAutoFullscreen();
   applyProfile(ui().perfProfile);
   installAppearance();
   loader?.set(0.85, t('boot.ui'));

@@ -365,7 +365,7 @@ function GridItem({ m, selected, onClick, onDragStart, onMenu }: { m: MediaItem;
         e.preventDefault();
         onMenu(e.clientX, e.clientY);
       }}
-      className={`group cursor-default overflow-hidden rounded-xl p-1 transition-colors ${selected ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_var(--zc-accent)]' : 'hover:bg-bg3/70'}`}
+      className={`group cursor-default overflow-hidden rounded-xl p-1 transition-colors ${Date.now() - m.addedAt < 1500 ? 'zc-arrive' : ''} ${selected ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_var(--zc-accent)]' : 'hover:bg-bg3/70'}`}
       title={`${m.name}\n${m.error ?? ''}`}
     >
       <div
