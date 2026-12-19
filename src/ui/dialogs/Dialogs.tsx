@@ -309,7 +309,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   return (
-    <div className="pointer-events-none fixed bottom-12 right-3 z-[90] flex flex-col gap-1.5">
+    <div className="pointer-events-none fixed bottom-12 right-3 z-[130] flex flex-col gap-1.5">
       {toasts.map((x) => (
         <div
           key={x.id}

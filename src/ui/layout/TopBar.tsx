@@ -10,6 +10,7 @@ import { CollabButton } from '../collab/CollabUi';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { BrandMark, Wordmark } from '../common/Brand';
+import { openHome } from '../home/Home';
 import { useExportStore } from '../../export/exporter';
 import { promptInstall, usePwa } from '../../platform/pwa';
 
@@ -38,16 +39,17 @@ export function TopBar() {
 
   return (
     <div className="flex h-[3.4rem] shrink-0 items-center gap-1 px-3.5">
-      <div className="mr-2 flex items-center gap-2" title={t('app.by')}>
+      <button data-testid="open-home" className="mr-2 flex items-center gap-2 rounded-xl py-1 pr-1.5 text-left hover:bg-bg3/60" title={t('home.startscreen')} onClick={() => void openHome()}>
         <BrandMark size={27} className="drop-shadow-[0_3px_8px_rgb(208_67_127/0.45)]" />
         <div className="flex flex-col leading-none">
           <Wordmark className="text-[1.3rem]" />
           <span className="zc-display mt-0.5 hidden text-[0.74rem] font-medium tracking-[0.01em] text-gold/80 xl:inline">{t('app.by')}</span>
         </div>
-      </div>
+      </button>
       <Menu
         label={t('menu.file')}
         items={[
+          { label: t('home.startscreen'), onClick: () => void openHome() },
           { label: t('menu.newProject'), onClick: () => newProject() },
           { label: t('menu.newFromTemplate'), onClick: () => ui().set({ dialog: 'templates' }) },
           ...(canInstall ? [{ label: t('pwa.install'), onClick: () => void promptInstall() }] : []),

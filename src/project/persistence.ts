@@ -6,6 +6,7 @@
 import { deliverFile } from '../platform/save';
 import { hostSave, inHostFrame } from '../platform/host';
 import { makeProject } from '../core/defaults';
+import { mainTimelineId, timelineDuration } from '../core/timelineOps';
 import type { ID, Project } from '../core/types';
 import { engine } from '../engine/playbackEngine';
 import { t } from '../i18n';
@@ -25,12 +26,19 @@ export interface ProjectSummary {
   modifiedAt: number;
   clipCount: number;
   mediaCount: number;
+  /** Länge der Haupt-Timeline in Sekunden */
+  duration: number;
+  width: number;
+  height: number;
+  /** kleines Vorschaubild (JPEG als Data-URL), falls vorhanden */
+  thumb?: string;
 }
 
-interface StoredProject {
+export interface StoredProject {
   project: Project;
   savedAt: number;
   playhead: number;
+  thumb?: string;
 }
 
 const LAST_KEY = 'lastProject';
@@ -42,16 +50,53 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   for (const k of keys) {
     const s = await idbGet<StoredProject>('projects', k);
     if (!s) continue;
-    const tl = s.project.timelines[s.project.activeTimelineId];
-    out.push({ id: s.project.id, name: s.project.name, modifiedAt: s.savedAt, clipCount: Object.keys(tl?.clips ?? {}).length, mediaCount: Object.keys(s.project.media).length });
+    const p = s.project;
+    const tl = p.timelines[mainTimelineId(p)] ?? p.timelines[p.activeTimelineId];
+    out.push({
+      id: p.id,
+      name: p.name,
+      modifiedAt: s.savedAt,
+      clipCount: Object.keys(tl?.clips ?? {}).length,
+      mediaCount: Object.keys(p.media).length,
+      duration: tl ? timelineDuration(tl) / p.settings.fps : 0,
+      width: p.settings.width,
+      height: p.settings.height,
+      thumb: s.thumb,
+    });
   }
   return out.sort((a, b) => b.modifiedAt - a.modifiedAt);
 }
 
-export async function saveToIdb() {
+/** Vorschaubilder je Projekt (zuletzt erfasst) */
+const thumbs = new Map<ID, { url: string; at: number }>();
+
+/** Aktuelles Vorschaubild als kleines JPEG erfassen (nicht während der Wiedergabe) */
+export async function captureThumb(force = false): Promise<string | undefined> {
+  const p = getProject();
+  const prev = thumbs.get(p.id);
+  if (!force && prev && Date.now() - prev.at < 30000) return prev.url;
+  const tl = p.timelines[p.activeTimelineId];
+  if (playback().playing || !tl || !Object.keys(tl.clips).length) return prev?.url;
+  try {
+    const w = 360;
+    const h = Math.max(1, Math.round((w * p.settings.height) / p.settings.width));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    if (!(await engine.grab(c))) return prev?.url;
+    const url = c.toDataURL('image/jpeg', 0.72);
+    thumbs.set(p.id, { url, at: Date.now() });
+    return url;
+  } catch {
+    return prev?.url;
+  }
+}
+
+export async function saveToIdb(opts: { thumb?: boolean } = {}) {
   const st = useProjectStore.getState();
   const p = st.project;
-  await idbPut('projects', p.id, { project: p, savedAt: Date.now(), playhead: playback().frame } satisfies StoredProject);
+  const thumb = await captureThumb(!!opts.thumb);
+  await idbPut('projects', p.id, { project: p, savedAt: Date.now(), playhead: playback().frame, thumb } satisfies StoredProject);
   await persistHandles(p.id, Object.keys(p.media));
   await idbPut('meta', LAST_KEY, p.id);
   st.markSaved();
@@ -79,7 +124,8 @@ function resetRuntime() {
   ui().set({ selection: [], currentFolder: null, sourceMediaId: null, timelineStack: [] });
 }
 
-export async function activateProject(p: Project, playhead = 0) {
+export async function activateProject(p: Project, playhead = 0, thumb?: string) {
+  if (thumb) thumbs.set(p.id, { url: thumb, at: Date.now() });
   resetRuntime();
   useProjectStore.getState().load(p);
   playback().set({ frame: playhead });
@@ -101,7 +147,7 @@ export async function restoreLast(): Promise<boolean> {
     if (!id) return false;
     const s = await idbGet<StoredProject>('projects', id);
     if (!s) return false;
-    await activateProject(s.project, s.playhead);
+    await activateProject(s.project, s.playhead, s.thumb);
     return true;
   } catch (e) {
     console.warn('Wiederherstellung fehlgeschlagen', e);
@@ -110,15 +156,31 @@ export async function restoreLast(): Promise<boolean> {
 }
 
 export async function openProjectById(id: ID) {
-  await saveToIdb();
+  if (id === getProject().id) return;
+  await saveToIdb({ thumb: true });
   const s = await idbGet<StoredProject>('projects', id);
-  if (s) await activateProject(s.project, s.playhead);
+  if (s) await activateProject(s.project, s.playhead, s.thumb);
 }
 
-export async function newProject(name?: string) {
+export async function newProject(name?: string, format?: { width: number; height: number }) {
+  await saveToIdb({ thumb: true });
+  const p = makeProject(name || t('project.untitled'));
+  if (format) p.settings = { ...p.settings, width: format.width, height: format.height };
+  await activateProject(p);
   await saveToIdb();
-  await activateProject(makeProject(name || t('project.untitled')));
-  await saveToIdb();
+}
+
+export async function getStoredProject(id: ID) {
+  return idbGet<StoredProject>('projects', id);
+}
+
+export async function renameStoredProject(id: ID, name: string) {
+  if (id === getProject().id) {
+    useProjectStore.getState().commit(t('undo.rename'), (p) => ({ ...p, name }));
+    return saveToIdb();
+  }
+  const s = await idbGet<StoredProject>('projects', id);
+  if (s) await idbPut('projects', id, { ...s, project: { ...s.project, name } });
 }
 
 export async function deleteProject(id: ID) {
@@ -186,7 +248,7 @@ export async function openProjectFile() {
   let handle: FileSystemFileHandle | null = null;
   if (w.showOpenFilePicker) {
     try {
-      [handle] = await w.showOpenFilePicker({ types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj', '.json'] } }] });
+      [handle] = await w.showOpenFilePicker({ types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj', '.json'], 'application/octet-stream': ['.zwiebel'] } }] });
       file = await handle.getFile();
     } catch {
       return;
@@ -195,12 +257,22 @@ export async function openProjectFile() {
     file = await new Promise<File | null>((r) => {
       const inp = document.createElement('input');
       inp.type = 'file';
-      inp.accept = '.zcproj,.json';
+      inp.accept = '.zcproj,.json,.zwiebel';
       inp.onchange = () => r(inp.files?.[0] ?? null);
       inp.click();
     });
   }
   if (!file) return;
+  if (file.name.toLowerCase().endsWith('.zwiebel')) {
+    const { openPackage } = await import('./package');
+    await openPackage(file);
+    return;
+  }
+  await openProjectFromFile(file, handle);
+}
+
+/** Projektdatei (.zcproj/.json) aus einer Datei öffnen, z. B. per Drag & Drop */
+export async function openProjectFromFile(file: File, handle: FileSystemFileHandle | null = null) {
   try {
     const data = JSON.parse(await file.text());
     if (data.format !== 'zwiebelcutter-project' || !data.timelines) throw new Error(t('project.invalidFile'));

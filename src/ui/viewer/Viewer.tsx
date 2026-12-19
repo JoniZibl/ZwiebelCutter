@@ -13,8 +13,9 @@ import { playback, usePlaybackStore } from '../../state/playbackStore';
 import { getProject, useProjectStore, useSettings, useTimeline } from '../../state/projectStore';
 import { useUiStore, ui, type PreviewQuality } from '../../state/uiStore';
 import { IconButton, Select } from '../common/controls';
+import { Icon } from '../common/Icon';
 import { MulticamOverlay, MulticamToggle } from '../multicam/MulticamUi';
-import { OnionRings } from '../common/Brand';
+import { Aurora } from '../common/Brand';
 import * as A from '../../state/actions';
 
 export function Viewer({ compact = false }: { compact?: boolean }) {
@@ -70,8 +71,8 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-[radial-gradient(ellipse_at_50%_45%,rgb(var(--zc-glow)/0.07),transparent_70%)]">
       <div ref={boxRef} className="relative min-h-0 flex-1 touch-none overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
-        {/* Querschnitt: die Vorschau ist der Kern der Zwiebel */}
-        <div className="zc-rings pointer-events-none absolute inset-[-10%]" />
+        {/* Ruhige, fließende Farbverläufe – lebendig nur, solange die Bühne leer ist */}
+        <Aurora still={!stageEmpty} className={stageEmpty ? '' : 'opacity-50'} />
         <div className={`absolute ${stageEmpty ? 'opacity-0' : 'shadow-[0_0_0_1px_rgb(var(--zc-skin-hi)/0.07),0_18px_50px_-10px_rgb(0_0_0/0.8)]'} ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
           <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
           <Overlay w={dw} h={dh} safe={safe} grid={grid} />
@@ -489,7 +490,11 @@ function EmptyStage({ compact }: { compact?: boolean }) {
         void drop([...e.dataTransfer.files]);
       }}
     >
-      <OnionRings size={compact ? 84 : 150} className={over ? 'scale-110 transition-transform duration-300' : 'transition-transform duration-300'} />
+      <div
+        className={`flex items-center justify-center rounded-[22px] border border-[rgb(var(--zc-skin-hi)/0.12)] bg-[rgb(var(--zc-skin-hi)/0.05)] text-accenthi shadow-[inset_0_1px_0_rgb(var(--zc-skin-hi)/0.1)] backdrop-blur-md transition-transform duration-300 ${over ? 'scale-110' : ''} ${compact ? 'h-14 w-14' : 'h-[4.5rem] w-[4.5rem]'}`}
+      >
+        <Icon name="import" size={compact ? 22 : 28} />
+      </div>
       <div className={`zc-display mt-3 font-bold tracking-[-0.03em] text-fg ${compact ? 'text-[1.25rem]' : 'text-[2.1rem]'}`}>{t(hasMedia ? 'stage.titleMedia' : 'stage.title')}</div>
       {!compact && (
         <>

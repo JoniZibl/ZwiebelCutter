@@ -63,6 +63,10 @@ interface UiState {
   focusMode: boolean;
   /** Überfliegen: Vorschau folgt der Maus über der Timeline */
   skimming: boolean;
+  /** Startbildschirm sichtbar */
+  home: boolean;
+  /** Startbildschirm beim Öffnen zeigen */
+  homeOnStart: boolean;
   /** Medium, dessen Format beim ersten Einfügen angeboten wird */
   matchMediaId: ID | null;
   /** Navigationspfad in verschachtelte Sequenzen (übergeordnete Timelines) */
@@ -78,7 +82,7 @@ interface UiState {
   select: (ids: ID[]) => void;
 }
 
-const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref', 'skimming'] as const;
+const PERSIST_KEYS = ['lang', 'mode', 'snapping', 'linkedSelection', 'previewQuality', 'autoQuality', 'useProxies', 'panels', 'sizes', 'uiSize', 'theme', 'mediaView', 'mediaSort', 'showSafeAreas', 'showSourceMonitor', 'perfProfile', 'layoutPref', 'skimming', 'homeOnStart'] as const;
 
 function loadPersisted(): Partial<UiState> {
   try {
@@ -127,6 +131,8 @@ export const useUiStore = create<UiState>((set) => ({
   dialog: null,
   focusMode: false,
   skimming: true,
+  home: false,
+  homeOnStart: true,
   matchMediaId: null,
   timelineStack: [],
   layoutPref: 'auto',

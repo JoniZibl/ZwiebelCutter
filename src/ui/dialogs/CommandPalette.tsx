@@ -12,6 +12,7 @@ import { runCommand } from '../../state/commands';
 import { COMMANDS, useShortcuts, type CommandId } from '../../state/shortcuts';
 import { ui, type LeftTab, type Page } from '../../state/uiStore';
 import { Icon } from '../common/Icon';
+import { openHome } from '../home/Home';
 
 interface Entry {
   id: string;
@@ -54,6 +55,7 @@ const SYN: Partial<Record<string, string>> = {
   'tab:transitions': 'übergang blende transition',
   'tab:effects': 'effekt filter effect',
   settings: 'format auflösung fps hochformat projekt settings resolution',
+  home: 'start startbildschirm projekte übersicht home zuhause',
   templates: 'vorlage reel shorts tiktok template',
   collab: 'zusammenarbeit einladen teilen live link collab invite',
   shortcuts: 'tastatur kürzel shortcuts keys',
@@ -141,6 +143,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ['settings', t('menu.projectSettings'), () => ui().set({ dialog: 'settings' })],
       ['templates', t('menu.newFromTemplate'), () => ui().set({ dialog: 'templates' })],
       ['project', t('menu.projectManager'), () => ui().set({ dialog: 'project' })],
+      ['home', t('home.startscreen'), () => void openHome()],
       ['newProject', t('menu.newProject'), () => void newProject()],
       ['saveAs', t('menu.saveAs'), () => void saveProjectFile(true)],
       ['collab', t('collab.title'), () => ui().set({ dialog: 'collab' })],

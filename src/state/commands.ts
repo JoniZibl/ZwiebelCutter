@@ -132,6 +132,7 @@ export function installKeyboard() {
       if (!(e.ctrlKey || e.metaKey) || ['c', 'v', 'x', 'a', 'z'].includes(e.key.toLowerCase())) return;
     }
     if (ui().dialog === 'shortcuts') return; // Kürzel-Editor erfasst Tasten selbst
+    if (ui().home && !ui().dialog) return; // Startbildschirm hat eigene Tasten
     // Mehrkamera: Ziffern 1–9 schneiden auf den Winkel
     if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && multicamClipAt(Math.round(playback().frame))) {
       e.preventDefault();

@@ -10,7 +10,7 @@ import { useT } from '../../i18n';
 import { inNativeShell } from '../../platform/pwa';
 import { toast } from '../../state/toastStore';
 import { ui, useUiStore } from '../../state/uiStore';
-import { BrandMark, OnionProgress } from '../common/Brand';
+import { Aurora, BrandMark, OnionProgress } from '../common/Brand';
 import { Icon } from '../common/Icon';
 
 function formatEta(s: number) {
@@ -85,15 +85,9 @@ function Celebration() {
   };
   return (
     <div data-testid="export-moment" className="zc-fade fixed inset-0 z-[110] flex items-center justify-center bg-[rgb(10_2_10/0.66)] backdrop-blur-[8px]" onPointerDown={close}>
-      {/* Ringe lösen sich nach außen */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden" aria-hidden>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="absolute rounded-[50%] border-2 border-accenthi/70"
-            style={{ width: '34rem', height: '31rem', opacity: 0, animation: `zc-burst 1.6s var(--zc-ease) ${i * 0.16}s both` }}
-          />
-        ))}
+      {/* Weiche Farbwolken statt Ringen – ein ruhiges Aufatmen */}
+      <div className="pointer-events-none absolute inset-0" style={{ animation: 'zc-fade 1.2s var(--zc-ease) both' }}>
+        <Aurora />
       </div>
       <div
         className="zc-card relative flex w-[30rem] max-w-[94vw] flex-col items-center !rounded-[26px] px-6 pb-5 pt-6 text-center shadow-[0_40px_100px_-20px_rgb(0_0_0/0.9)]"

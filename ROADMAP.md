@@ -104,3 +104,11 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ „Rückgängig“ direkt in Lösch-Meldungen
 - ✅ Export-Moment: Zwiebel-Fortschritt, schwebende Fortschrittskarte, Abschluss mit Video, Teilen, erneut speichern
 - ⏭ Nicht enthalten: Klänge, anpassbarer Inspector, Minileiste auf dem Handy (dort gibt es die Werkzeugleiste)
+
+## ✅ Startbildschirm & Teilen (fertig, bereit zum Testen)
+
+- ✅ Startbildschirm: Neues Projekt mit Format (Quer/Hoch/Quadrat), Weiter bearbeiten, Projektkarten mit Vorschaubild
+- ✅ Projekte umbenennen, löschen (mit Rückgängig), Suche ab neun Projekten
+- ✅ Projektpaket `.zwiebel`: Projekt samt Medien teilen und öffnen, Medien bleiben im Browser-Speicher
+- ✅ Hintergrund: fließende Farbverläufe statt Kreise
+- ⏭ Nicht möglich ohne Server: öffentliche Online-Mediathek

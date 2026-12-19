@@ -61,13 +61,27 @@ ZwiebelCutter erkennt Handys und kleine Tablets und zeigt dann eine eigene Oberf
 
 Eine rote Zwiebel besteht aus Schichten – genau wie jeder Videoschnitt. Darauf baut die Oberfläche auf:
 
-- **Der Querschnitt als Erkennungszeichen:** Konzentrische Ringe liegen hinter der Vorschau, die damit der Kern der Zwiebel ist. Sie stecken auch im Abspielkopf, in der Auswahl (zwei Ringe: innen Perlmutt, außen Zwiebelrot) und in leeren Flächen.
+- **Fließende Farbverläufe:** Wo gerade nichts passiert (leere Vorschau, Startbildschirm), ziehen weiche Farbwolken und zwei langsame Wellen vorbei. Sobald Clips in der Vorschau liegen, steht der Hintergrund still. Die Zwiebelform steckt im Logo, im Abspielkopf und in der Auswahl (zwei Ringe: innen Perlmutt, außen Zwiebelrot).
 - **Zwiebelhaut als Material:** Panels sind wie dünne Häute – oben vom Licht gestreift, mit hellem Rand an der Oberkante und feinem Papierkorn über allem.
 - **Farben:** Schale (Aubergine-Schwarz) für den Hintergrund, Haut für Panels, Perlmutt für Text, Zwiebelrot für Hauptaktionen, Schalengold für Abspielkopf, Marker und Keyframes, Lauchgrün für Ton.
 - **Schrift:** Bricolage Grotesque für Marke, Überschriften, Navigation und Knöpfe; Figtree für Fließtext; JetBrains Mono nur für Timecodes.
 - **Gefühl:** Knöpfe geben beim Drücken federnd nach, Dialoge und Fenster gleiten weich herein, ein Schnitt fährt als Lichtschnitt durch die Timeline (auf dem Handy mit kurzem Vibrieren).
-- **Leere Projekte:** Statt eines schwarzen Rechtecks zeigt die Vorschau den Zwiebel-Querschnitt mit dem nächsten Schritt. Dateien kann man direkt dorthin ziehen.
+- **Leere Projekte:** Statt eines schwarzen Rechtecks zeigt die Vorschau den nächsten Schritt. Dateien kann man direkt dorthin ziehen.
 - **Barrierearm:** Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen. Das frühere, kühle Farbthema „Graphit“ gibt es weiter in den Einstellungen.
+
+## Startbildschirm und Teilen
+
+Beim Öffnen begrüßt dich ein ruhiger Startbildschirm mit nur drei Dingen:
+
+- **Neues Projekt:** Querformat, Hochformat oder Quadrat – ein Klick, und das Projekt hat das richtige Format.
+- **Weiter bearbeiten:** das zuletzt bearbeitete Projekt, groß mit Vorschaubild. Enter oder Esc bringt dich direkt hin.
+- **Deine Projekte:** alle älteren Projekte als Karten mit Vorschaubild, Länge und Datum. Über „…“: Teilen, Umbenennen, Löschen (mit Rückgängig). Ab neun Projekten erscheint eine Suche.
+
+Unten stehen leise: mit Vorlage starten, Datei öffnen, Live-Sitzung beitreten und „Beim Öffnen zeigen“. Videos, die man auf den Startbildschirm zieht, werden zu einem neuen Projekt. Erreichbar ist er jederzeit über das Logo oben links, das Datei-Menü oder die Befehlssuche.
+
+**Projekte weitergeben (Projektpaket `.zwiebel`):** „Teilen“ packt ein Projekt samt aller Videos, Bilder und Töne in eine einzige Datei. Auf dem Handy öffnet sich das Teilen-Menü (WhatsApp, AirDrop, Mail …), am Computer wird die Datei gespeichert. Wer sie im ZwiebelCutter öffnet (Datei öffnen oder einfach auf den Startbildschirm ziehen), hat das komplette Projekt – es wird als eigene Kopie angelegt, nichts wird überschrieben.
+
+Ehrlich: Eine öffentliche Online-Mediathek, in die man Projekte hochlädt, bräuchte einen eigenen Server – den hat der ZwiebelCutter bewusst nicht. Weitergeben geht deshalb über das Paket oder live über den Einladungslink. Medien, die gerade nicht verbunden sind (z. B. nach einem Neustart ohne Dateizugriff), können nicht ins Paket; das wird beim Teilen angezeigt. Im Claude-Fenster lassen sich keine Pakete speichern.
 
 ## Bediengefühl: „Flow“
 

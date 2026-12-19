@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { OnionRings } from '../common/Brand';
 import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
@@ -970,9 +969,6 @@ function ProjectInfo() {
             <div className="zc-display text-[1.2rem] font-semibold tabular-nums text-fg">{v}</div>
           </div>
         ))}
-      </div>
-      <div className="flex flex-1 items-end justify-center pt-6 opacity-70">
-        <OnionRings size={120} />
       </div>
     </div>
   );

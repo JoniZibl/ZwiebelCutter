@@ -85,3 +85,32 @@ export function OnionProgress({ p, size = 64, className = '' }: { p: number; siz
     </svg>
   );
 }
+
+const WAVE = 'M0 170 C 150 110, 450 110, 600 170 S 1050 230, 1200 170 S 1650 110, 1800 170 S 2250 230, 2400 170 V 300 H 0 Z';
+const WAVE_LINE = 'M0 170 C 150 110, 450 110, 600 170 S 1050 230, 1200 170 S 1650 110, 1800 170 S 2250 230, 2400 170';
+
+/**
+ * Aurora: weiche Farbwolken und zwei langsame Wellen. Füllt den Elternbereich
+ * (der `relative` sein muss). `still` hält die Bewegung an (z. B. während man schneidet).
+ */
+export function Aurora({ still = false, className = '' }: { still?: boolean; className?: string }) {
+  return (
+    <div className={`zc-aurora ${still ? 'zc-still' : ''} ${className}`} aria-hidden>
+      <i />
+      <i />
+      <i />
+      {[0, 1].map((k) => (
+        <svg key={k} viewBox="0 0 2400 300" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={`zc-wave-${k}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={k ? 'rgb(150 70 170)' : 'rgb(var(--zc-glow))'} stopOpacity={k ? 0.12 : 0.15} />
+              <stop offset="1" stopColor="rgb(var(--zc-glow))" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={WAVE} fill={`url(#zc-wave-${k})`} transform={k ? 'translate(0 25)' : undefined} />
+          <path d={WAVE_LINE} fill="none" stroke="rgb(var(--zc-skin-hi))" strokeOpacity={k ? 0.05 : 0.09} strokeWidth="1.5" vectorEffect="non-scaling-stroke" transform={k ? 'translate(0 25)' : undefined} />
+        </svg>
+      ))}
+    </div>
+  );
+}

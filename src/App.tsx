@@ -1,6 +1,7 @@
 import { useT } from './i18n';
 import { Dialogs, Toasts } from './ui/dialogs/Dialogs';
 import { ExportMoment } from './ui/dialogs/ExportMoment';
+import { Home } from './ui/home/Home';
 import { RemoteCursors } from './ui/collab/CollabUi';
 import { PageNav } from './ui/layout/PageNav';
 import { TopBar } from './ui/layout/TopBar';
@@ -22,6 +23,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
       <div className="h-full" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
         <MobileApp banner={banner} />
         <RemoteCursors />
+        <Home />
         <Dialogs />
         <ExportMoment />
         <Toasts />
@@ -36,6 +38,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
       </div>
       <PageNav />
       <RemoteCursors />
+      <Home />
       <Dialogs />
       <ExportMoment />
       <Toasts />

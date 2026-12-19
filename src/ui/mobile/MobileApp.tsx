@@ -4,6 +4,7 @@
  * dieselben Bausteine wie die Desktop-Ansicht verwenden – alle Funktionen bleiben erreichbar.
  */
 import { BrandMark } from '../common/Brand';
+import { openHome } from '../home/Home';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT, type TKey } from '../../i18n';
 import { newProject, openProjectFile, saveProject, saveProjectFile } from '../../project/persistence';
@@ -84,7 +85,9 @@ function MTopBar() {
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 px-1.5">
       <TapIcon icon="menu" label={t('m.menu')} onClick={() => open('menu')} testid="m-menu" />
-      <BrandMark size={24} className="shrink-0 drop-shadow-[0_2px_6px_rgb(208_67_127/0.45)]" />
+      <button data-testid="m-open-home" className="shrink-0 rounded-lg p-1" aria-label={t('home.startscreen')} onClick={() => void openHome()}>
+        <BrandMark size={24} className="drop-shadow-[0_2px_6px_rgb(208_67_127/0.45)]" />
+      </button>
       <button
         className="zc-display min-w-0 flex-1 truncate px-1.5 text-left text-[1.08rem] font-bold tracking-[-0.02em]"
         onClick={() => {

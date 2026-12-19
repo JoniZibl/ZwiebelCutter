@@ -335,9 +335,12 @@ export function insertMedia(mediaIds: ID[], start: number, opts: { videoIndex?: 
   // Erstes Video in leerer Timeline mit anderem Format → Projekt anpassen anbieten
   if (wasEmpty) {
     const v = items.find((m) => m.kind === 'video' && m.width && m.height);
-    if (v && projectFormatDiffers(v)) ui().set({ dialog: 'matchMedia', matchMediaId: v.id });
+    if (v && projectFormatDiffers(v) && formatChoice.projectId !== getProject().id) ui().set({ dialog: 'matchMedia', matchMediaId: v.id });
   }
 }
+
+/** Wurde das Format beim Anlegen bewusst gewählt (Startbildschirm)? Dann nicht erneut fragen. */
+export const formatChoice = { projectId: '' };
 
 const STANDARD_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 120];
 

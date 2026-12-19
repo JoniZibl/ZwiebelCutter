@@ -409,15 +409,88 @@ button:active:not(:disabled):not([data-nopress]) {
   border-radius: 8px;
 }
 
-/* Der Querschnitt: konzentrische Ringe, nach außen verblassend */
-.zc-rings {
-  background-image: repeating-radial-gradient(
-    circle at 50% 50%,
-    rgb(var(--zc-skin-hi) / 0.075) 0 1.5px,
-    transparent 1.5px 34px
-  );
-  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 92%);
-  mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, rgb(0 0 0 / 0.55) 60%, transparent 92%);
+/*
+ * Aurora: ruhige, fließende Farbverläufe für Flächen, auf denen sonst nichts
+ * passiert. Nur transform wird animiert (läuft auf der GPU, ohne Neuzeichnen).
+ */
+.zc-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.zc-aurora > i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(70px);
+  will-change: transform;
+  animation: zc-drift 34s ease-in-out infinite alternate;
+}
+.zc-aurora > i:nth-child(1) {
+  width: 70%;
+  height: 80%;
+  left: -12%;
+  top: 25%;
+  background: radial-gradient(closest-side, rgb(var(--zc-glow) / 0.34), transparent);
+}
+.zc-aurora > i:nth-child(2) {
+  width: 60%;
+  height: 70%;
+  right: -14%;
+  top: -18%;
+  background: radial-gradient(closest-side, rgb(118 52 150 / 0.36), transparent);
+  animation-duration: 41s;
+  animation-delay: -12s;
+}
+.zc-aurora > i:nth-child(3) {
+  width: 46%;
+  height: 50%;
+  left: 38%;
+  bottom: -22%;
+  background: radial-gradient(closest-side, rgb(244 187 92 / 0.13), transparent);
+  animation-duration: 29s;
+  animation-delay: -20s;
+}
+.zc-aurora svg {
+  position: absolute;
+  left: 0;
+  width: max(200%, 2200px);
+  height: 62%;
+  bottom: -4%;
+  will-change: transform;
+  animation: zc-wave 48s linear infinite;
+}
+.zc-aurora svg + svg {
+  height: 48%;
+  bottom: -6%;
+  opacity: 0.8;
+  animation-duration: 67s;
+  animation-direction: reverse;
+}
+.zc-aurora.zc-still > i,
+.zc-aurora.zc-still svg {
+  animation-play-state: paused;
+}
+@keyframes zc-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(9%, -7%) scale(1.12);
+  }
+  100% {
+    transform: translate(-6%, 6%) scale(0.94);
+  }
+}
+@keyframes zc-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* Schieberegler: weißer Kern mit Zwiebelring */

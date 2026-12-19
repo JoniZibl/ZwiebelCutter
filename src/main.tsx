@@ -2,7 +2,7 @@ import './platform/host';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
-import { initCollabFromUrl } from './collab/session';
+import { initCollabFromUrl, parseInvite } from './collab/session';
 import { startAutosave, restoreLast } from './project/persistence';
 import { installKeyboard } from './state/commands';
 import { t } from './i18n';
@@ -30,6 +30,8 @@ async function boot() {
   };
   loader?.set(0.6, t('boot.restoring'));
   await restoreLast().catch(() => false);
+  // Startbildschirm – außer beim Beitreten per Einladungslink
+  if (ui().homeOnStart && !parseInvite()) ui().set({ home: true });
   startAutosave();
   installKeyboard();
   applyProfile(ui().perfProfile);
@@ -52,7 +54,7 @@ async function boot() {
   takeSharedFiles()
     .then((files) => {
       if (!files.length) return;
-      ui().set({ mobileSheet: 'media' });
+      ui().set({ mobileSheet: 'media', home: false });
       return importFiles(files.map((file) => ({ file })));
     })
     .catch((e) => console.warn('Geteilte Dateien', e));
