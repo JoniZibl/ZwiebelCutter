@@ -12,21 +12,24 @@ import { ui, useUiStore } from '../../state/uiStore';
 import { Aurora, BrandMark, Wordmark } from '../common/Brand';
 import { Icon, type IconName } from '../common/Icon';
 import { useDevice } from '../mobile/device';
+import { playOnionRain } from '../common/onionRain';
 import { endTour, finishWelcome, skipIntro, startTour, useIntroStore } from './introStore';
 
 export { startTour } from './introStore';
 
 /** Beispielprojekt öffnen (Startbildschirm schließen) und danach den Rundgang zeigen */
 export async function openSample(withTour: boolean) {
-  finishWelcome();
-  try {
-    await openSampleProject();
-  } catch (e) {
+  let ok = true;
+  const work = openSampleProject().catch((e) => {
+    ok = false;
     toast((e as Error).message, 'error');
-    return;
-  }
-  ui().set({ home: false, dialog: null, mobileSheet: null, page: 'edit' });
-  if (withTour) setTimeout(() => startTour(), 450);
+  });
+  // Zwiebelregen deckt Willkommen bzw. Startbildschirm zu, darunter öffnet sich das Beispiel
+  await playOnionRain(work, () => {
+    finishWelcome();
+    if (ok) ui().set({ home: false, dialog: null, mobileSheet: null, page: 'edit' });
+  }).catch(() => {});
+  if (ok && withTour) setTimeout(() => startTour(), 150);
 }
 
 // ------------------------------------------------------------------ Willkommen

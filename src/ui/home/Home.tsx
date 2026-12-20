@@ -16,6 +16,7 @@ import { Aurora, BrandMark, Wordmark } from '../common/Brand';
 import { Icon } from '../common/Icon';
 import { useDevice } from '../mobile/device';
 import { openSample } from '../intro/Intro';
+import { playOnionRain, reducedMotion } from '../common/onionRain';
 
 const FORMATS = [
   { id: 'landscape', w: 1920, h: 1080 },
@@ -66,6 +67,7 @@ function HomeScreen() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [drag, setDrag] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const refresh = () => listProjects().then(setList);
   useEffect(() => {
     void refresh();
@@ -77,6 +79,14 @@ function HomeScreen() {
       await then?.();
       closeHome();
     }, 200);
+  };
+  /** In ein Projekt wechseln: mit Zwiebelregen (Projekt lädt schon, während es regnet) */
+  const go = (then?: () => unknown) => {
+    if (reducedMotion()) return leave(then);
+    setBusy(true);
+    void playOnionRain(Promise.resolve().then(() => then?.()), closeHome)
+      .catch((e) => toast((e as Error).message, 'error'))
+      .finally(() => setBusy(false));
   };
 
   // Leere Projekte (nicht das geöffnete) blenden wir aus – sie entstehen nebenbei
@@ -94,7 +104,7 @@ function HomeScreen() {
       if (e.key === 'Escape' || (e.key === 'Enter' && resume)) {
         e.preventDefault();
         e.stopPropagation();
-        leave(resume && resume.id !== getProject().id ? () => openProjectById(resume.id) : undefined);
+        (e.key === 'Enter' ? go : leave)(resume && resume.id !== getProject().id ? () => openProjectById(resume.id) : undefined);
       }
     };
     window.addEventListener('keydown', h, true);
@@ -102,11 +112,11 @@ function HomeScreen() {
   });
 
   const start = (f: (typeof FORMATS)[number]) =>
-    leave(async () => {
+    go(async () => {
       await newProject(undefined, { width: f.w, height: f.h });
       A.formatChoice.projectId = getProject().id;
     });
-  const openP = (id: string) => leave(() => openProjectById(id));
+  const openP = (id: string) => go(() => openProjectById(id));
   const remove = (p: ProjectSummary) => {
     setHidden((s) => new Set(s).add(p.id));
     let undone = false;
@@ -131,9 +141,9 @@ function HomeScreen() {
     const entries = await A.entriesFromDataTransfer(dt);
     if (!entries.length) return;
     const first = entries[0].file;
-    if (entries.length === 1 && (await isPackage(first))) return leave(() => openPackage(first));
-    if (entries.length === 1 && /\.(zcproj|json)$/i.test(first.name)) return leave(() => openProjectFromFile(first));
-    leave(async () => {
+    if (entries.length === 1 && (await isPackage(first))) return go(() => openPackage(first));
+    if (entries.length === 1 && /\.(zcproj|json)$/i.test(first.name)) return go(() => openProjectFromFile(first));
+    go(async () => {
       await newProject();
       const items = await A.importFiles(entries);
       if (items.length) A.appendMedia(items.map((m) => m.id));
@@ -143,7 +153,7 @@ function HomeScreen() {
   return (
     <div
       data-testid="home"
-      className={`fixed inset-0 z-[95] overflow-y-auto bg-bg0 ${leaving ? 'pointer-events-none' : ''}`}
+      className={`fixed inset-0 z-[95] overflow-y-auto bg-bg0 ${leaving || busy ? 'pointer-events-none' : ''}`}
       style={{ transition: 'opacity .2s var(--zc-ease), transform .2s var(--zc-ease)', opacity: leaving ? 0 : 1, transform: leaving ? 'scale(1.015)' : undefined }}
       onDragOver={(e) => {
         e.preventDefault();
@@ -174,7 +184,7 @@ function HomeScreen() {
             {lang.toUpperCase()}
           </button>
           {cur && (
-            <button data-testid="home-back" className="zc-raised zc-display flex h-9 items-center gap-2 rounded-full px-4 text-[0.98rem] font-semibold" onClick={() => leave()}>
+            <button data-testid="home-back" className="zc-raised zc-display flex h-9 items-center gap-2 rounded-full px-4 text-[0.98rem] font-semibold" onClick={() => go()}>
               {t('home.back')} <Icon name="chevronRight" size={12} />
             </button>
           )}
@@ -219,7 +229,7 @@ function HomeScreen() {
             <button
               data-testid="home-continue"
               className="zc-card group relative flex min-h-[12rem] flex-col justify-end overflow-hidden !rounded-[24px] p-5 text-left"
-              onClick={() => (resume.id === currentId ? leave() : openP(resume.id))}
+              onClick={() => (resume.id === currentId ? go() : openP(resume.id))}
             >
               {resume.thumb ? (
                 <img src={resume.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -264,7 +274,7 @@ function HomeScreen() {
             {shown.length === 0 && <div className="py-6 text-fg3">{t('home.noMatch')}</div>}
             <div className={`grid gap-4 ${mobile ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'}`}>
               {shown.map((p) => (
-                <ProjectCard key={p.id} p={p} current={p.id === currentId} ago={ago(p.modifiedAt)} onOpen={() => (p.id === currentId ? leave() : openP(p.id))} onDelete={() => remove(p)} onRenamed={refresh} />
+                <ProjectCard key={p.id} p={p} current={p.id === currentId} ago={ago(p.modifiedAt)} onOpen={() => (p.id === currentId ? go() : openP(p.id))} onDelete={() => remove(p)} onRenamed={refresh} />
               ))}
             </div>
           </section>
@@ -275,7 +285,7 @@ function HomeScreen() {
         <div className="flex-1" />
         {/* Leise Fußzeile: alles Weitere */}
         <footer className={`mt-12 flex flex-wrap items-center gap-x-1 gap-y-2 text-[0.95rem] text-fg3`}>
-          <FootLink icon="play" testid="home-sample" onClick={() => leave(() => openSample(false))}>
+          <FootLink icon="play" testid="home-sample" onClick={() => void openSample(false)}>
             {t('sample.menu')}
           </FootLink>
           <FootLink icon="star" onClick={() => leave(() => ui().set({ dialog: 'templates' }))}>

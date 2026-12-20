@@ -22,7 +22,9 @@ async function addMedia(page, files) {
   ok(await page.getByTestId('home').isVisible(), 'home shows on first start');
   await page.screenshot({ path: S + 'h_first.png' });
   await page.getByTestId('home-new-portrait').click();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(120);
+  ok((await page.locator('canvas[data-testid=onion-rain]').count()) === 1, 'onion rain plays when opening a project');
+  await page.waitForTimeout(480);
   ok(!(await page.getByTestId('home').isVisible().catch(() => false)), 'home closes after choosing format');
   const fmt = await page.evaluate(async () => { const { getProject } = await import('/src/state/projectStore.ts'); const s = getProject().settings; return [s.width, s.height]; });
   ok(fmt[0] === 1080 && fmt[1] === 1920, 'portrait project ' + fmt);

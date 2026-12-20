@@ -83,6 +83,8 @@ Danach zeigt ein **Rundgang** die wichtigsten Bereiche: Vorschau, Timeline, Medi
 
 ## Startbildschirm und Teilen
 
+Wer ein Projekt öffnet oder neu anlegt, bekommt den **Zwiebelregen**: Wie der Zeichenregen aus „Matrix“ fallen Spalten aus Zwiebeln über den Bildschirm, decken den Startbildschirm zu und geben beim Weiterfallen das Projekt frei (das lädt währenddessen schon). Bei „Bewegung reduzieren“ gibt es stattdessen eine schlichte Überblendung.
+
 Beim Öffnen begrüßt dich ein ruhiger Startbildschirm mit nur drei Dingen:
 
 - **Neues Projekt:** Querformat, Hochformat oder Quadrat – ein Klick, und das Projekt hat das richtige Format.
