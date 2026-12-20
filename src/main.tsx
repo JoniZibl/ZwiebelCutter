@@ -11,6 +11,7 @@ import { installAppearance } from './ui/appearance';
 import { applyProfile } from './engine/perf';
 import { ui } from './state/uiStore';
 import { installPwa, takeSharedFiles } from './platform/pwa';
+import { installTouchScrub } from './ui/common/touchScrub';
 import { installAutoFullscreen } from './platform/fullscreen';
 import { installNativeBack } from './platform/save';
 import { importFiles } from './state/actions';
@@ -43,6 +44,7 @@ async function boot() {
   createRoot(document.getElementById('root')!).render(<App caps={caps} />);
   initCollabFromUrl();
   installPwa();
+  installTouchScrub();
   startClaudeBridge();
   // Android-App: Zurück-Taste schließt erst Dialoge, Fenster und Auswahl
   void installNativeBack({

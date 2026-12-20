@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { rem } from '../scale';
 import { useUiStore } from '../../state/uiStore';
+import { registerScrub } from './touchScrub';
+import { openNumpad } from './Numpad';
 
 export function IconButton({
   icon,
@@ -91,6 +93,7 @@ export function ScrubNumber({
   scale = 1,
   width = 72,
   title,
+  label,
 }: {
   value: number;
   onChange: (v: number, live: boolean) => void;
@@ -105,12 +108,48 @@ export function ScrubNumber({
   scale?: number;
   width?: number;
   title?: string;
+  /** Beschriftung für das Zahlenfeld (sonst aus der umgebenden Zeile) */
+  label?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const drag = useRef<{ x: number; v: number; moved: boolean } | null>(null);
   const clampV = (v: number) => Math.max(min, Math.min(max, v));
   const display = (value * scale).toFixed(digits);
+  // Aktuelle Werte für die Touch-Geste (die Registrierung bleibt bestehen)
+  const live = useRef({ value, onChange, onBegin, onEnd, step, scale, digits, suffix, min, max, label });
+  live.current = { value, onChange, onBegin, onEnd, step, scale, digits, suffix, min, max, label };
+  const touchRef = useRef<(el: HTMLDivElement | null) => void>(null);
+  touchRef.current ??= (el) =>
+    registerScrub(el, () => {
+      const L = live.current;
+      const cl = (v: number) => Math.max(L.min, Math.min(L.max, v));
+      let v = L.value;
+      const v0 = L.value;
+      const show = (x: number) => `${(x * L.scale).toFixed(L.digits)}${L.suffix}`;
+      return {
+        begin: () => L.onBegin?.(),
+        move: (delta) => {
+          v = cl(v0 + (delta * L.step) / L.scale);
+          if (delta !== 0) L.onChange(v, true);
+          return show(v);
+        },
+        end: () => L.onEnd?.(),
+        tap: () => {
+          const rowLabel = el?.closest('[data-zc-row]')?.querySelector('[data-zc-label]')?.textContent ?? undefined;
+          openNumpad({
+            label: L.label ?? rowLabel,
+            value: L.value * L.scale,
+            digits: L.digits,
+            suffix: L.suffix,
+            min: L.min * L.scale,
+            max: L.max * L.scale,
+            step: Math.max(L.step * L.scale, Math.pow(10, -L.digits)),
+            onCommit: (x) => L.onChange(cl(x / L.scale), false),
+          });
+        },
+      };
+    });
   return editing ? (
     <input
       autoFocus
@@ -131,10 +170,13 @@ export function ScrubNumber({
     />
   ) : (
     <div
+      ref={touchRef.current}
+      data-zc-scrub=""
       title={title ?? 'Ziehen zum Ändern, Klicken zum Eingeben (Shift = fein)'}
-      className="zc-input tabular-nums flex cursor-ew-resize items-center justify-end gap-0.5 whitespace-nowrap text-fg hover:border-line2"
+      className="zc-input zc-scrub tabular-nums flex cursor-ew-resize items-center justify-end gap-0.5 whitespace-nowrap text-fg hover:border-line2"
       style={{ width: typeof width === 'number' ? rem(width) : width }}
       onPointerDown={(e) => {
+        if (e.pointerType === 'touch') return; // Touch: siehe touchScrub
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
         drag.current = { x: e.clientX, v: value, moved: false };
       }}
@@ -245,8 +287,8 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
 
 export function Row({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
-    <div className="flex min-h-7 items-center gap-2 py-0.5" title={title}>
-      <span className="w-24 shrink-0 truncate text-fg2">{label}</span>
+    <div className="flex min-h-7 items-center gap-2 py-0.5" title={title} data-zc-row="">
+      <span className="w-24 shrink-0 truncate text-fg2" data-zc-label="">{label}</span>
       <div className="flex min-w-0 flex-1 items-center gap-1">{children}</div>
     </div>
   );

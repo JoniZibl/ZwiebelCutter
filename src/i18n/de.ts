@@ -158,6 +158,8 @@ export const de = {
   'match.fps': 'Auch die Bildrate übernehmen ({a} → {b} fps)',
   'match.keep': 'Beibehalten',
   'match.apply': 'Format übernehmen',
+  'numpad.ok': 'Übernehmen',
+  'numpad.title': 'Wert eingeben',
   'nest.empty': "Wähle zuerst Clips aus, die zusammengefasst werden sollen.",
   'nest.name': "Sequenz",
   'undo.nest': "Verschachtelte Sequenz erstellen",

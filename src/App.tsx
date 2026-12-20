@@ -5,6 +5,7 @@ import { getTimeline } from './state/projectStore';
 import { useUiStore } from './state/uiStore';
 import { DropHint } from './ui/common/DropHint';
 import { Dialogs, FormatSuggestion, Toasts } from './ui/dialogs/Dialogs';
+import { NumpadHost } from './ui/common/Numpad';
 import { ExportMoment } from './ui/dialogs/ExportMoment';
 import { Home } from './ui/home/Home';
 import { RemoteCursors } from './ui/collab/CollabUi';
@@ -64,6 +65,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
         <ExportMoment />
         <FormatSuggestion />
         <Toasts />
+        <NumpadHost />
       </div>
     );
   return (
@@ -81,6 +83,7 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
       <ExportMoment />
       <FormatSuggestion />
       <Toasts />
+      <NumpadHost />
     </div>
   );
 }

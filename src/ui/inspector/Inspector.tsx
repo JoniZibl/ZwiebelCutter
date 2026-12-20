@@ -62,7 +62,7 @@ export function PropRow({
   const inside = frame >= clip.start && frame < clipEnd(clip);
   return (
     <Row label={label}>
-      <ScrubNumber value={value} step={step} min={min} max={max} digits={digits} scale={scale} suffix={suffix} onBegin={begin} onEnd={end} onChange={(v, live) => A.setClipProp(ids, prop, v, live)} />
+      <ScrubNumber label={label} value={value} step={step} min={min} max={max} digits={digits} scale={scale} suffix={suffix} onBegin={begin} onEnd={end} onChange={(v, live) => A.setClipProp(ids, prop, v, live)} />
       <div className="flex-1" />
       <button className={`h-5 w-3 ${prev ? 'text-fg2 hover:text-fg' : 'text-transparent'}`} disabled={!prev} onClick={() => prev && engine.seek(clip.start + prev.frame)} title={t('kf.prev')}>
         ‹

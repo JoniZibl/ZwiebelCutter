@@ -159,6 +159,8 @@ export const en: Record<keyof typeof de, string> = {
   'match.fps': 'Also use its frame rate ({a} → {b} fps)',
   'match.keep': 'Keep',
   'match.apply': 'Use this format',
+  'numpad.ok': 'Apply',
+  'numpad.title': 'Enter value',
   'nest.empty': "Select the clips to combine first.",
   'nest.name': "Sequence",
   'undo.nest': "Create nested sequence",
