@@ -171,6 +171,7 @@ Linke Leiste → **Bibliothek** (Handy: Werkzeug „Bibliothek“). Alles ist fr
 - **Sichern** (Datei → „Projekt sichern …“, Startseite → „Noch nicht gesichert“ / „Gesichert vor …“): speichert das Projekt **samt allen Medien** als `.zwiebel`-Datei. Damit lässt es sich auf jedem Gerät wieder öffnen. Auf dem Handy öffnet sich das Teilen-Menü (z. B. Google Drive).
 - ZwiebelCutter erinnert höchstens einmal am Tag an eine Sicherung, wenn seit mindestens 2 Tagen und 45 Minuten Arbeit keine gemacht wurde.
 - Nach dem ersten importierten Medium bittet die App den Browser um **dauerhaften Speicher**, damit er Projekte bei Platzmangel nicht von selbst löscht. Ist der Speicher fast voll, kommt eine Warnung.
+- **Fehler melden / Idee vorschlagen** (Hilfe-Menü, Handy-Menü, Befehlssuche; nach einem unerwarteten Fehler auch direkt in der Meldung): füllt eine GitHub-Meldung vor – mit Version, Browser, Codecs, Bildschirm und den letzten Fehlermeldungen, aber ohne Dateinamen oder Inhalte. Abgeschickt wird erst auf GitHub, von dir selbst. Ohne GitHub-Konto: „Text kopieren“.
 - **Rechtliches** (Hilfe-Menü, Startseite unten): Datenschutzerklärung, Lizenzen aller verwendeten Bibliotheken und Modelle, Impressum.
 
 > **Impressum ausfüllen:** Name, Anschrift und E-Mail stehen in [`src/legal.ts`](src/legal.ts) (`IMPRINT`). Solange sie leer sind, zeigt der Impressum-Reiter einen Hinweis statt der Angaben.

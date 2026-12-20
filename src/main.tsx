@@ -18,6 +18,8 @@ import { installTouchScrub } from './ui/common/touchScrub';
 import { installAutoFullscreen } from './platform/fullscreen';
 import { installNativeBack } from './platform/save';
 import { importFiles } from './state/actions';
+import { installErrorLog } from './platform/diagnostics';
+import { toast } from './state/toastStore';
 
 declare global {
   interface Window {
@@ -50,6 +52,8 @@ async function boot() {
   installTouchScrub();
   startFontWatch();
   startBackupGuard((id) => void backupProject(id));
+  // Beim ersten unerwarteten Fehler einmal anbieten, ihn zu melden
+  installErrorLog(() => toast(t('fb.crashed'), 'error', { label: t('fb.report'), run: () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }) }));
   startClaudeBridge();
   // Android-App: Zurück-Taste schließt erst Dialoge, Fenster und Auswahl
   void installNativeBack({

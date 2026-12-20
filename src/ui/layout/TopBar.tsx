@@ -135,6 +135,8 @@ export function TopBar() {
           { label: t('cmd.palette'), shortcut: 'Ctrl+K', onClick: () => runCommand('palette') },
           { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
           { label: t('claude.menu'), onClick: () => ui().set({ dialog: 'claude' }) },
+          { label: t('fb.menu'), onClick: () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }) },
+          { label: t('fb.menuIdea'), onClick: () => ui().set({ dialog: 'feedback', feedbackKind: 'idea' }) },
           { label: t('legal.privacy'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'privacy' }) },
           { label: t('legal.licenses'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'licenses' }) },
           { label: t('legal.imprint'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'imprint' }) },

@@ -32,6 +32,8 @@ interface Entry {
 const SYN: Partial<Record<string, string>> = {
   backup: 'sicherung sichern backup paket zwiebel datei speichern',
   privacy: 'datenschutz dsgvo privacy daten',
+  feedback: 'fehler melden bug problem absturz geht nicht kaputt hilfe support rückmeldung feedback report issue',
+  idea: 'idee vorschlag wunsch feature verbesserung rückmeldung feedback suggestion',
   licenses: 'lizenz lizenzen gpl open source licenses',
   imprint: 'impressum kontakt anbieter imprint',
   'tab:script': 'text transkript abschrift füllwörter äh pausen schneiden über text script transcript filler words descript',
@@ -178,6 +180,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ['mode', t('palette.toggleMode'), () => ui().set({ mode: ui().mode === 'easy' ? 'pro' : 'easy' })],
       ['lang', t('palette.toggleLang'), () => ui().set({ lang: ui().lang === 'de' ? 'en' : 'de' })],
       ['about', t('menu.about'), () => ui().set({ dialog: 'about' })],
+      ['feedback', t('fb.menu'), () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' })],
+      ['idea', t('fb.menuIdea'), () => ui().set({ dialog: 'feedback', feedbackKind: 'idea' })],
       ['privacy', t('legal.privacy'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' })],
       ['licenses', t('legal.licenses'), () => ui().set({ dialog: 'legal', legalTab: 'licenses' })],
       ['imprint', t('legal.imprint'), () => ui().set({ dialog: 'legal', legalTab: 'imprint' })],

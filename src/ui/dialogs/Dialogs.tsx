@@ -24,6 +24,8 @@ import { CommandPalette } from './CommandPalette';
 import { useDevice } from '../mobile/device';
 import { FirstCutDialog } from '../magic/FirstCutDialog';
 import { ClaudeDialog } from '../magic/ClaudeDialog';
+import { FeedbackBody, openFeedback } from './FeedbackDialog';
+import { APP_VERSION } from '../../platform/diagnostics';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -58,6 +60,12 @@ export function Dialogs() {
     return (
       <Modal title={t('legal.title')} onClose={close} width={640}>
         <LegalBody />
+      </Modal>
+    );
+  if (d === 'feedback')
+    return (
+      <Modal title={t('fb.dialogTitle')} onClose={close} width={600}>
+        <FeedbackBody />
       </Modal>
     );
   if (d === 'collab') return <CollabDialog onClose={close} />;
@@ -311,7 +319,9 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
         <button className="text-accenthi hover:underline" onClick={() => openLegal('privacy')}>{t('legal.privacy')}</button>
         <button className="text-accenthi hover:underline" onClick={() => openLegal('licenses')}>{t('legal.licenses')}</button>
         <button className="text-accenthi hover:underline" onClick={() => openLegal('imprint')}>{t('legal.imprint')}</button>
+        <button className="text-accenthi hover:underline" onClick={() => openFeedback('bug')}>{t('fb.menu')}</button>
       </p>
+      <p className="mb-3 font-mono text-[0.82rem] text-fg3">Version {APP_VERSION}</p>
       <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('about.caps')}</div>
       {caps.map(([k, v]) => (
         <div key={k} className="flex justify-between">

@@ -156,3 +156,8 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Vorschau in ein eigenes, frei verschiebbares Fenster auslagern (Knopf, Ansicht-Menü, Umschalt+F, Befehlssuche)
 - ✅ Vollbild im Fenster (Doppelklick/F), Leiste blendet sich aus; „Auf den anderen Bildschirm“ bei mehreren Bildschirmen
 - ✅ Tasten wirken im Fenster, Wiedergabe läuft weiter, wenn das Hauptfenster hinten liegt; Schließen holt die Vorschau zurück
+
+## ✅ Rückmeldung (fertig, bereit zum Testen)
+
+- ✅ „Fehler melden“ / „Idee vorschlagen“ mit vorausgefüllter GitHub-Meldung und Gerätedaten (abschaltbar, ohne Dateinamen)
+- ✅ Nach einem unerwarteten Fehler bietet die App einmal an, ihn zu melden; Versionsnummer im „Über“-Fenster

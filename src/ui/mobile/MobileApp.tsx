@@ -455,6 +455,7 @@ function MainMenu() {
       {androidBrowser && item('deliver', t('native.download'), () => window.open(APK_URL, '_blank'))}
       {item('grid', t('m.desktopView'), () => ui().set({ layoutPref: 'desktop' }), 'm-desktop')}
       {item('help', t('menu.about'), () => ui().set({ dialog: 'about' }))}
+      {item('warning', t('fb.menuShort'), () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }), 'm-feedback')}
       {item('safe', t('legal.short'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' }), 'm-legal')}
     </div>
   );

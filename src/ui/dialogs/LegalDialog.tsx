@@ -58,6 +58,12 @@ const privacyDe: Section[] = [
     ],
   },
   {
+    h: 'Fehler melden (nur wenn du es tust)',
+    p: [
+      '„Fehler melden“ öffnet eine vorausgefüllte Meldung auf GitHub. Abgeschickt wird sie nur, wenn du das dort selbst tust; sie ist dann öffentlich sichtbar. Enthalten sind dein Text und – wenn du das Häkchen setzt – technische Angaben (Version, Browser, Bildschirm, Grafikkarte, Codecs, Speicher, Projektgröße, letzte Fehlermeldungen), aber keine Dateinamen oder Inhalte. Es gelten die Datenschutzbestimmungen von GitHub.',
+    ],
+  },
+  {
     h: 'Android-App',
     p: ['Die App ist dieselbe Webseite in einer Hülle und hält sich an dieselben Regeln. Exporte landen im Ordner Dokumente/ZwiebelCutter.'],
   },
@@ -99,6 +105,12 @@ const privacyEn: Section[] = [
   {
     h: 'Claude control (only when you turn it on)',
     p: ['The app then connects only to the helper on your own computer (127.0.0.1). Whatever Claude sees of your project (e.g. transcript or preview image) is sent to Anthropic by your Claude app – Anthropic’s privacy policy applies.'],
+  },
+  {
+    h: 'Reporting problems (only when you do it)',
+    p: [
+      '“Report a problem” opens a pre-filled report on GitHub. It is only submitted if you do so there yourself, and it is then publicly visible. It contains your text and – if you tick the box – technical details (version, browser, screen, graphics card, codecs, storage, project size, recent error messages), but no file names or contents. GitHub’s privacy policy applies.',
+    ],
   },
   {
     h: 'Responsible person and your rights',

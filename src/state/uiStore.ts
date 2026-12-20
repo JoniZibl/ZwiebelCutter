@@ -62,8 +62,9 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut' | 'claude' | 'legal';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut' | 'claude' | 'legal' | 'feedback';
   legalTab: 'privacy' | 'licenses' | 'imprint';
+  feedbackKind: 'bug' | 'idea';
   /** Fokus-Modus: nur Vorschau und Timeline */
   focusMode: boolean;
   /** Überfliegen: Vorschau folgt der Maus über der Timeline */
@@ -143,6 +144,7 @@ export const useUiStore = create<UiState>((set) => ({
   sourceMediaId: null,
   dialog: null,
   legalTab: 'privacy',
+  feedbackKind: 'bug',
   focusMode: false,
   skimming: true,
   scrubAudio: true,
