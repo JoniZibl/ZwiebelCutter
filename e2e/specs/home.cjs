@@ -83,7 +83,7 @@ async function addMedia(page, files) {
   ok((await page.getByTestId('home-card').count()) === n0, 'undo restores card');
   // Enter = weiter
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1200); // Zwiebelregen deckt erst zu, dann schließt der Startbildschirm
   ok(!(await page.getByTestId('home').isVisible().catch(() => false)), 'Enter continues');
   // Handy
   const ctx = await browser.newContext({ ...devices['Pixel 7'] });
