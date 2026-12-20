@@ -25,7 +25,7 @@ const manifest = {
   long_description:
     'Verbindet Claude mit dem ZwiebelCutter-Tab (https://jonizibl.github.io/ZwiebelCutter/), der auf diesem Computer offen ist. ' +
     'Claude kann dann das Projekt lesen, über Text schneiden, Pausen und Füllwörter entfernen, Untertitel und Zooms setzen, Musik anpassen, Dateien importieren und Videos exportieren. ' +
-    'Der Helfer läuft nur lokal (127.0.0.1) und nimmt nur Verbindungen der ZwiebelCutter-Seite an. Im ZwiebelCutter unter ☰ → Claude-Steuerung einschalten.',
+    'Der Helfer läuft nur lokal (127.0.0.1) und nimmt nur Verbindungen der ZwiebelCutter-Seite an. Im ZwiebelCutter unter Hilfe → Claude-Steuerung einschalten.',
   author: { name: 'Jonathan Zibler', url: 'https://github.com/JoniZibl' },
   homepage: 'https://jonizibl.github.io/ZwiebelCutter/',
   repository: { type: 'git', url: 'https://github.com/JoniZibl/ZwiebelCutter.git' },
@@ -37,7 +37,7 @@ const manifest = {
   },
   tools: TOOLS.map((t) => ({ name: t.name, description: t.description.split('. ')[0].replace(/\.$/, '') + '.' })),
   keywords: ['video', 'editor', 'schnitt', 'untertitel', 'zwiebelcutter'],
-  license: 'MIT',
+  license: 'GPL-3.0-or-later',
   compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=18.0.0' } },
 };
 
