@@ -24,7 +24,7 @@ async function addMedia(page, files) {
   await page.getByTestId('home-new-portrait').click();
   await page.waitForTimeout(120);
   ok((await page.locator('canvas[data-testid=onion-rain]').count()) === 1, 'onion rain plays when opening a project');
-  await page.waitForTimeout(480);
+  await page.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
   ok(!(await page.getByTestId('home').isVisible().catch(() => false)), 'home closes after choosing format');
   const fmt = await page.evaluate(async () => { const { getProject } = await import('/src/state/projectStore.ts'); const s = getProject().settings; return [s.width, s.height]; });
   ok(fmt[0] === 1080 && fmt[1] === 1920, 'portrait project ' + fmt);
@@ -38,7 +38,7 @@ async function addMedia(page, files) {
   await page.waitForTimeout(1200);
   ok(await page.getByTestId('home-continue').isVisible(), 'continue card');
   await page.getByTestId('home-new-landscape').click();
-  await page.waitForTimeout(600);
+  await page.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 });
   await addMedia(page, [M('img_red.png'), M('camA.mp4')]);
   await page.getByRole('button', { name: 'Beibehalten' }).first().click({ timeout: 1500 }).catch(() => {});
   await page.evaluate(async () => { const A = await import('/src/state/actions.ts'); A.renameProject('Produktvideo'); });
@@ -83,7 +83,7 @@ async function addMedia(page, files) {
   ok((await page.getByTestId('home-card').count()) === n0, 'undo restores card');
   // Enter = weiter
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1200); // Zwiebelregen deckt erst zu, dann schließt der Startbildschirm
+  await page.waitForTimeout(1500); // Zwiebelregen deckt erst zu, dann schließt der Startbildschirm
   ok(!(await page.getByTestId('home').isVisible().catch(() => false)), 'Enter continues');
   // Handy
   const ctx = await browser.newContext({ ...devices['Pixel 7'] });
@@ -94,7 +94,7 @@ async function addMedia(page, files) {
   await m.waitForTimeout(2500);
   await m.screenshot({ path: S + 'h_phone_first.png' });
   await m.getByTestId('home-new-landscape').tap();
-  await m.waitForTimeout(600);
+  await m.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 });
   await addMedia(m, [M('camA.mp4')]);
   await m.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ dialog: null }));
   await m.getByTestId('m-open-home').tap();

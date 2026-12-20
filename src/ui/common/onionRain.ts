@@ -8,9 +8,9 @@
  * entfällt der Regen.
  */
 
-const COVER_MS = 430; // bis alles bedeckt ist
-const REVEAL_MS = 620; // Freigeben, je Spalte
-const STAGGER = 170; // Versatz zwischen Spalten
+const COVER_MS = 750; // bis alles bedeckt ist
+const REVEAL_MS = 1150; // Freigeben, je Spalte
+const STAGGER = 320; // Versatz zwischen Spalten
 const BG = '#120b12';
 
 // Formen aus dem Markenzeichen (Hälften, Ringe, Trieb) im Raster −52…52 × −66…56
@@ -82,6 +82,9 @@ const hash = (a: number, b: number, c: number) => {
 
 let running = false;
 
+/** Läuft gerade ein Zwiebelregen? */
+export const rainActive = () => running;
+
 export function reducedMotion() {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -101,10 +104,10 @@ export async function playOnionRain(work: Promise<unknown> | null, covered: () =
   const W = window.innerWidth;
   const H = window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cs = Math.max(22, Math.min(36, W / 34)); // Zellgröße
+  const cs = Math.max(17, Math.min(28, W / 52)); // Zellgröße
   const cols = Math.ceil(W / cs);
   const rows = Math.ceil(H / cs) + 1;
-  const trail = Math.max(7, Math.round(rows * 0.45));
+  const trail = Math.max(10, Math.round(rows * 0.6));
 
   const cv = document.createElement('canvas');
   cv.width = Math.round(W * dpr);
@@ -128,9 +131,12 @@ export async function playOnionRain(work: Promise<unknown> | null, covered: () =
       d: COVER_MS - r * STAGGER,
       b: r2 * STAGGER * 1.3,
       d2: REVEAL_MS * (0.8 + hash(i, 5, 4) * 0.45),
+      // zweiter Tropfenstrom je Spalte: später, anderes Tempo
+      e: 120 + hash(i, 11, 5) * 380,
+      d3: REVEAL_MS * (0.7 + hash(i, 13, 6) * 0.6),
     };
   });
-  const revealSpan = Math.max(...col.map((c) => c.b + c.d2));
+  const revealSpan = Math.max(...col.map((c) => Math.max(c.b + c.d2, c.b + c.e + c.d3)));
 
   let done = false;
   let workErr: unknown = null;
@@ -149,6 +155,21 @@ export async function playOnionRain(work: Promise<unknown> | null, covered: () =
     g.globalAlpha = Math.min(1, alpha);
     if (kind === 0) g.drawImage(sprites[0], x + cs / 2 - headPad - cs * 0.43, y - headPad - cs * 0.43, cs * 0.86 + headPad * 2, cs * 0.86 + headPad * 2);
     else g.drawImage(sprites[kind], x + cs * 0.07, y - cs * 0.43, cs * 0.86, cs * 0.86);
+  };
+
+  /** Spur: Zwiebeln auf dem Raster oberhalb des Kopfes, nach oben verblassend */
+  const stream = (seed: number, x: number, head: number, t: number, strength: number) => {
+    if (head <= 0) return;
+    const hr = Math.floor(head / cs);
+    for (let k = 1; k <= trail; k++) {
+      const r = hr - k;
+      if (r < 0) break;
+      const fade = 1 - k / (trail + 1);
+      const f = hash(seed, r, Math.floor(t / 80) + k);
+      const kind = k <= 2 ? 1 : f < 0.55 ? 2 : 3;
+      glyph(x, r * cs + cs / 2, kind, fade * (0.55 + f * 0.45) * strength);
+    }
+    glyph(x, head, 0, strength);
   };
 
   const frame = (now: number) => {
@@ -191,22 +212,13 @@ export async function playOnionRain(work: Promise<unknown> | null, covered: () =
         const r1 = Math.min(rows, Math.ceil(bottom / cs));
         for (let r = r0; r < r1; r++) {
           const f = hash(i, r, Math.floor(t / 110));
-          if (f < 0.42) glyph(x, r * cs + cs / 2, 3, 0.16 + f * 0.25);
+          if (f < 0.7) glyph(x, r * cs + cs / 2, f < 0.12 ? 2 : 3, 0.2 + f * 0.35);
         }
       }
-      // Spur: Zwiebeln auf dem Raster oberhalb des Kopfes, nach oben verblassend
-      if (head > 0) {
-        const hr = Math.floor(head / cs);
-        for (let k = 1; k <= trail; k++) {
-          const r = hr - k;
-          if (r < 0) break;
-          const fade = 1 - k / (trail + 1);
-          const f = hash(i, r, Math.floor(t / 80) + k);
-          const kind = k <= 2 ? 1 : f < 0.55 ? 2 : 3;
-          glyph(x, r * cs + cs / 2, kind, fade * (0.55 + f * 0.45) * (tCover < 0 ? 1 : 0.9));
-        }
-        glyph(x, head, 0, 1);
-      }
+      stream(i, x, head, t, 1);
+      // zweiter Strom: zusätzliche Tropfen über der Spalte
+      const p2 = tCover < 0 ? ease((t - c.a - c.e * 0.5) / (c.d * 1.25)) : ease((t - tCover - c.b - c.e) / c.d3);
+      if (p2 > 0 && p2 < 1) stream(i + 1000, x, p2 * (H + cs * (trail + 2)), t, 0.75);
     }
     g.globalAlpha = 1;
     if (tCover >= 0 && t - tCover > revealSpan + 60) {

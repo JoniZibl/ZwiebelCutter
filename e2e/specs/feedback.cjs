@@ -14,7 +14,8 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await page.goto(BASE);
   await page.waitForTimeout(2500);
   await page.getByTestId('home-new-landscape').click();
-  await page.waitForTimeout(800);
+  await page.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(300);
 
   // Unerwarteter Fehler → Meldung mit „Melden“
   await page.evaluate(() => setTimeout(() => { throw new Error('Testfehler aus https://example.org/assets/x-1.js'); }, 0));

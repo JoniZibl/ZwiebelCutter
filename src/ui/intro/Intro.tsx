@@ -12,7 +12,7 @@ import { ui, useUiStore } from '../../state/uiStore';
 import { Aurora, BrandMark, Wordmark } from '../common/Brand';
 import { Icon, type IconName } from '../common/Icon';
 import { useDevice } from '../mobile/device';
-import { playOnionRain } from '../common/onionRain';
+import { playOnionRain, rainActive } from '../common/onionRain';
 import { endTour, finishWelcome, skipIntro, startTour, useIntroStore } from './introStore';
 
 export { startTour } from './introStore';
@@ -29,7 +29,9 @@ export async function openSample(withTour: boolean) {
     finishWelcome();
     if (ok) ui().set({ home: false, dialog: null, mobileSheet: null, page: 'edit' });
   }).catch(() => {});
-  if (ok && withTour) setTimeout(() => startTour(), 150);
+  // nur, wenn der Rundgang nicht schon (automatisch) gezeigt wird oder wurde
+  const st = useIntroStore.getState();
+  if (ok && withTour && !st.tour && !st.tourSeen) startTour();
 }
 
 // ------------------------------------------------------------------ Willkommen
@@ -275,8 +277,13 @@ export function Tour() {
   const dialog = useUiStore((s) => s.dialog);
   useEffect(() => {
     if (active || seen || welcome || home || dialog) return;
-    const id = setTimeout(() => startTour(), 700);
-    return () => clearTimeout(id);
+    // erst nach dem Zwiebelregen
+    const id = setInterval(() => {
+      if (rainActive()) return;
+      clearInterval(id);
+      startTour();
+    }, 700);
+    return () => clearInterval(id);
   }, [active, seen, welcome, home, dialog]);
   if (!active || home) return null;
   return <TourOverlay />;

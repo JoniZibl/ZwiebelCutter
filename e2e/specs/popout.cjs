@@ -13,7 +13,7 @@ const M = (f) => (MEDIA + 'mc/') + f;
   await page.goto(BASE);
   await page.waitForTimeout(2500);
   await page.getByTestId('home-new-landscape').click();
-  await page.waitForTimeout(600);
+  await page.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 });
   await page.evaluate(async (files) => {
     const A = await import('/src/state/actions.ts');
     const blobs = await Promise.all(files.map(async (f) => { const r = await fetch('/@fs' + f); const b = await r.blob(); return new File([b], f.split('/').pop(), { type: b.type }); }));
