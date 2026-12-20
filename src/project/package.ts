@@ -21,7 +21,7 @@ import { inNativeShell } from '../platform/pwa';
 import { deliverFile } from '../platform/save';
 import { markBackedUp } from './backup';
 import { projectFonts } from '../library/fonts';
-import { addUserFont, getUserFont, userFontOf } from '../library/userFonts';
+import { addUserFont, facesFor } from '../library/userFonts';
 
 const MAGIC = 'ZWIEBEL1';
 export const PACKAGE_EXT = 'zwiebel';
@@ -79,12 +79,9 @@ export async function buildPackage(projectId: ID): Promise<{ file: File; missing
   }
   // eigene Schriften mitnehmen, damit Texte auf dem anderen Gerät gleich aussehen
   const fonts: NonNullable<PackageHead['fonts']> = [];
-  for (const fam of projectFonts(p)) {
-    const fid = userFontOf(fam);
-    if (!fid || fonts.some((f) => f.id === fid)) continue;
-    const uf = await getUserFont(fid);
-    if (!uf) continue;
-    fonts.push({ id: fid, label: uf.label, fileName: uf.fileName, type: uf.mime, size: uf.size, offset });
+  for (const fam of projectFonts(p)) for (const uf of await facesFor(fam)) {
+    if (fonts.some((f) => f.id === uf.id)) continue;
+    fonts.push({ id: uf.id, label: uf.label, fileName: uf.fileName, type: uf.mime, size: uf.size, offset });
     blobs.push(new Blob([uf.data], { type: uf.mime }));
     offset += uf.size;
   }

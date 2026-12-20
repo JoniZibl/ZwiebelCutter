@@ -23,6 +23,8 @@ export interface Presence {
   cur: CursorPos | null;
   /** Medien, deren Datei dieser Teilnehmer hat */
   have: string[];
+  /** eigene Schriften dieses Teilnehmers („ZCU-…“ je Schnitt, „ZCF-…“ je Familie) */
+  fonts?: string[];
 }
 
 export interface Transfer {

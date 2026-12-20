@@ -469,6 +469,7 @@ export const de = {
   'collab.peerJoined': "{name} ist dazugekommen",
   'collab.peerLeft': "{name} hat die Sitzung verlassen",
   'collab.anon': "Gast",
+  'collab.fontReceived': "Schrift „{name}“ empfangen",
   'collab.mediaReceived': "{name} empfangen",
   'collab.noPeerHasMedia': "Niemand in der Sitzung hat diese Datei.",
   'collab.share': "Live teilen",
@@ -1423,6 +1424,7 @@ export const de = {
   'font.addedN': "{n} Schriften hinzugefügt",
   'font.invalid': "„{name}“ ist keine lesbare Schriftdatei.",
   'font.missing': "Eigene Schrift (fehlt auf diesem Gerät)",
+  'font.variable': "Variabel",
   'font.remove': "Schrift entfernen",
   'font.removed': "Schrift „{name}“ entfernt",
 };

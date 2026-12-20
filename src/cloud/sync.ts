@@ -24,7 +24,7 @@ import { inHostFrame } from '../platform/host';
 import { getProject } from '../state/projectStore';
 import { toast } from '../state/toastStore';
 import { projectFonts } from '../library/fonts';
-import { addUserFont, getUserFont, refreshUserFonts, userFontOf } from '../library/userFonts';
+import { addUserFont, allUserFonts, matchesRef, userFontRef } from '../library/userFonts';
 import * as D from './drive';
 import { decide, fingerprint, safeName } from './plan';
 
@@ -306,35 +306,37 @@ async function syncOnce() {
 
 /** Eigene Schriften, die Projekte verwenden, mit Drive abgleichen (klein, daher direkt) */
 async function syncFonts() {
-  const used = new Set<string>();
+  const refs = new Set<string>();
   for (const pid of await idbKeys('projects')) {
     const s = await idbGet<StoredProject>('projects', pid);
     if (s) for (const fam of projectFonts(s.project)) {
-      const fid = userFontOf(fam);
-      if (fid) used.add(fid);
+      const r = userFontRef(fam);
+      if (r) refs.add(r);
     }
   }
-  if (!used.size) return;
-  const remote: Record<string, string> = {};
-  for (const f of await D.listIn(folderId!, 'font')) if (f.appProperties?.fid) remote[f.appProperties.fid] = f.id;
-  let got = false;
-  for (const fid of used) {
-    const local = await getUserFont(fid);
-    if (local && !remote[fid]) {
-      await D.putSmall(
-        { name: `${fid}-${safeName(local.fileName)}`, parents: [folderId!], appProperties: { zc: 'font', fid, label: local.label.slice(0, 60) } },
-        new Blob([local.data], { type: local.mime || 'font/ttf' }),
-      );
-    } else if (!local && remote[fid]) {
-      const meta = await D.getMeta(remote[fid]);
-      const parts: Uint8Array[] = [];
-      await D.download(remote[fid], (c) => void parts.push(c));
-      const name = (meta.name ?? 'Schrift.ttf').replace(/^[0-9a-f]+-/, '');
-      await addUserFont(new File(parts as BlobPart[], name), { label: meta.appProperties?.label });
-      got = true;
-    }
+  if (!refs.size) return;
+  const local = await allUserFonts();
+  const used = (f: { id: string; famKey: string }) => [...refs].some((r) => matchesRef(f, r));
+  const remote = (await D.listIn(folderId!, 'font')).filter((f) => f.appProperties?.fid);
+  const remoteIds = new Set(remote.map((f) => f.appProperties!.fid));
+  // hochladen: benutzte Schnitte, die in Drive fehlen (bei Familien alle Schnitte)
+  for (const f of local) {
+    if (!used(f) || remoteIds.has(f.id)) continue;
+    await D.putSmall(
+      { name: `${f.id}-${safeName(f.fileName)}`, parents: [folderId!], appProperties: { zc: 'font', fid: f.id, fam: f.famKey, label: f.label.slice(0, 60) } },
+      new Blob([f.data], { type: f.mime || 'font/ttf' }),
+    );
   }
-  if (got) await refreshUserFonts();
+  // holen: benutzte Schnitte, die hier fehlen
+  const localIds = new Set(local.map((f) => f.id));
+  for (const r of remote) {
+    const fid = r.appProperties!.fid;
+    if (localIds.has(fid) || !used({ id: fid, famKey: r.appProperties?.fam ?? '' })) continue;
+    const parts: Uint8Array[] = [];
+    await D.download(r.id, (c) => void parts.push(c));
+    const name = (r.name ?? 'Schrift.ttf').replace(/^[0-9a-f]+-/, '');
+    await addUserFont(new File(parts as BlobPart[], name), { label: r.appProperties?.label }).catch(() => {});
+  }
 }
 
 function isEmpty(p: Project) {

@@ -180,4 +180,6 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ TTF/OTF/WOFF/WOFF2 hinzufügen (Knopf, Inspector-＋, Ablegen), Name aus der Datei, doppelte Dateien erkannt, kaputte abgelehnt
 - ✅ Vorschau und Export (der Export-Worker lädt die Schrift selbst), Entfernen mit Rückgängig
 - ✅ Reist in .zwiebel-Paketen und über Google Drive mit
-- ⏳ Offen: mehrere Schnitte (Regular/Bold/Italic) zu einer Familie zusammenfassen; Schrift an Live-teilen-Mitarbeitende senden
+- ✅ Schnitte (Regular/Bold/Italic, variable Schriften) werden zu Familien zusammengefasst; Fett/Kursiv nehmen den echten Schnitt
+- ✅ Live teilen: fehlende Schriften kommen automatisch von Mitarbeitenden
+- ✅ Live teilen: Wer zuerst im Raum ist, ist für Neue sofort sichtbar (vorher erst nach einer Mausbewegung)

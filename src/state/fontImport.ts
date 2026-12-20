@@ -1,6 +1,6 @@
 /** Eigene Schriften hinzufügen (Dateiauswahl, Drag & Drop, Import) – mit Rückmeldung */
 import { t } from '../i18n';
-import { addUserFont, FONT_EXT, userFontValue, type UserFontMeta } from '../library/userFonts';
+import { addUserFont, FONT_EXT, type UserFontMeta } from '../library/userFonts';
 import { toast } from './toastStore';
 
 export const isFontFile = (f: { name: string }) => FONT_EXT.test(f.name);
@@ -31,4 +31,3 @@ export function pickFontFiles(): Promise<UserFontMeta[]> {
   });
 }
 
-export { userFontValue };

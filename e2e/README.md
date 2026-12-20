@@ -29,3 +29,5 @@ den Entwicklungsserver (Port 5173). Screenshots und eine Zusammenfassung landen 
 - Pfade kommen aus `env.cjs` (`MEDIA`, `OUT`, `ROOT`, `BASE`).
 - Tests, die Modelle laden (Untertitel, Hintergrund), brauchen Internet
   (huggingface.co, storage.googleapis.com).
+- Live teilen wird über einen kleinen eingebauten Nostr-Relay getestet (`relay.cjs`, ohne
+  Abhängigkeiten): Die Testbrowser finden sich darüber und verbinden sich direkt (WebRTC).

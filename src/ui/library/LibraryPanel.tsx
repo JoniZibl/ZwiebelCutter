@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../../i18n';
 import { addLibraryItem, preview, SFX, SONGS, STICKER_ITEMS, stopPreview, type LibItem } from '../../library/catalog';
 import { fontValue, LIB_FONTS, loadLibFont } from '../../library/fonts';
-import { loadUserFont, removeUserFont, restoreUserFont, userFamily, userFontValue, useUserFonts } from '../../library/userFonts';
+import { familyName, familyValue, groupFamilies, loadUserFont, removeUserFont, restoreUserFont, type UserFont, useUserFonts } from '../../library/userFonts';
+import { faceName } from './faceName';
 import { pickFontFiles } from '../../state/fontImport';
 import { STICKERS, stickerSvg } from '../../library/stickers';
 import * as A from '../../state/actions';
@@ -156,7 +157,7 @@ function FontList() {
   }, []);
   useEffect(() => {
     let live = true;
-    own.forEach((f) => void loadUserFont(f.id).then((ok) => ok && live && setReady((r) => new Set(r).add(userFamily(f.id)))));
+    own.forEach((f) => void loadUserFont(f.id).then((ok) => ok && live && setReady((r) => new Set(r).add(familyName(f.famKey)))));
     return () => {
       live = false;
     };
@@ -182,26 +183,36 @@ function FontList() {
         </button>
       </div>
       {own.length === 0 && <p className="px-1 pb-2 text-[0.82rem] text-fg3">{t('font.ownEmpty')}</p>}
-      {own.map((f) => (
-        <div key={f.id} data-testid="lib-font-own" className="group flex h-12 items-center gap-1 rounded-xl hover:bg-bg3/60">
-          <button className="flex h-full min-w-0 flex-1 items-center px-3 text-left" onClick={() => apply(userFontValue(f))} title={f.fileName}>
-            <span className="truncate text-[1.35rem]" style={{ fontFamily: ready.has(userFamily(f.id)) ? userFontValue(f) : undefined, opacity: ready.has(userFamily(f.id)) ? 1 : 0.4 }}>
-              {f.label}
-            </span>
-          </button>
-          <button
-            data-testid="lib-font-del"
-            title={t('font.remove')}
-            className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg3 opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100 focus:opacity-100"
-            onClick={async () => {
-              const gone = await removeUserFont(f.id);
-              if (gone) toast(t('font.removed', { name: f.label }), 'info', { label: t('cmd.undo'), run: () => void restoreUserFont(gone) });
-            }}
-          >
-            <Icon name="trash" size={13} />
-          </button>
-        </div>
-      ))}
+      {groupFamilies(own).map((g) => {
+        const ok = ready.has(familyName(g.famKey));
+        return (
+          <div key={g.famKey} data-testid="lib-font-own" data-family={g.family} className="group flex min-h-14 items-center gap-1 rounded-xl hover:bg-bg3/60">
+            <button className="flex h-full min-w-0 flex-1 flex-col items-start justify-center px-3 py-1.5 text-left" onClick={() => apply(familyValue(g))} title={g.faces.map((f) => f.fileName).join('\n')}>
+              <span className="max-w-full truncate text-[1.35rem] leading-tight" style={{ fontFamily: ok ? familyValue(g) : undefined, opacity: ok ? 1 : 0.4 }}>
+                {g.family}
+              </span>
+              <span data-testid="lib-font-faces" className="max-w-full truncate text-[0.75rem] text-fg3">
+                {g.faces.map((f) => faceName(f, t('font.variable'))).join(' · ')}
+              </span>
+            </button>
+            <button
+              data-testid="lib-font-del"
+              title={t('font.remove')}
+              className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg3 opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100 focus:opacity-100"
+              onClick={async () => {
+                const gone: UserFont[] = [];
+                for (const f of g.faces) {
+                  const x = await removeUserFont(f.id);
+                  if (x) gone.push(x);
+                }
+                if (gone.length) toast(t('font.removed', { name: g.family }), 'info', { label: t('cmd.undo'), run: () => void restoreUserFont(gone) });
+              }}
+            >
+              <Icon name="trash" size={13} />
+            </button>
+          </div>
+        );
+      })}
       <p className="px-1 pb-1 text-[0.78rem] text-fg3">{t('font.license')}</p>
       <div className="zc-display mb-1 mt-2 px-1 text-[0.95rem] font-semibold">{t('font.builtin')}</div>
       {LIB_FONTS.map((f) => (

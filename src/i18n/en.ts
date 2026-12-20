@@ -470,6 +470,7 @@ export const en: Record<keyof typeof de, string> = {
   'collab.peerJoined': "{name} joined",
   'collab.peerLeft': "{name} left the session",
   'collab.anon': "Guest",
+  'collab.fontReceived': "Received font “{name}”",
   'collab.mediaReceived': "Received {name}",
   'collab.noPeerHasMedia': "Nobody in the session has this file.",
   'collab.share': "Share live",
@@ -1424,6 +1425,7 @@ export const en: Record<keyof typeof de, string> = {
   'font.addedN': "{n} fonts added",
   'font.invalid': "“{name}” is not a readable font file.",
   'font.missing': "Own font (missing on this device)",
+  'font.variable': "Variable",
   'font.remove': "Remove font",
   'font.removed': "Font “{name}” removed",
 };

@@ -15,6 +15,8 @@ import { t } from '../i18n';
 import { mediaSources, onMediaAvailable, registerFile } from '../media/registry';
 import { requestThumbs } from '../media/thumbnails';
 import { requestWaveform } from '../media/waveform';
+import { projectFonts } from '../library/fonts';
+import { addUserFont, facesFor, familyName, userFamily, userFontRef, useUserFonts } from '../library/userFonts';
 import { activateProject } from '../project/persistence';
 import { collab, myColor, myName, type CursorPos, type Presence, useCollabStore } from '../state/collabStore';
 import { useMediaRuntime } from '../state/mediaStore';
@@ -191,6 +193,9 @@ function connect(roomId: string, pw: string, projectId: ID | null) {
   sess.cleanups.push(
     room.onPeerJoin(({ peerId }) => {
       if (sess.attached) void yAct.send(Y.encodeStateAsUpdate(doc), { target: peerId }).catch(() => {});
+      // Der Startwert der Anwesenheit wird nicht verschickt – erst set() tut das.
+      // Ohne das sähe ein neuer Teilnehmer die anderen erst, wenn sie die Maus bewegen.
+      void presence.set({ ...makePresence(), cur: cursorNow }).catch(() => {});
       updatePeers(sess);
     }),
     room.onPeerLeave(() => updatePeers(sess)),
@@ -201,6 +206,7 @@ function connect(roomId: string, pw: string, projectId: ID | null) {
     }),
   );
   setupMedia(sess);
+  setupFonts(sess);
   setupPresence(sess);
 }
 
@@ -314,7 +320,17 @@ function makePresence(): Presence {
     frame: Math.round(playback().frame),
     cur: null,
     have: mediaSources.ids().slice(0, 500),
+    fonts: myFontRefs(),
   };
+}
+
+function myFontRefs() {
+  const out = new Set<string>();
+  for (const f of useUserFonts.getState().list) {
+    out.add(userFamily(f.id));
+    out.add(familyName(f.famKey));
+  }
+  return [...out].slice(0, 400);
 }
 
 let cursorNow: CursorPos | null = null;
@@ -378,7 +394,8 @@ function setupPresence(sess: Session) {
     if (st.project.activeTimelineId !== prev.project.activeTimelineId) push();
   });
   const u4 = onMediaAvailable(() => push());
-  sess.cleanups.push(u1, u2, u3, u4, () => {
+  const u5 = useUserFonts.subscribe((st, prev) => st.list !== prev.list && push());
+  sess.cleanups.push(u1, u2, u3, u4, u5, () => {
     clearTimeout(timer);
     window.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('pointerleave', onLeave);
@@ -490,6 +507,62 @@ function setupMedia(sess: Session) {
     await req.send({ id: mediaId }, { target: pid }).catch(() => setTransfer(mediaId, null));
   };
   sess.cleanups.push(() => (requestMediaFn = null));
+}
+
+// ------------------------------------------------------------------ Eigene Schriften übertragen
+
+/**
+ * Verwendet ein Text eine eigene Schrift, die hier fehlt, wird sie automatisch
+ * von einem Teilnehmer geholt, der sie hat (Schriften sind klein).
+ */
+function setupFonts(sess: Session) {
+  const req = sess.room.makeAction<{ ref: string }>('font-req');
+  const file = sess.room.makeAction<Blob>('font-file');
+  const asked = new Map<string, number>();
+
+  sess.cleanups.push(
+    req.onMessage(async ({ ref }, { peerId }) => {
+      if (typeof ref !== 'string' || !/^ZC[UF]-[0-9a-f]{8,64}$/.test(ref)) return;
+      for (const f of await facesFor(`"${ref}"`)) {
+        await file.send(new Blob([f.data], { type: f.mime }), { target: peerId, metadata: { label: f.label, fileName: f.fileName, type: f.mime } }).catch(() => {});
+      }
+    }),
+    file.onMessage(async (data, { metadata }) => {
+      const md = metadata as { label?: string; fileName?: string; type?: string } | undefined;
+      if (!md || s !== sess) return;
+      const blob = data instanceof Blob ? data : new Blob([data as unknown as ArrayBuffer], { type: md.type });
+      try {
+        const f = await addUserFont(new File([blob], String(md.fileName || 'Schrift.ttf'), { type: md.type ?? '' }), { label: md.label ? String(md.label).slice(0, 80) : undefined });
+        toast(t('collab.fontReceived', { name: f.label }));
+      } catch {
+        /* keine lesbare Schrift */
+      }
+    }),
+  );
+
+  let timer = 0;
+  const check = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => {
+      if (s !== sess) return;
+      const peers = collab().peers;
+      for (const fam of projectFonts(getProject())) {
+        const ref = userFontRef(fam);
+        if (!ref || (await facesFor(fam)).length) continue;
+        if (Date.now() - (asked.get(ref) ?? 0) < 20000) continue;
+        const who = Object.keys(peers).find((id) => peers[id].fonts?.includes(ref));
+        if (!who) continue;
+        asked.set(ref, Date.now());
+        const all = sess.room.getPeers();
+        const pid = Object.keys(all).find((k) => all[k].userId === who) ?? who;
+        await req.send({ ref }, { target: pid }).catch(() => {});
+      }
+    }, 300);
+  };
+  const u1 = useCollabStore.subscribe((st, prev) => st.peers !== prev.peers && check());
+  const u2 = useProjectStore.subscribe((st, prev) => st.project !== prev.project && check());
+  sess.cleanups.push(u1, u2, () => clearTimeout(timer));
+  check();
 }
 
 /** Beim Start: Einladungslink in der Adresse? Dann beitreten. */
