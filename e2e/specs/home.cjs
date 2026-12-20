@@ -16,7 +16,7 @@ async function addMedia(page, files) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { localStorage.clear(); indexedDB.deleteDatabase('zwiebelcutter'); sessionStorage.setItem('x', '1'); } delete window.showOpenFilePicker; });
+  await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { localStorage.clear(); indexedDB.deleteDatabase('zwiebelcutter'); localStorage.setItem('zc.intro', '{"welcome":1,"tour":1}'); sessionStorage.setItem('x', '1'); } delete window.showOpenFilePicker; });
   await page.goto(BASE);
   await page.waitForTimeout(2500);
   ok(await page.getByTestId('home').isVisible(), 'home shows on first start');

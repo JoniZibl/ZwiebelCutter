@@ -17,7 +17,7 @@ export function PageNav() {
   const page = useUiStore((s) => s.page);
   return (
     <div className="flex h-14 shrink-0 items-center justify-center">
-      <nav className="zc-card flex items-center gap-1 !rounded-full p-1.5">
+      <nav data-tour="pages" className="zc-card flex items-center gap-1 !rounded-full p-1.5">
         {PAGES.map((p) => {
           const on = page === p.id;
           return (

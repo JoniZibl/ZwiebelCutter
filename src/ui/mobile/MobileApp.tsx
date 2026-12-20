@@ -28,6 +28,7 @@ import { Viewer } from '../viewer/Viewer';
 import { useDevice } from './device';
 import { androidBrowser, APK_URL, inNativeShell, iosNeedsManualInstall, promptInstall, usePwa } from '../../platform/pwa';
 import { fullscreenSupported } from '../../platform/fullscreen';
+import { openSample, startTour } from '../intro/Intro';
 
 const open = (s: MobileSheet, focusSection: string | null = null) => ui().set({ mobileSheet: s, focusSection });
 const close = () => ui().set({ mobileSheet: null, focusSection: null });
@@ -45,10 +46,10 @@ export function MobileApp({ banner }: { banner?: ReactNode }) {
         <div className="flex min-h-0 flex-1">
           <MToolbar vertical />
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="min-h-0 flex-[11]">
+            <div className="min-h-0 flex-[11]" data-tour="m-viewer">
               <Viewer compact />
             </div>
-            <div className="zc-layer min-h-0 flex-[9] rounded-tl-[22px]">
+            <div className="zc-layer min-h-0 flex-[9] rounded-tl-[22px]" data-tour="m-timeline">
               <TimelinePanel mobile />
             </div>
           </div>
@@ -60,10 +61,10 @@ export function MobileApp({ banner }: { banner?: ReactNode }) {
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-[10]">
+          <div className="min-h-0 flex-[10]" data-tour="m-viewer">
             <Viewer compact />
           </div>
-          <div className="zc-layer min-h-0 flex-[9] rounded-t-[22px]">
+          <div className="zc-layer min-h-0 flex-[9] rounded-t-[22px]" data-tour="m-timeline">
             <TimelinePanel mobile />
           </div>
           <MToolbar />
@@ -454,6 +455,8 @@ function MainMenu() {
       )}
       {androidBrowser && item('deliver', t('native.download'), () => window.open(APK_URL, '_blank'))}
       {item('grid', t('m.desktopView'), () => ui().set({ layoutPref: 'desktop' }), 'm-desktop')}
+      {item('magic', t('tour.menu'), () => startTour(), 'm-tour')}
+      {item('play', t('sample.menu'), () => void openSample(false), 'm-sample')}
       {item('help', t('menu.about'), () => ui().set({ dialog: 'about' }))}
       {item('warning', t('fb.menuShort'), () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }), 'm-feedback')}
       {item('safe', t('legal.short'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' }), 'm-legal')}

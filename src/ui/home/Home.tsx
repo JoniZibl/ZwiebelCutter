@@ -15,6 +15,7 @@ import { ui, useUiStore } from '../../state/uiStore';
 import { Aurora, BrandMark, Wordmark } from '../common/Brand';
 import { Icon } from '../common/Icon';
 import { useDevice } from '../mobile/device';
+import { openSample } from '../intro/Intro';
 
 const FORMATS = [
   { id: 'landscape', w: 1920, h: 1080 },
@@ -274,6 +275,9 @@ function HomeScreen() {
         <div className="flex-1" />
         {/* Leise Fußzeile: alles Weitere */}
         <footer className={`mt-12 flex flex-wrap items-center gap-x-1 gap-y-2 text-[0.95rem] text-fg3`}>
+          <FootLink icon="play" testid="home-sample" onClick={() => leave(() => openSample(false))}>
+            {t('sample.menu')}
+          </FootLink>
           <FootLink icon="star" onClick={() => leave(() => ui().set({ dialog: 'templates' }))}>
             {t('home.template')}
           </FootLink>
@@ -305,9 +309,9 @@ function HomeScreen() {
   );
 }
 
-function FootLink({ icon, children, onClick, title }: { icon: 'star' | 'folderOpen' | 'users'; children: string; onClick: () => void; title?: string }) {
+function FootLink({ icon, children, onClick, title, testid }: { icon: 'star' | 'folderOpen' | 'users' | 'play'; children: string; onClick: () => void; title?: string; testid?: string }) {
   return (
-    <button className="flex h-9 items-center gap-2 rounded-full px-3 hover:bg-bg3 hover:text-fg" onClick={onClick} title={title}>
+    <button data-testid={testid} className="flex h-9 items-center gap-2 rounded-full px-3 hover:bg-bg3 hover:text-fg" onClick={onClick} title={title}>
       <Icon name={icon} size={14} /> {children}
     </button>
   );

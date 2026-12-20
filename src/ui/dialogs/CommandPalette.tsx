@@ -17,6 +17,7 @@ import { openHome } from '../home/Home';
 import { getProject } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
 import { findMusicClip } from '../../state/beats';
+import { openSample, startTour } from '../intro/Intro';
 import { fitMusicToVideo, punchZooms } from '../../state/magic13';
 
 interface Entry {
@@ -33,6 +34,8 @@ const SYN: Partial<Record<string, string>> = {
   backup: 'sicherung sichern backup paket zwiebel datei speichern',
   privacy: 'datenschutz dsgvo privacy daten',
   feedback: 'fehler melden bug problem absturz geht nicht kaputt hilfe support rückmeldung feedback report issue',
+  tour: 'rundgang einführung tour hilfe erklärung anleitung tutorial lernen wie geht',
+  sample: 'beispiel beispielprojekt demo ausprobieren testen probe sample example',
   idea: 'idee vorschlag wunsch feature verbesserung rückmeldung feedback suggestion',
   licenses: 'lizenz lizenzen gpl open source licenses',
   imprint: 'impressum kontakt anbieter imprint',
@@ -182,6 +185,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ['about', t('menu.about'), () => ui().set({ dialog: 'about' })],
       ['feedback', t('fb.menu'), () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' })],
       ['idea', t('fb.menuIdea'), () => ui().set({ dialog: 'feedback', feedbackKind: 'idea' })],
+      ['tour', t('tour.menu'), () => startTour()],
+      ['sample', t('sample.menu'), () => void openSample(false)],
       ['privacy', t('legal.privacy'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' })],
       ['licenses', t('legal.licenses'), () => ui().set({ dialog: 'legal', legalTab: 'licenses' })],
       ['imprint', t('legal.imprint'), () => ui().set({ dialog: 'legal', legalTab: 'imprint' })],

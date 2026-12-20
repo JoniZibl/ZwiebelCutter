@@ -71,6 +71,16 @@ Eine rote Zwiebel besteht aus Schichten – genau wie jeder Videoschnitt. Darauf
 - **Leere Projekte:** Statt eines schwarzen Rechtecks zeigt die Vorschau den nächsten Schritt. Dateien kann man direkt dorthin ziehen.
 - **Barrierearm:** Wer im System „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen. Das frühere, kühle Farbthema „Graphit“ gibt es weiter in den Einstellungen.
 
+## Einführung beim ersten Start
+
+Wer ZwiebelCutter zum ersten Mal öffnet, wird kurz begrüßt (jederzeit überspringbar):
+
+1. **Willkommen** – was ZwiebelCutter verspricht (bleibt auf dem Gerät, kein Konto, kein Wasserzeichen) und die Sprache.
+2. **Einfach oder Profi** – wie viel man am Anfang sehen will; später oben rechts umschaltbar.
+3. **Womit anfangen?** – das **Beispielprojekt** (vier auf dem Gerät gezeichnete Landschaften mit Kamerafahrten, Überblendungen, Titeln und Musik aus der Bibliothek – alles frei bearbeitbar) oder gleich das eigene Video.
+
+Danach zeigt ein **Rundgang** die wichtigsten Bereiche: Vorschau, Timeline, Medien, Eigenschaften, Arbeitsbereiche, Einfach/Profi, Befehlssuche und Export (am Handy: Vorschau, Timeline, Werkzeuge, Export). Pfeiltasten blättern, Esc beendet. Rundgang und Beispielprojekt gibt es jederzeit wieder unter „Hilfe“, im Handy-Menü, in der Befehlssuche und (Beispiel) auf dem Startbildschirm. Wer die App schon vorher benutzt hat, wird nicht unterbrochen.
+
 ## Startbildschirm und Teilen
 
 Beim Öffnen begrüßt dich ein ruhiger Startbildschirm mit nur drei Dingen:

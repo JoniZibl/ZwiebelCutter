@@ -9,7 +9,7 @@ const M = (f) => (MEDIA + 'mc/') + f;
   const page = await ctx.newPage();
   const errs = (p, tag) => p.on('pageerror', (e) => console.log('[pageerror]', tag, e.message));
   errs(page, 'main');
-  await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { localStorage.clear(); indexedDB.deleteDatabase('zwiebelcutter'); sessionStorage.setItem('x', '1'); } });
+  await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { localStorage.clear(); indexedDB.deleteDatabase('zwiebelcutter'); localStorage.setItem('zc.intro', '{"welcome":1,"tour":1}'); sessionStorage.setItem('x', '1'); } });
   await page.goto(BASE);
   await page.waitForTimeout(2500);
   await page.getByTestId('home-new-landscape').click();

@@ -13,6 +13,7 @@ import { RemoteCursors } from './ui/collab/CollabUi';
 import { PageNav } from './ui/layout/PageNav';
 import { TopBar } from './ui/layout/TopBar';
 import { PageContent } from './ui/pages/Workspaces';
+import { Tour, Welcome } from './ui/intro/Intro';
 import { MobileApp } from './ui/mobile/MobileApp';
 import { useDevice } from './ui/mobile/device';
 
@@ -87,6 +88,8 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
         <MobileApp banner={banner} />
         <RemoteCursors />
         <Home />
+        <Welcome />
+        <Tour />
         <DropHint />
         <Dialogs />
         <ExportMoment />
@@ -105,6 +108,8 @@ export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } })
       <PageNav />
       <RemoteCursors />
       <Home />
+      <Welcome />
+      <Tour />
       <DropHint />
       <Dialogs />
       <ExportMoment />

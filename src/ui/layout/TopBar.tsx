@@ -17,6 +17,7 @@ import { openHome } from '../home/Home';
 import { useExportStore } from '../../export/exporter';
 import { promptInstall, usePwa } from '../../platform/pwa';
 import { previewWindowSupported } from '../viewer/PreviewWindow';
+import { openSample, startTour } from '../intro/Intro';
 
 export function TopBar() {
   const t = useT();
@@ -133,6 +134,8 @@ export function TopBar() {
         label={t('menu.help')}
         items={[
           { label: t('cmd.palette'), shortcut: 'Ctrl+K', onClick: () => runCommand('palette') },
+          { label: t('tour.menu'), onClick: () => startTour() },
+          { label: t('sample.menu'), onClick: () => void openSample(false) },
           { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
           { label: t('claude.menu'), onClick: () => ui().set({ dialog: 'claude' }) },
           { label: t('fb.menu'), onClick: () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }) },
@@ -187,7 +190,7 @@ export function TopBar() {
       <IconButton icon="save" title={`${t('cmd.save')} (Ctrl+S)`} onClick={() => saveProject()} />
       <IconButton icon="gear" title={t('menu.projectSettings')} onClick={() => ui().set({ dialog: 'settings' })} />
       <div className="mx-1.5 h-5 w-px bg-line2" />
-      <div className="zc-well flex h-8 items-center gap-0.5 rounded-[10px] p-0.5" title={t('mode.tip')}>
+      <div data-tour="mode" className="zc-well flex h-8 items-center gap-0.5 rounded-[10px] p-0.5" title={t('mode.tip')}>
         {(['easy', 'pro'] as const).map((m) => (
           <button key={m} className={`zc-display h-7 rounded-lg px-3 text-[0.96rem] font-semibold ${mode === m ? 'zc-raised' : 'text-fg3 hover:text-fg'}`} onClick={() => ui().set({ mode: m })}>
             {m === 'easy' ? t('mode.easy') : t('mode.pro')}
@@ -197,7 +200,7 @@ export function TopBar() {
       <button className="h-8 rounded-lg px-2 text-[0.96rem] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
         {lang.toUpperCase()}
       </button>
-      <button className="zc-primary zc-display ml-1.5 flex h-9 items-center gap-2 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => ui().set({ page: 'export' })}>
+      <button data-tour="export" className="zc-primary zc-display ml-1.5 flex h-9 items-center gap-2 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => ui().set({ page: 'export' })}>
         <Icon name="export" size={13} />
         <ExportLabel />
       </button>

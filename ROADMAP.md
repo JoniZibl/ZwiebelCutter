@@ -157,6 +157,12 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Vollbild im Fenster (Doppelklick/F), Leiste blendet sich aus; „Auf den anderen Bildschirm“ bei mehreren Bildschirmen
 - ✅ Tasten wirken im Fenster, Wiedergabe läuft weiter, wenn das Hauptfenster hinten liegt; Schließen holt die Vorschau zurück
 
+## ✅ Einführung (fertig, bereit zum Testen)
+
+- ✅ Willkommen beim ersten Start: Versprechen, Sprache, Einfach/Profi, Beispielprojekt oder eigenes Video
+- ✅ Beispielprojekt ohne Downloads: gezeichnete Landschaften, Kamerafahrten, Überblendungen, Titel, Bibliotheksmusik
+- ✅ Rundgang mit Hervorhebung (Desktop 8 Schritte, Handy 4), wiederholbar über Hilfe/Menü/Befehlssuche
+
 ## ✅ Rückmeldung (fertig, bereit zum Testen)
 
 - ✅ „Fehler melden“ / „Idee vorschlagen“ mit vorausgefüllter GitHub-Meldung und Gerätedaten (abschaltbar, ohne Dateinamen)
