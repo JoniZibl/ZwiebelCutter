@@ -20,6 +20,8 @@ import { inHostFrame } from '../platform/host';
 import { inNativeShell } from '../platform/pwa';
 import { deliverFile } from '../platform/save';
 import { markBackedUp } from './backup';
+import { projectFonts } from '../library/fonts';
+import { addUserFont, getUserFont, userFontOf } from '../library/userFonts';
 
 const MAGIC = 'ZWIEBEL1';
 export const PACKAGE_EXT = 'zwiebel';
@@ -30,6 +32,8 @@ interface PackageHead {
   project: Project;
   thumb?: string;
   files: { id: ID; name: string; type: string; size: number; offset: number }[];
+  /** eigene Schriften, die das Projekt verwendet (seit 2026-12, älteren Paketen fehlt das Feld) */
+  fonts?: { id: string; label: string; fileName: string; type: string; size: number; offset: number }[];
 }
 
 /** Datei eines Mediums holen: geladen, oder über das gespeicherte Handle (mit Berechtigungsabfrage) */
@@ -73,7 +77,18 @@ export async function buildPackage(projectId: ID): Promise<{ file: File; missing
     blobs.push(b);
     offset += b.size;
   }
-  const head: PackageHead = { format: 'zwiebelcutter-package', version: 1, project: p, thumb: stored.thumb, files };
+  // eigene Schriften mitnehmen, damit Texte auf dem anderen Gerät gleich aussehen
+  const fonts: NonNullable<PackageHead['fonts']> = [];
+  for (const fam of projectFonts(p)) {
+    const fid = userFontOf(fam);
+    if (!fid || fonts.some((f) => f.id === fid)) continue;
+    const uf = await getUserFont(fid);
+    if (!uf) continue;
+    fonts.push({ id: fid, label: uf.label, fileName: uf.fileName, type: uf.mime, size: uf.size, offset });
+    blobs.push(new Blob([uf.data], { type: uf.mime }));
+    offset += uf.size;
+  }
+  const head: PackageHead = { format: 'zwiebelcutter-package', version: 1, project: p, thumb: stored.thumb, files, fonts };
   const json = new TextEncoder().encode(JSON.stringify(head));
   const len = new Uint8Array(4);
   new DataView(len.buffer).setUint32(0, json.length, true);
@@ -100,6 +115,10 @@ export async function openPackage(f: Blob): Promise<boolean> {
     if (await getStoredProject(p.id)) p = { ...p, id: uid('p'), name: t('pkg.copyName', { name: p.name }) };
     toast(t('pkg.opening', { name: p.name }), 'info');
     await saveToIdb({ thumb: true });
+    for (const e of head.fonts ?? []) {
+      const part = f.slice(base + e.offset, base + e.offset + e.size, e.type);
+      await addUserFont(new File([part], e.fileName, { type: e.type }), { label: e.label }).catch(() => {});
+    }
     const handles: Record<ID, FileSystemFileHandle> = {};
     const files: { id: ID; file: File }[] = [];
     for (const e of head.files) {

@@ -235,7 +235,7 @@ export async function ensureFolder(): Promise<string> {
   return (await r.json()).id;
 }
 
-export async function listIn(folder: string, kind: 'project' | 'media'): Promise<DriveFile[]> {
+export async function listIn(folder: string, kind: 'project' | 'media' | 'font'): Promise<DriveFile[]> {
   return listFiles(`'${esc(folder)}' in parents and trashed=false and appProperties has { key='zc' and value='${kind}' }`);
 }
 

@@ -1,8 +1,8 @@
 /** Minimaler Promise-Wrapper für IndexedDB (keine externe Abhängigkeit) */
 
 const DB_NAME = 'zwiebelcutter';
-const DB_VERSION = 1;
-export type StoreName = 'projects' | 'handles' | 'thumbs' | 'waveforms' | 'meta';
+const DB_VERSION = 2;
+export type StoreName = 'projects' | 'handles' | 'thumbs' | 'waveforms' | 'meta' | 'fonts';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -15,7 +15,7 @@ function open(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      for (const s of ['projects', 'handles', 'thumbs', 'waveforms', 'meta']) {
+      for (const s of ['projects', 'handles', 'thumbs', 'waveforms', 'meta', 'fonts']) {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
       }
     };

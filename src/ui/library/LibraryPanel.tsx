@@ -5,12 +5,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../../i18n';
 import { addLibraryItem, preview, SFX, SONGS, STICKER_ITEMS, stopPreview, type LibItem } from '../../library/catalog';
-import { fontValue, LIB_FONTS, loadLibFont, type LibFont } from '../../library/fonts';
+import { fontValue, LIB_FONTS, loadLibFont } from '../../library/fonts';
+import { loadUserFont, removeUserFont, restoreUserFont, userFamily, userFontValue, useUserFonts } from '../../library/userFonts';
+import { pickFontFiles } from '../../state/fontImport';
 import { STICKERS, stickerSvg } from '../../library/stickers';
 import * as A from '../../state/actions';
 import { getTimeline } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { Icon } from '../common/Icon';
+import { toast } from '../../state/toastStore';
 
 type Sec = 'music' | 'sfx' | 'sticker' | 'fonts';
 
@@ -142,6 +145,7 @@ function StickerGrid({ busy, onAdd }: { busy: string | null; onAdd: (it: LibItem
 function FontList() {
   const t = useT();
   const sel = useUiStore((s) => s.selection);
+  const own = useUserFonts((s) => s.list);
   const [ready, setReady] = useState<Set<string>>(new Set());
   useEffect(() => {
     let live = true;
@@ -150,26 +154,62 @@ function FontList() {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    let live = true;
+    own.forEach((f) => void loadUserFont(f.id).then((ok) => ok && live && setReady((r) => new Set(r).add(userFamily(f.id)))));
+    return () => {
+      live = false;
+    };
+  }, [own]);
   const textIds = sel.filter((id) => getTimeline().clips[id]?.kind === 'text');
-  const apply = (f: LibFont) => {
+  const apply = (value: string) => {
     if (textIds.length) {
-      A.updateClips(textIds, t('undo.property'), (c) => ({ ...c, text: { ...c.text!, fontFamily: fontValue(f) } }));
+      A.updateClips(textIds, t('undo.property'), (c) => ({ ...c, text: { ...c.text!, fontFamily: value } }));
       return;
     }
     const before = new Set(Object.keys(getTimeline().clips));
     A.addTextClip();
     const made = Object.keys(getTimeline().clips).filter((id) => !before.has(id));
-    A.updateClips(made, t('undo.property'), (c) => ({ ...c, text: { ...c.text!, fontFamily: fontValue(f) } }));
+    A.updateClips(made, t('undo.property'), (c) => ({ ...c, text: { ...c.text!, fontFamily: value } }));
   };
   return (
     <div className="flex flex-col gap-1">
       <p className="mb-1 px-1 text-[0.85rem] text-fg2">{textIds.length ? t('lib.fontApply') : t('lib.fontNew')}</p>
+      <div className="mb-1 mt-1 flex items-center gap-2 px-1">
+        <span className="zc-display flex-1 text-[0.95rem] font-semibold">{t('font.own')}</span>
+        <button data-testid="lib-font-add" className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.88rem] text-accenthi hover:bg-accent/15" onClick={() => void pickFontFiles()}>
+          <Icon name="plus" size={12} /> {t('font.add')}
+        </button>
+      </div>
+      {own.length === 0 && <p className="px-1 pb-2 text-[0.82rem] text-fg3">{t('font.ownEmpty')}</p>}
+      {own.map((f) => (
+        <div key={f.id} data-testid="lib-font-own" className="group flex h-12 items-center gap-1 rounded-xl hover:bg-bg3/60">
+          <button className="flex h-full min-w-0 flex-1 items-center px-3 text-left" onClick={() => apply(userFontValue(f))} title={f.fileName}>
+            <span className="truncate text-[1.35rem]" style={{ fontFamily: ready.has(userFamily(f.id)) ? userFontValue(f) : undefined, opacity: ready.has(userFamily(f.id)) ? 1 : 0.4 }}>
+              {f.label}
+            </span>
+          </button>
+          <button
+            data-testid="lib-font-del"
+            title={t('font.remove')}
+            className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg3 opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100 focus:opacity-100"
+            onClick={async () => {
+              const gone = await removeUserFont(f.id);
+              if (gone) toast(t('font.removed', { name: f.label }), 'info', { label: t('cmd.undo'), run: () => void restoreUserFont(gone) });
+            }}
+          >
+            <Icon name="trash" size={13} />
+          </button>
+        </div>
+      ))}
+      <p className="px-1 pb-1 text-[0.78rem] text-fg3">{t('font.license')}</p>
+      <div className="zc-display mb-1 mt-2 px-1 text-[0.95rem] font-semibold">{t('font.builtin')}</div>
       {LIB_FONTS.map((f) => (
         <button
           key={f.family}
           data-testid={`lib-font-${f.label.split(' ')[0]}`}
           className="flex h-12 items-center justify-between rounded-xl px-3 text-left hover:bg-bg3/60"
-          onClick={() => apply(f)}
+          onClick={() => apply(fontValue(f))}
         >
           <span className="truncate text-[1.35rem]" style={{ fontFamily: ready.has(f.family) ? fontValue(f) : undefined, opacity: ready.has(f.family) ? 1 : 0.4 }}>
             {f.label.replace(/ \(.*\)/, '')}

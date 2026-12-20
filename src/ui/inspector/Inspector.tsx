@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { fontValue, LIB_FONTS } from '../../library/fonts';
+import { userFontOf, userFontValue, useUserFonts } from '../../library/userFonts';
+import { pickFontFiles } from '../../state/fontImport';
 import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
@@ -523,6 +525,9 @@ function TextSection({ clip }: { clip: Clip }) {
   const t = useT();
   const s = clip.text!;
   const onSubTrack = useTimeline().tracks.find((x) => x.id === clip.trackId)?.subtitle;
+  const ownFonts = useUserFonts((st) => st.list);
+  const ownId = userFontOf(s.fontFamily);
+  const missingOwn = !!ownId && !ownFonts.some((f) => f.id === ownId);
   const set = (patch: Partial<TextStyle>, live = false) =>
     A.updateClips(
       [clip.id],
@@ -562,6 +567,8 @@ function TextSection({ clip }: { clip: Clip }) {
           className="flex-1"
           onChange={(v) => set({ fontFamily: v })}
           options={[
+            ...ownFonts.map((f) => ({ value: userFontValue(f), label: `★ ${f.label}` })),
+            ...(missingOwn ? [{ value: s.fontFamily, label: t('font.missing') }] : []),
             { value: 'Inter, system-ui, sans-serif', label: 'Sans Serif' },
             { value: 'Georgia, "Times New Roman", serif', label: 'Serif' },
             {
@@ -576,6 +583,17 @@ function TextSection({ clip }: { clip: Clip }) {
             ...LIB_FONTS.map((f) => ({ value: fontValue(f), label: f.label })),
           ]}
         />
+        <button
+          data-testid="font-add"
+          title={t('font.addTip')}
+          className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-fg2 hover:bg-bg3 hover:text-fg"
+          onClick={async () => {
+            const added = await pickFontFiles();
+            if (added[0]) set({ fontFamily: userFontValue(added[0]) });
+          }}
+        >
+          <Icon name="plus" size={13} />
+        </button>
       </Row>
       <Row label={t('text.size')}>
         <ScrubNumber value={s.fontSize} min={4} max={1000} digits={0} onBegin={begin} onEnd={end} onChange={(v, live) => set({ fontSize: Math.round(v) }, live)} />

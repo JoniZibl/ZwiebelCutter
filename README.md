@@ -177,6 +177,7 @@ Linke Leiste → **Bibliothek** (Handy: Werkzeug „Bibliothek“). Alles ist fr
 - **8 Musikstücke** (Pop, Lo-Fi, Dance, Werbung, Hip-Hop, Film, Akustik, Ambient), **16 Soundeffekte** (Wusch, Pop, Klick, Glocke, Treffer, Riser, Glitch, Auslöser, Tippen, Erfolg, Münze …). Sie werden **im Browser erzeugt** (Klangsynthese mit Web Audio), nicht heruntergeladen – deshalb gibt es keine fremden Rechte daran. ▶ spielt eine Vorschau, ＋ setzt ein: Musik an den Anfang auf eine freie Tonspur, Sounds an den Abspielkopf.
 - **16 Sticker** (Pfeile, Kreis, „NEU!“, „WOW!“, Abonnieren, Herz, Feuer, Sprechblase, Haken, Kreuz …), Texte in der eingestellten Sprache. Kommen als Bild in eigener Größe an den Abspielkopf.
 - **10 Schriften** (Anton, Bebas Neue, Bangers, Caveat, Lobster, Montserrat, Oswald, Pacifico, Permanent Marker, Playfair Display – SIL Open Font License). Antippen setzt einen Text in dieser Schrift ein oder ändert die Schrift ausgewählter Texte. Die Schriften stehen auch in der Schriftauswahl des Inspectors und funktionieren im Export.
+- **Eigene Schriften:** Bibliothek → Schriften → **Schrift hinzufügen**, das **＋** neben der Schriftauswahl im Inspector oder einfach eine `.ttf`, `.otf`, `.woff` oder `.woff2` ins Fenster ziehen. Der Name wird aus der Schriftdatei gelesen. Die Schrift bleibt auf diesem Gerät gespeichert (IndexedDB), steht mit ★ oben in der Schriftauswahl, funktioniert in Vorschau und Export, reist in **.zwiebel-Paketen** mit und wird über **Google Drive** auf andere Geräte gebracht, sobald ein Projekt sie verwendet. Entfernen mit Rückgängig.
 
 ## Google Drive (freiwillig)
 
@@ -336,6 +337,7 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 
 - Musik und Sounds sind **synthetisch** (Synthesizer, Drumcomputer, Glocken, E-Piano): gut als Hintergrund, aber kein Ersatz für eingespielte Musik. Gesang gibt es nicht. Ein Stück wird beim ersten Anhören in wenigen Sekunden erzeugt und danach im Browser-Cache behalten.
 - Sticker sind Bilder (PNG 1024 px) und nicht animiert; Bewegung über Animationen/Keyframes.
+- Eigene Schriften: Für jede Datei gilt ihre eigene Lizenz – bitte nur Schriften verwenden, die du nutzen darfst. Variable Schriften werden mit ihren Standardwerten benutzt; Fett/Kursiv kommen aus derselben Datei (keine automatische Zuordnung mehrerer Schnitte zu einer Familie). Wer bei **Live teilen** mitarbeitet und die Schrift nicht hat, sieht eine Ersatzschrift (der Inspector zeigt dann „Schrift fehlt auf diesem Gerät“). In älteren .zwiebel-Paketen sind keine Schriften enthalten.
 - Die Sicherung erinnert nur, sie sichert nicht von selbst: Ein Browser darf ohne Klick keine Datei speichern. Ob der Browser dauerhaften Speicher gewährt, entscheidet er selbst (Chrome meist bei installierter App oder häufiger Nutzung, Firefox fragt nach).
 
 ### Kreativ-Werkzeuge

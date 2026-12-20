@@ -174,3 +174,10 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Projekte automatisch abgleichen; Medien im Hintergrund fortsetzbar hochladen, beim Öffnen auf anderem Gerät laden
 - ✅ Konflikte ohne Datenverlust (zweite Fassung), Löschen über den Drive-Papierkorb, „neu verbinden“ nach Ablauf
 - ⏳ Offen: Anmeldung in der Android-App (Google blockiert eingebettete Browser) – dort weiter .zwiebel-Pakete
+
+## ✅ Eigene Schriften (fertig, bereit zum Testen)
+
+- ✅ TTF/OTF/WOFF/WOFF2 hinzufügen (Knopf, Inspector-＋, Ablegen), Name aus der Datei, doppelte Dateien erkannt, kaputte abgelehnt
+- ✅ Vorschau und Export (der Export-Worker lädt die Schrift selbst), Entfernen mit Rückgängig
+- ✅ Reist in .zwiebel-Paketen und über Google Drive mit
+- ⏳ Offen: mehrere Schnitte (Regular/Bold/Italic) zu einer Familie zusammenfassen; Schrift an Live-teilen-Mitarbeitende senden

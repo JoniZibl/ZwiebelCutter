@@ -49,6 +49,13 @@ export interface ImportEntry {
 /** Importiert Dateien parallel (begrenzt), prüft Codecs, erzeugt Thumbnails/Waveforms */
 export async function importFiles(entries: ImportEntry[], folderId: ID | null = ui().currentFolder): Promise<MediaItem[]> {
   // Untertiteldateien landen als Untertitelspur in der Timeline, nicht im Media Pool
+  // Schriftdateien werden eigene Schriften, keine Medien
+  const fonts = entries.filter((e) => /\.(ttf|otf|woff2?)$/i.test(e.file.name));
+  if (fonts.length) {
+    entries = entries.filter((e) => !fonts.includes(e));
+    void import('./fontImport').then((m) => m.addFontFiles(fonts.map((e) => e.file)));
+    if (!entries.length) return [];
+  }
   const subs = entries.filter((e) => /\.(srt|vtt)$/i.test(e.file.name));
   if (subs.length) {
     entries = entries.filter((e) => !subs.includes(e));
@@ -107,7 +114,7 @@ export async function pickAndImport() {
     try {
       const handles = await w.showOpenFilePicker({
         multiple: true,
-        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi', '.mxf', '.mts', '.m2ts', '.ts', '.mpg', '.mpeg', '.wmv', '.flv', '.3gp', '.vob', '.dv'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac', '.ac3', '.eac3', '.dts', '.wma', '.aif', '.aiff', '.amr'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], 'text/plain': ['.srt', '.vtt'] } }],
+        types: [{ description: 'Medien', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi', '.mxf', '.mts', '.m2ts', '.ts', '.mpg', '.mpeg', '.wmv', '.flv', '.3gp', '.vob', '.dv'], 'audio/*': ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.opus', '.flac', '.ac3', '.eac3', '.dts', '.wma', '.aif', '.aiff', '.amr'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], 'text/plain': ['.srt', '.vtt'], 'font/ttf': ['.ttf', '.otf', '.woff', '.woff2'] } }],
       });
       const entries = await Promise.all(handles.map(async (h) => ({ file: await h.getFile(), handle: h })));
       return importFiles(entries);
@@ -119,7 +126,7 @@ export async function pickAndImport() {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.multiple = true;
-    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov,.mxf,.mts,.m2ts,.avi,.ac3,.dts,.srt,.vtt';
+    inp.accept = 'video/*,audio/*,image/*,.mkv,.mov,.mxf,.mts,.m2ts,.avi,.ac3,.dts,.srt,.vtt,.ttf,.otf,.woff,.woff2';
     inp.onchange = () => resolve(importFiles([...(inp.files ?? [])].map((file) => ({ file }))));
     inp.click();
   });
@@ -157,7 +164,7 @@ async function collectDirectoryHandle(dir: FileSystemDirectoryHandle, out: Impor
   const it = (dir as unknown as { values(): AsyncIterable<FileSystemHandle> }).values();
   for await (const h of it) {
     if (h.kind === 'directory') await collectDirectoryHandle(h as FileSystemDirectoryHandle, out, depth + 1);
-    else if (guessKind({ name: h.name, type: "" } as File)) {
+    else if (guessKind({ name: h.name, type: "" } as File) || /\.(ttf|otf|woff2?)$/i.test(h.name)) {
       const fh = h as FileSystemFileHandle;
       out.push({ file: await fh.getFile(), handle: fh });
     }
@@ -172,7 +179,7 @@ async function collectDirectoryEntry(dir: FileSystemDirectoryEntry, out: ImportE
     if (!batch.length) break;
     for (const e of batch) {
       if (e.isDirectory) await collectDirectoryEntry(e as FileSystemDirectoryEntry, out, depth + 1);
-      else if (guessKind({ name: e.name, type: "" } as File)) out.push({ file: await new Promise<File>((res, rej) => (e as FileSystemFileEntry).file(res, rej)), handle: null });
+      else if (guessKind({ name: e.name, type: "" } as File) || /\.(ttf|otf|woff2?)$/i.test(e.name)) out.push({ file: await new Promise<File>((res, rej) => (e as FileSystemFileEntry).file(res, rej)), handle: null });
     }
   }
 }

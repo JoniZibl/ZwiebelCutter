@@ -20,6 +20,8 @@ import oswald700 from '@fontsource/oswald/files/oswald-latin-700-normal.woff2?ur
 import lobster from '@fontsource/lobster/files/lobster-latin-400-normal.woff2?url';
 import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2?url';
 
+import { loadUserFont, userFontOf } from './userFonts';
+
 export interface LibFont {
   /** CSS-Familienname (eindeutig, mit Präfix gegen Verwechslung mit Systemschriften) */
   family: string;
@@ -78,13 +80,22 @@ export function projectFonts(p: { timelines: Record<string, { clips: Record<stri
   return out;
 }
 
-/** Alle Bibliotheksschriften laden, die in den gegebenen fontFamily-Werten vorkommen */
-export async function loadFontsFor(families: Iterable<string>): Promise<boolean> {
+/** Alle Bibliotheks- und eigenen Schriften laden, die in den gegebenen fontFamily-Werten vorkommen */
+export async function loadFontsFor(families: Iterable<string>, set?: FontSet): Promise<boolean> {
   const need = new Set<LibFont>();
+  const own = new Set<string>();
   for (const fam of families) {
     const f = libFontOf(fam);
     if (f) need.add(f);
+    const u = userFontOf(fam);
+    if (u) own.add(u);
   }
-  await Promise.all([...need].map((f) => loadLibFont(f).catch(() => undefined)));
-  return need.size > 0;
+  await Promise.all([
+    ...[...need].map((f) => loadLibFont(f, set).catch(() => undefined)),
+    ...[...own].map((id) => loadUserFont(id, set).catch(() => false)),
+  ]);
+  return need.size + own.size > 0;
 }
+
+/** Ist das ein Schriftwert, den ZwiebelCutter selbst nachladen muss? */
+export const managedFont = (fontFamily: string) => !!libFontOf(fontFamily) || !!userFontOf(fontFamily);

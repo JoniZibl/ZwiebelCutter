@@ -3,7 +3,8 @@
  *
  * In Drive liegt ein Ordner „ZwiebelCutter“ mit
  *  · je Projekt einer kleinen Datei „Name.zcproj“ (Projekt + Vorschaubild),
- *  · je Medium einer Datei (Originaldatei, einmal pro Medium, von allen Projekten geteilt).
+ *  · je Medium einer Datei (Originaldatei, einmal pro Medium, von allen Projekten geteilt),
+ *  · je eigener Schrift, die ein Projekt verwendet, einer Datei.
  *
  * Projekte werden immer vollständig abgeglichen (sie sind klein); Medien
  * werden im Hintergrund hochgeladen und erst geladen, wenn man ein Projekt
@@ -22,6 +23,8 @@ import { activateProject, projectEvents, type StoredProject } from '../project/p
 import { inHostFrame } from '../platform/host';
 import { getProject } from '../state/projectStore';
 import { toast } from '../state/toastStore';
+import { projectFonts } from '../library/fonts';
+import { addUserFont, getUserFont, refreshUserFonts, userFontOf } from '../library/userFonts';
 import * as D from './drive';
 import { decide, fingerprint, safeName } from './plan';
 
@@ -285,7 +288,10 @@ async function syncOnce() {
       }
     }
 
-    // 3. Medien, die kein Projekt mehr braucht, aufräumen (nur nach Löschungen)
+    // 3. eigene Schriften der Projekte: fehlende hochladen, fehlende holen
+    await syncFonts().catch((e) => console.warn('Schriften-Abgleich', e));
+
+    // 4. Medien, die kein Projekt mehr braucht, aufräumen (nur nach Löschungen)
     if (deleted) await sweepMedia(remoteMedia);
 
     cloud().set({ remote, remoteMedia, synced, status: 'idle', lastSync: Date.now() });
@@ -296,6 +302,39 @@ async function syncOnce() {
     console.warn('Drive-Abgleich fehlgeschlagen', e);
     cloud().set({ status: navigator.onLine === false ? 'offline' : 'error', error: (e as Error).message });
   }
+}
+
+/** Eigene Schriften, die Projekte verwenden, mit Drive abgleichen (klein, daher direkt) */
+async function syncFonts() {
+  const used = new Set<string>();
+  for (const pid of await idbKeys('projects')) {
+    const s = await idbGet<StoredProject>('projects', pid);
+    if (s) for (const fam of projectFonts(s.project)) {
+      const fid = userFontOf(fam);
+      if (fid) used.add(fid);
+    }
+  }
+  if (!used.size) return;
+  const remote: Record<string, string> = {};
+  for (const f of await D.listIn(folderId!, 'font')) if (f.appProperties?.fid) remote[f.appProperties.fid] = f.id;
+  let got = false;
+  for (const fid of used) {
+    const local = await getUserFont(fid);
+    if (local && !remote[fid]) {
+      await D.putSmall(
+        { name: `${fid}-${safeName(local.fileName)}`, parents: [folderId!], appProperties: { zc: 'font', fid, label: local.label.slice(0, 60) } },
+        new Blob([local.data], { type: local.mime || 'font/ttf' }),
+      );
+    } else if (!local && remote[fid]) {
+      const meta = await D.getMeta(remote[fid]);
+      const parts: Uint8Array[] = [];
+      await D.download(remote[fid], (c) => void parts.push(c));
+      const name = (meta.name ?? 'Schrift.ttf').replace(/^[0-9a-f]+-/, '');
+      await addUserFont(new File(parts as BlobPart[], name), { label: meta.appProperties?.label });
+      got = true;
+    }
+  }
+  if (got) await refreshUserFonts();
 }
 
 function isEmpty(p: Project) {
