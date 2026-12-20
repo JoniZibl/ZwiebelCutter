@@ -270,6 +270,7 @@ const projectName = (page) => page.evaluate(async () => (await import('/src/stat
   // ---------- Anmeldung abgelaufen → ein Klick verbindet neu
   await A.getByTestId('home-back').click().catch(() => {});
   await A.waitForTimeout(800);
+  await A.getByTestId('onion-rain').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
   // Google lässt alle bisherigen Zugangsschlüssel ablaufen
   revokedUpTo = tokN;
   await syncNow(A);
@@ -282,6 +283,7 @@ const projectName = (page) => page.evaluate(async () => (await import('/src/stat
   ok(await until(async () => (await chip.getAttribute('data-state')) === 'idle', 10000, 'relogin'), 'one click reconnects and syncs again');
 
   // ---------- Abmelden
+  await A.getByTestId('onion-rain').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
   await A.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ dialog: 'cloud' }));
   await A.getByTestId('cloud-dialog').waitFor();
   await A.screenshot({ path: S + 'cloud_dialog.png' });

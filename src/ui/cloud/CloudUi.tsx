@@ -227,7 +227,7 @@ export function CloudChip({ always = false, className = '' }: { always?: boolean
         <Icon name="cloud" size={16} />
         {st.enabled && st.status === 'idle' && !st.transfer && <span className="absolute -bottom-0.5 -right-1 h-2 w-2 rounded-full bg-ok ring-2 ring-bg0" />}
       </span>
-      {label && <span className="tc">{label}</span>}
+      {label && <span className={pct != null ? 'tc' : ''}>{label}</span>}
     </button>
   );
 }
