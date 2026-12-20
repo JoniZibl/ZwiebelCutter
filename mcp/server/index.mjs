@@ -167,7 +167,7 @@ export const TOOLS = [
   {
     name: 'punch_zooms',
     description: 'Talking-head jump zooms: zoom in and out on new sentences of the transcribed speech (replaces scale keyframes of those clips).',
-    inputSchema: obj({ strength: num('0.08 light, 0.12 medium, 0.18 strong (default 0.12)'), smooth: bool('Glide instead of hard cut') }),
+    inputSchema: obj({ strength: num('0.08 light, 0.12 medium, 0.18 strong (default 0.12)'), smooth: bool('Glide instead of hard cut'), faces: bool('Zoom onto the face instead of the centre (default true)') }),
   },
   { name: 'clear_punch_zooms', description: 'Remove the jump zooms again.', inputSchema: obj() },
   {
