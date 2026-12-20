@@ -1,0 +1,22 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium } = require('playwright');
+const fs = require('fs');
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 950 } });
+  const logs = [];
+  page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+  await page.addInitScript(() => { localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(1500);
+  const b64 = fs.readFileSync(MEDIA + 'tone.mp3').toString('base64');
+  const dt = await page.evaluateHandle((b) => { const bin = Uint8Array.from(atob(b), (c) => c.charCodeAt(0)); const d = new DataTransfer(); d.items.add(new File([bin], 'tone.mp3', { type: 'audio/mpeg' })); return d; }, b64);
+  const target = page.getByText(/Dateien hierher ziehen|Importieren/).first();
+  await page.dispatchEvent('text=Importieren', 'dragover', { dataTransfer: dt }).catch(() => {});
+  const box = await page.locator('.zc-card').first().boundingBox();
+  await page.locator('.zc-card [tabindex="-1"]').first().dispatchEvent('drop', { dataTransfer: dt });
+  await page.waitForTimeout(2500);
+  console.log('tone visible:', await page.getByText('tone.mp3').count());
+  console.log(logs.join('\n'));
+  await browser.close();
+})();

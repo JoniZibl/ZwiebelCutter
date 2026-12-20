@@ -1,0 +1,34 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium } = require('playwright');
+const waitEval = async (page, fn, arg, timeout = 60000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(300); } };
+const clips = (page) => page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; return Object.values(tl.clips).sort((a, b) => a.start - b.start || a.trackId.localeCompare(b.trackId)).map((c) => [tl.tracks.find((t) => t.id === c.trackId).kind[0], c.start, c.duration, +c.sourceIn.toFixed(2)]); });
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  await page.addInitScript(() => { delete window.showOpenFilePicker; localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(1500);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Importieren/ }).first().click()]);
+  await fc.setFiles([MEDIA + 'mc/talk.mp4']);
+  await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).some((m) => m.status === 'ok'); });
+  await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const A = await import('/src/state/actions.ts'); A.insertMedia([Object.keys(useProjectStore.getState().project.media)[0]], 0); const { ui } = await import('/src/state/uiStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; const v = Object.values(tl.clips).find((c) => tl.tracks.find((t) => t.id === c.trackId).kind === 'video'); ui().set({ dialog: null, selection: [v.id] }); });
+  await page.waitForTimeout(800);
+  await page.getByText('Automatisch ✨').click();
+  await page.waitForFunction(() => { const e = document.querySelector('[data-testid="silence-preview"]'); return e && !/analysiert/.test(e.textContent); }, null, { timeout: 30000 });
+  console.log('vorschau:', await page.getByTestId('silence-preview').textContent());
+  await page.screenshot({ path: S + 'auto-1.png' });
+  await page.getByTestId('silence-remove').click();
+  await page.waitForTimeout(800);
+  console.log('nach pausen', JSON.stringify(await clips(page)));
+  // Szenen: rückgängig, dann Szenen teilen
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(300);
+  console.log('undo', JSON.stringify(await clips(page)));
+  await page.getByTestId('scenes-split').click();
+  await waitEval(page, async () => { const { useAutoStore } = await import('/src/state/autoEdit.ts'); return !Object.keys(useAutoStore.getState().busy).length; }, null, 60000);
+  await page.waitForTimeout(500);
+  console.log('nach szenen', JSON.stringify(await clips(page)));
+  await page.screenshot({ path: S + 'auto-2.png' });
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

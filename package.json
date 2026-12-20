@@ -6,11 +6,13 @@
   "description": "ZwiebelCutter – professioneller, lokal arbeitender Videoeditor im Browser",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-claude.mjs && tsc -b && vite build",
+    "build": "node scripts/build-claude.mjs && node scripts/build-licenses.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "claude": "node scripts/build-claude.mjs"
+    "claude": "node scripts/build-claude.mjs",
+    "e2e": "node e2e/run.mjs",
+    "e2e:media": "node e2e/make-media.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
@@ -44,5 +46,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "GPL-3.0-or-later",
+  "author": "Jonathan Zibler"
 }

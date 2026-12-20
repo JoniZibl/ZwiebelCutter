@@ -1,0 +1,36 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium } = require('playwright');
+const waitEval = async (page, fn, arg, timeout = 400000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(500); } };
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[console]', m.text().slice(0, 300)); });
+  await page.addInitScript(() => { delete window.showOpenFilePicker; localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(1500);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Importieren/ }).first().click()]);
+  await fc.setFiles([MEDIA + 'mc/speech.mp4']);
+  await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).some((m) => m.status === 'ok'); });
+  await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const A = await import('/src/state/actions.ts'); A.insertMedia([Object.keys(useProjectStore.getState().project.media)[0]], 0); const { ui } = await import('/src/state/uiStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; const v = Object.values(tl.clips).find((c) => tl.tracks.find((t) => t.id === c.trackId).kind === 'video'); ui().set({ dialog: null, selection: [v.id] }); });
+  await page.waitForTimeout(800);
+  await page.getByText('Automatisch ✨').click();
+  const t0 = Date.now();
+  await page.getByTestId('subs-run').click();
+  for (let i = 0; i < 6; i++) { await page.waitForTimeout(500); console.log(await page.evaluate(async () => { const { useAutoStore } = await import('/src/state/autoEdit.ts'); return JSON.stringify([useAutoStore.getState().busy, useAutoStore.getState().subStage]); })); }
+  await page.screenshot({ path: S + 'subs0.png' });
+  let lastLabel = '';
+  const timer = setInterval(async () => { try { const l = await page.evaluate(() => document.querySelector('.bg-accent')?.parentElement?.parentElement?.textContent ?? ''); if (l && l !== lastLabel) { lastLabel = l; console.log(((Date.now() - t0) / 1000).toFixed(1), l); } } catch {} }, 2000);
+  await page.waitForTimeout(1000);
+  await waitEval(page, async () => { const { useAutoStore } = await import('/src/state/autoEdit.ts'); return !Object.keys(useAutoStore.getState().busy).length; });
+  clearInterval(timer);
+  console.log('dauer s', (Date.now() - t0) / 1000);
+  const cues = await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; const sub = tl.tracks.find((t) => t.subtitle); return sub ? Object.values(tl.clips).filter((c) => c.trackId === sub.id).sort((a, b) => a.start - b.start).map((c) => [(c.start / 30).toFixed(2), ((c.start + c.duration) / 30).toFixed(2), c.text.text]) : null; });
+  console.log(JSON.stringify(cues, null, 1));
+  console.log(JSON.stringify(await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; return Object.values(tl.clips).filter((c) => c.text?.karaoke).map((c) => c.text.karaoke.words); })));
+  await page.evaluate(async () => { const { playback } = await import('/src/state/playbackStore.ts'); playback().set({ frame: 50 }); });
+  await page.waitForTimeout(800);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: S + 'karaoke.png' });
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

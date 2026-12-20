@@ -16,3 +16,8 @@ test-media/*.mov
 
 # Claude-Helfer wird beim Build erzeugt (scripts/build-claude.mjs)
 /public/claude/
+
+# Browser-Tests: erzeugte Medien und Ausgaben
+/e2e/.media/
+/e2e/.out/
+/public/licenses.txt

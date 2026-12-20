@@ -1,0 +1,45 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium } = require('playwright');
+const waitEval = async (page, fn, arg, timeout = 60000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(300); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  const downloads = [];
+  page.on('download', (d) => downloads.push(d.suggestedFilename()));
+  await page.addInitScript(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(1500);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Importieren/ }).first().click()]);
+  await fc.setFiles([MEDIA + 'mc/camA.mp4']);
+  await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).some((m) => m.status === 'ok'); });
+  await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const A = await import('/src/state/actions.ts'); A.insertMedia([Object.keys(useProjectStore.getState().project.media)[0]], 0); });
+  await page.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ page: 'export', dialog: null }));
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'Web (WebM VP9)' }).click();
+  await page.waitForTimeout(800);
+  await page.getByTestId('queue-add').click();
+  // zweiter Auftrag: WAV (nur Ton)
+  await page.locator('select').first().selectOption('wav');
+  await page.waitForTimeout(300);
+  await page.getByTestId('queue-add').click();
+  // Projekt danach ändern: soll die Aufträge nicht beeinflussen
+  await page.evaluate(async () => { const A = await import('/src/state/actions.ts'); const { getTimeline } = await import('/src/state/projectStore.ts'); const tl = getTimeline(); A.updateClips(Object.keys(tl.clips), 'x', (c) => ({ ...c, duration: 30 })); });
+  console.log('jobs', await page.locator('[data-testid="queue"] li').count());
+  await page.screenshot({ path: S + 'queue-1.png' });
+  const t0 = Date.now();
+  await page.getByTestId('queue-run').click();
+  await page.waitForTimeout(700);
+  console.log('topbar', await page.getByTestId('export-progress').textContent());
+  await page.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ page: 'edit' }));
+  await waitEval(page, async () => { const { useQueueStore } = await import('/src/export/queue.ts'); const j = useQueueStore.getState().jobs; return j.every((x) => x.status !== 'waiting' && x.status !== 'running'); }, null, 120000);
+  const res = await page.evaluate(async () => { const { useQueueStore } = await import('/src/export/queue.ts'); return useQueueStore.getState().jobs.map((j) => [j.status, j.label, j.result?.name, j.result?.bytes, j.error]); });
+  console.log(JSON.stringify(res), 'in', Date.now() - t0, 'ms');
+  await page.waitForTimeout(500);
+  console.log('downloads', downloads);
+  await page.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ page: 'export' }));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: S + 'queue-2.png' });
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

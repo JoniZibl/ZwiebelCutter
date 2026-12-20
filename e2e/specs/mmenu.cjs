@@ -1,0 +1,37 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium, devices } = require('playwright');
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  await page.addInitScript(() => { localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false, autoFullscreen: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(2000);
+  await page.getByTestId('m-menu').tap();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: S + 'm_menu.png' });
+  await page.getByTestId('m-menu-templates').tap();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: S + 'm_tpl.png' });
+  await page.getByTestId('tpl-reelFast').tap();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: S + 'm_reel.png' });
+  // langes Drücken ohne Bewegung → Kontextmenü
+  const cdp = await ctx.newCDPSession(page);
+  const v1y = await page.evaluate(() => { const el = [...document.querySelectorAll('[data-testid^="track-"]')].find((e) => e.textContent.includes('V1')); const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+  const box = await page.locator('canvas.touch-none').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 60, y: v1y }] });
+  await page.waitForTimeout(600);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: S + 'm_ctx.png' });
+  await page.mouse.click(5, 5);
+  await page.getByTestId('m-export').tap();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: S + 'm_export.png' });
+  await page.getByTestId('m-fullsheet-back').tap();
+  await page.waitForTimeout(300);
+  console.log('back ok', await page.getByTestId('mobile-app').count());
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

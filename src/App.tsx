@@ -1,3 +1,4 @@
+import { APK_URL } from './platform/pwa';
 import { useEffect, useRef, type DragEvent } from 'react';
 import { useT } from './i18n';
 import * as A from './state/actions';
@@ -44,13 +45,39 @@ function usePageGlide() {
   return ref;
 }
 
+/** Ohne WebCodecs kann nichts dekodiert/exportiert werden – mit konkretem Ausweg je nach Gerät */
+function NoCodecsBanner() {
+  const t = useT();
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const firefox = /Firefox|FxiOS/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  const msg = android && firefox ? t('boot.noWebcodecsFirefoxAndroid') : ios ? t('boot.noWebcodecsIos') : t('boot.noWebcodecs');
+  const chrome = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`;
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 bg-danger/20 px-3 py-2 text-danger" data-testid="no-webcodecs">
+      <span className="min-w-0 flex-1 basis-60">{msg}</span>
+      {android && (
+        <>
+          <a className="zc-primary rounded-[9px] px-3 py-1.5 font-semibold" href={chrome}>
+            {t('boot.openChrome')}
+          </a>
+          <a className="zc-raised rounded-[9px] px-3 py-1.5 font-semibold text-fg" href={APK_URL} target="_blank" rel="noopener">
+            {t('native.download')}
+          </a>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function App({ caps }: { caps: { webcodecs: boolean; webgl2: boolean } }) {
   const t = useT();
   const { mobile } = useDevice();
   const glide = usePageGlide();
   const banner = (
     <>
-      {!caps.webcodecs && <div className="shrink-0 bg-danger/20 px-3 py-1.5 text-danger">{t('boot.noWebcodecs')}</div>}
+      {!caps.webcodecs && <NoCodecsBanner />}
       {caps.webcodecs && !caps.webgl2 && <div className="shrink-0 bg-warn/15 px-3 py-1 text-warn">{t('boot.noWebgl')}</div>}
     </>
   );

@@ -1,0 +1,30 @@
+const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { chromium, devices } = require('playwright');
+const waitEval = async (page, fn, arg, timeout = 60000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(300); } };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  await page.addInitScript(() => { delete window.showOpenFilePicker; localStorage.clear(); localStorage.setItem('zc.ui', JSON.stringify({ homeOnStart: false, autoFullscreen: false })); });
+  await page.goto(BASE);
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: S + 'm_empty.png' });
+  await page.getByTestId('m-tool-media').tap();
+  await page.waitForTimeout(400);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('m-sheet').getByRole('button', { name: /Importieren/ }).first().tap()]);
+  await fc.setFiles(['person.mp4', 'img_red.png', 'speech.mp4'].map((f) => MEDIA + 'mc/' + f));
+  await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).filter((m) => m.status === 'ok').length === 3; });
+  await page.waitForTimeout(800);
+  // Dialog "Format anpassen" kann erscheinen
+  await page.screenshot({ path: S + 'm_media.png' });
+  const tiles = page.locator('[data-testid="m-sheet"] img, [data-testid="m-sheet"] canvas');
+  console.log('tiles', await tiles.count());
+  await page.getByText('person.mp4').first().tap();
+  await page.getByText('img_red.png').first().tap();
+  await page.screenshot({ path: S + 'm_media_sel.png' });
+  await page.getByTestId('m-media-insert').tap();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: S + 'm_tl.png' });
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

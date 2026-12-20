@@ -1,0 +1,59 @@
+name: Tests
+
+# Bei jedem Push und Pull Request: Typprüfung, Unit-Tests und alle Browser-Tests
+on:
+  push:
+    branches: [claude/zen-dirac-lo3sy6, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Typen + Unit-Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/build-claude.mjs
+      - run: npx tsc -b
+      - run: npx vitest run
+
+  browser:
+    name: Browser-Tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/build-claude.mjs
+      - name: Werkzeuge für Testmedien
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg espeak-ng
+      - name: Testmedien (zwischengespeichert)
+        uses: actions/cache@v4
+        with:
+          path: e2e/.media
+          key: e2e-media-${{ hashFiles('e2e/make-media.mjs', 'test-media/subs.srt') }}
+      - run: node e2e/make-media.mjs
+      - name: Playwright + Chromium
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Browser-Tests
+        run: node e2e/run.mjs
+      - name: Screenshots und Protokoll bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-out
+          path: e2e/.out
+          retention-days: 7
