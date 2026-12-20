@@ -86,6 +86,7 @@ async function addMedia(page, files) {
   // Handy
   const ctx = await browser.newContext({ ...devices['Pixel 7'] });
   const m = await ctx.newPage();
+  await m.addInitScript(() => localStorage.setItem('zc.intro', '{"welcome":1,"tour":1}'));
   m.on('pageerror', (e) => console.log('[m pageerror]', e.message));
   await m.goto(BASE);
   await m.waitForTimeout(2500);
