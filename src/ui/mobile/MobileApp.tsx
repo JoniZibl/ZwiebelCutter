@@ -456,6 +456,7 @@ function MainMenu() {
       {androidBrowser && item('deliver', t('native.download'), () => window.open(APK_URL, '_blank'))}
       {item('grid', t('m.desktopView'), () => ui().set({ layoutPref: 'desktop' }), 'm-desktop')}
       {item('magic', t('tour.menu'), () => startTour(), 'm-tour')}
+      {item('cloud', t('cloud.title'), () => ui().set({ dialog: 'cloud' }), 'm-cloud')}
       {item('play', t('sample.menu'), () => void openSample(false), 'm-sample')}
       {item('help', t('menu.about'), () => ui().set({ dialog: 'about' }))}
       {item('warning', t('fb.menuShort'), () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }), 'm-feedback')}

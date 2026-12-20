@@ -178,6 +178,17 @@ Linke Leiste → **Bibliothek** (Handy: Werkzeug „Bibliothek“). Alles ist fr
 - **16 Sticker** (Pfeile, Kreis, „NEU!“, „WOW!“, Abonnieren, Herz, Feuer, Sprechblase, Haken, Kreuz …), Texte in der eingestellten Sprache. Kommen als Bild in eigener Größe an den Abspielkopf.
 - **10 Schriften** (Anton, Bebas Neue, Bangers, Caveat, Lobster, Montserrat, Oswald, Pacifico, Permanent Marker, Playfair Display – SIL Open Font License). Antippen setzt einen Text in dieser Schrift ein oder ändert die Schrift ausgewählter Texte. Die Schriften stehen auch in der Schriftauswahl des Inspectors und funktionieren im Export.
 
+## Google Drive (freiwillig)
+
+Wer sich mit Google anmeldet (Startbildschirm oben rechts → Wolke, Datei-Menü → „Google Drive …“, Handy-Menü), hat seine Projekte auf allen Geräten:
+
+- Projekte und – wenn eingeschaltet – Medien landen im Ordner **ZwiebelCutter** im eigenen Google Drive. Kein eigener Server: Der Browser spricht direkt mit Google.
+- ZwiebelCutter darf nur Dateien sehen, die es selbst angelegt hat (Berechtigung `drive.file`).
+- Abgleich automatisch nach dem Speichern, beim Öffnen und wenn das Netz zurück ist. Medien werden im Hintergrund hochgeladen (fortsetzbar, in Stücken) und auf einem anderen Gerät erst geladen, wenn man das Projekt öffnet.
+- Beide Geräte geändert? Nichts geht verloren: Die andere Fassung bleibt als „… (Drive-Fassung)“ erhalten. Gelöschte Projekte liegen 30 Tage im Drive-Papierkorb.
+- Die Anmeldung hält etwa eine Stunde. Danach zeigt die Wolke „neu verbinden“, ein Klick genügt.
+- Ohne Anmeldung ändert sich nichts. Einrichtung für Betreiber (Google-Client-ID): [docs/google-drive.md](docs/google-drive.md).
+
 ## Sicherung und Datenschutz
 
 - **Sichern** (Datei → „Projekt sichern …“, Startseite → „Noch nicht gesichert“ / „Gesichert vor …“): speichert das Projekt **samt allen Medien** als `.zwiebel`-Datei. Damit lässt es sich auf jedem Gerät wieder öffnen. Auf dem Handy öffnet sich das Teilen-Menü (z. B. Google Drive).

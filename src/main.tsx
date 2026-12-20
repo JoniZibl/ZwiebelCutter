@@ -41,6 +41,7 @@ async function boot() {
   // Startbildschirm – außer beim Beitreten per Einladungslink
   if (ui().homeOnStart && !parseInvite()) ui().set({ home: true });
   startAutosave();
+  void import('./cloud/sync').then((m) => m.startCloud());
   installKeyboard();
   installAutoFullscreen();
   applyProfile(ui().perfProfile);

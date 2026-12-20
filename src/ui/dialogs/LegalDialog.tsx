@@ -22,7 +22,7 @@ const privacyDe: Section[] = [
   {
     h: 'Kurz gesagt',
     p: [
-      'ZwiebelCutter arbeitet vollständig in deinem Browser. Deine Videos, Bilder, Töne und Projekte werden nicht hochgeladen – weder zu mir noch zu sonst jemandem. Es gibt keine Konten, keine Cookies, kein Tracking, keine Werbung und keine Statistik-Dienste.',
+      'ZwiebelCutter arbeitet vollständig in deinem Browser. Deine Videos, Bilder, Töne und Projekte werden nicht hochgeladen – weder zu mir noch zu sonst jemandem. Einzige Ausnahme: Du schaltest selbst die Google-Drive-Synchronisierung ein, dann landen sie in deinem eigenen Google Drive. Es gibt keine eigenen Konten, keine Cookies, kein Tracking, keine Werbung und keine Statistik-Dienste.',
     ],
   },
   {
@@ -49,6 +49,14 @@ const privacyDe: Section[] = [
     h: 'Live-Zusammenarbeit (nur wenn du eine Sitzung startest oder beitrittst)',
     p: [
       'Damit sich zwei Browser finden, tauschen sie verschlüsselte Verbindungsangebote über öffentliche Nostr-Relays aus; Server von Google und Cloudflare (STUN) helfen, die Netzwerkadresse zu ermitteln. Anschließend sind die Geräte direkt miteinander verbunden (WebRTC, verschlüsselt). Projekt und Medien gehen nur direkt zwischen den Teilnehmenden hin und her. Technisch bedingt sehen sich die Teilnehmenden gegenseitig ihre IP-Adressen; die Relays sehen IP-Adressen und einen zufälligen Raum-Code, aber keine Inhalte.',
+    ],
+  },
+  {
+    h: 'Google Drive (nur wenn du dich anmeldest)',
+    p: [
+      <>
+        Mit „Mit Google anmelden“ meldest du dich direkt bei Google an (Google Ireland Limited bzw. Google LLC, USA). ZwiebelCutter erhält dabei nur einen etwa eine Stunde gültigen Zugangsschlüssel, der in deinem Browser bleibt – und zwar nur für Dateien, die ZwiebelCutter selbst in deinem Drive anlegt, nicht für den Rest. Projekte und, wenn eingeschaltet, Medien überträgt dein Browser direkt in den Ordner „ZwiebelCutter“ in deinem Google Drive; dafür gilt die <A href="https://policies.google.com/privacy?hl=de">Datenschutzerklärung von Google</A>. Ich selbst erhalte nichts davon. Nach dem Abmelden bleiben die Dateien in deinem Drive, bis du sie dort löschst. Den Zugriff entziehen kannst du jederzeit unter <A href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</A>.
+      </>,
     ],
   },
   {
@@ -80,7 +88,7 @@ const privacyDe: Section[] = [
 const privacyEn: Section[] = [
   {
     h: 'In short',
-    p: ['ZwiebelCutter runs entirely in your browser. Your videos, images, sounds and projects are never uploaded – not to me, not to anyone. No accounts, no cookies, no tracking, no ads, no analytics.'],
+    p: ['ZwiebelCutter runs entirely in your browser. Your videos, images, sounds and projects are never uploaded – not to me, not to anyone. The only exception: if you turn on Google Drive sync yourself, they go to your own Google Drive. No accounts of my own, no cookies, no tracking, no ads, no analytics.'],
   },
   {
     h: 'Storage on your device',
@@ -101,6 +109,14 @@ const privacyEn: Section[] = [
   {
     h: 'Live collaboration (only when you start or join a session)',
     p: ['To find each other, browsers exchange encrypted connection offers via public Nostr relays; STUN servers by Google and Cloudflare help determine network addresses. Then the devices connect directly (WebRTC, encrypted). Project and media only travel between participants. Participants necessarily see each other’s IP addresses; relays see IP addresses and a random room code, but no content.'],
+  },
+  {
+    h: 'Google Drive (only when you sign in)',
+    p: [
+      <>
+        “Sign in with Google” signs you in directly with Google (Google Ireland Limited / Google LLC, USA). ZwiebelCutter only receives an access key valid for about an hour, which stays in your browser – and only for files ZwiebelCutter itself creates in your Drive, not the rest. Your browser transfers projects and, if enabled, media directly to the “ZwiebelCutter” folder in your Google Drive; the <A href="https://policies.google.com/privacy">Google privacy policy</A> applies. I receive none of it. After signing out, the files stay in your Drive until you delete them there. You can revoke access any time at <A href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</A>.
+      </>,
+    ],
   },
   {
     h: 'Claude control (only when you turn it on)',

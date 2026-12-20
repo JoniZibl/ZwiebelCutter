@@ -167,3 +167,10 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 
 - ✅ „Fehler melden“ / „Idee vorschlagen“ mit vorausgefüllter GitHub-Meldung und Gerätedaten (abschaltbar, ohne Dateinamen)
 - ✅ Nach einem unerwarteten Fehler bietet die App einmal an, ihn zu melden; Versionsnummer im „Über“-Fenster
+
+## ✅ Google Drive (fertig – braucht noch die Google-Client-ID, siehe docs/google-drive.md)
+
+- ✅ Freiwillige Anmeldung mit Google (Popup, nur `drive.file`, ohne eigenen Server und ohne Client-Secret)
+- ✅ Projekte automatisch abgleichen; Medien im Hintergrund fortsetzbar hochladen, beim Öffnen auf anderem Gerät laden
+- ✅ Konflikte ohne Datenverlust (zweite Fassung), Löschen über den Drive-Papierkorb, „neu verbinden“ nach Ablauf
+- ⏳ Offen: Anmeldung in der Android-App (Google blockiert eingebettete Browser) – dort weiter .zwiebel-Pakete

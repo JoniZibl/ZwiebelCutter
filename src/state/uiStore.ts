@@ -62,7 +62,7 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut' | 'claude' | 'legal' | 'feedback';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut' | 'claude' | 'legal' | 'feedback' | 'cloud';
   legalTab: 'privacy' | 'licenses' | 'imprint';
   feedbackKind: 'bug' | 'idea';
   /** Fokus-Modus: nur Vorschau und Timeline */

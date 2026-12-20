@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ZwiebelCutter – Anmeldung</title>
+<style>body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#120b12;color:#fbf0f3;font:15px system-ui,sans-serif}</style></head>
+<body>
+<p id="m">Anmeldung abgeschlossen – dieses Fenster schließt sich gleich.</p>
+<script>
+  // Rücksprung von Googles Anmeldeseite: Ergebnis an ZwiebelCutter weitergeben, Fenster schließen.
+  (function () {
+    var p = new URLSearchParams((location.hash || '').slice(1) || location.search.slice(1));
+    var msg = { type: 'zc-oauth', state: p.get('state'), token: p.get('access_token'), expires: p.get('expires_in'), error: p.get('error') };
+    try { new BroadcastChannel('zc-oauth').postMessage(msg); } catch (e) {}
+    try { if (window.opener) window.opener.postMessage(msg, location.origin); } catch (e) {}
+    history.replaceState(null, '', location.pathname);
+    if (msg.error) document.getElementById('m').textContent = 'Anmeldung abgebrochen (' + msg.error + '). Du kannst dieses Fenster schließen.';
+    setTimeout(function () { window.close(); }, 300);
+  })();
+</script>
+</body>
+</html>

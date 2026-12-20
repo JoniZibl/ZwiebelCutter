@@ -18,6 +18,7 @@ import { useExportStore } from '../../export/exporter';
 import { promptInstall, usePwa } from '../../platform/pwa';
 import { previewWindowSupported } from '../viewer/PreviewWindow';
 import { openSample, startTour } from '../intro/Intro';
+import { CloudChip } from '../cloud/CloudUi';
 
 export function TopBar() {
   const t = useT();
@@ -67,6 +68,7 @@ export function TopBar() {
           { label: t('cmd.save'), shortcut: 'Ctrl+S', onClick: () => saveProject() },
           { label: t('menu.saveAs'), onClick: () => saveProjectFile(true) },
           { label: t('backup.menu'), onClick: () => void backupProject(getProject().id) },
+          { label: t('cloud.menu'), onClick: () => ui().set({ dialog: 'cloud' }) },
           { separator: true },
           { label: t('cmd.import'), shortcut: 'Ctrl+I', onClick: () => A.pickAndImport() },
           { label: t('menu.projectSettings'), onClick: () => ui().set({ dialog: 'settings' }) },
@@ -200,6 +202,7 @@ export function TopBar() {
       <button className="h-8 rounded-lg px-2 text-[0.96rem] font-medium text-fg2 hover:bg-bg3" title={t('lang.tip')} onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
         {lang.toUpperCase()}
       </button>
+      <CloudChip />
       <button data-tour="export" className="zc-primary zc-display ml-1.5 flex h-9 items-center gap-2 rounded-full px-5 text-[1.02rem] font-bold" onClick={() => ui().set({ page: 'export' })}>
         <Icon name="export" size={13} />
         <ExportLabel />

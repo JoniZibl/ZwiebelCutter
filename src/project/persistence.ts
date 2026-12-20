@@ -43,6 +43,15 @@ export interface StoredProject {
 }
 
 const LAST_KEY = 'lastProject';
+
+/** Ereignisse für Zusatzdienste (z. B. Google-Drive-Abgleich), ohne Abhängigkeit in Gegenrichtung */
+export const projectEvents = {
+  saved: new Set<(id: ID) => void>(),
+  activated: new Set<(id: ID) => void>(),
+  deleted: new Set<(id: ID) => void>(),
+  /** Projektliste hat sich von außen geändert (z. B. aus Drive geladen) */
+  changed: new Set<() => void>(),
+};
 let fileHandle: FileSystemFileHandle | null = null;
 
 export async function listProjects(): Promise<ProjectSummary[]> {
@@ -101,6 +110,7 @@ export async function saveToIdb(opts: { thumb?: boolean } = {}) {
   await persistHandles(p.id, Object.keys(p.media));
   await idbPut('meta', LAST_KEY, p.id);
   st.markSaved();
+  projectEvents.saved.forEach((f) => f(p.id));
 }
 
 /** Autosave: 1,5 s nach der letzten Änderung */
@@ -139,6 +149,7 @@ export async function activateProject(p: Project, playhead = 0, thumb?: string) 
     requestWaveform(p.media[id]);
   }
   await idbPut('meta', LAST_KEY, p.id);
+  projectEvents.activated.forEach((f) => f(p.id));
 }
 
 /** Beim Start: letztes Projekt wiederherstellen (Absturzsicherung über Autosave) */
@@ -188,6 +199,7 @@ export async function deleteProject(id: ID) {
   await idbDel('projects', id);
   await idbDel('handles', id);
   forgetBackup(id);
+  projectEvents.deleted.forEach((f) => f(id));
   if (getProject().id === id) await newProject();
 }
 

@@ -17,6 +17,9 @@ import { Icon } from '../common/Icon';
 import { useDevice } from '../mobile/device';
 import { openSample } from '../intro/Intro';
 import { playOnionRain, reducedMotion } from '../common/onionRain';
+import { CloudChip } from '../cloud/CloudUi';
+import { useCloud } from '../../cloud/sync';
+import { projectEvents } from '../../project/persistence';
 
 const FORMATS = [
   { id: 'landscape', w: 1920, h: 1080 },
@@ -72,6 +75,12 @@ function HomeScreen() {
   useEffect(() => {
     void refresh();
   }, [currentId]);
+  // Projekte, die aus Google Drive dazukommen
+  useEffect(() => {
+    const f = () => void refresh();
+    projectEvents.changed.add(f);
+    return () => void projectEvents.changed.delete(f);
+  }, []);
 
   const leave = (then?: () => unknown) => {
     setLeaving(true);
@@ -180,6 +189,7 @@ function HomeScreen() {
             <span className="zc-display mt-1 text-[0.8rem] font-medium text-gold/80">{t('app.by')}</span>
           </div>
           <div className="flex-1" />
+          <CloudChip always />
           <button className="h-9 rounded-full px-3 text-[0.95rem] font-medium text-fg3 hover:bg-bg3 hover:text-fg" onClick={() => ui().set({ lang: lang === 'de' ? 'en' : 'de' })}>
             {lang.toUpperCase()}
           </button>
@@ -355,6 +365,7 @@ function BackupStatus({ id, bk: given, onDone }: { id: string; bk?: BackupState;
 function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: ProjectSummary; current: boolean; ago: string; onOpen: () => void; onDelete: () => void; onRenamed: () => void }) {
   const t = useT();
   const [bk, setBk] = useState(() => backupState(p.id));
+  const inDrive = useCloud((s) => s.enabled && !!s.synced[p.id]);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -378,6 +389,11 @@ function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: Proj
           )}
           {p.duration > 0 && <span className="tc absolute bottom-2 right-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.78rem] text-white/90">{dur(p.duration)}</span>}
           {current && <span className="zc-display absolute left-2 top-2 rounded-full bg-accent/80 px-2 py-0.5 text-[0.75rem] font-semibold">{t('home.current')}</span>}
+          {inDrive && (
+            <span data-testid="home-card-cloud" title={t('cloud.cardSynced')} className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white/90">
+              <Icon name="cloud" size={13} />
+            </span>
+          )}
         </div>
       </button>
       <div className="mt-2 flex items-start gap-1 px-1">

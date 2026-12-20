@@ -26,6 +26,7 @@ import { FirstCutDialog } from '../magic/FirstCutDialog';
 import { ClaudeDialog } from '../magic/ClaudeDialog';
 import { FeedbackBody, openFeedback } from './FeedbackDialog';
 import { APP_VERSION } from '../../platform/diagnostics';
+import { CloudBody } from '../cloud/CloudUi';
 
 function Modal({ title, children, onClose, width = 520 }: { title: string; children: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -66,6 +67,12 @@ export function Dialogs() {
     return (
       <Modal title={t('fb.dialogTitle')} onClose={close} width={600}>
         <FeedbackBody />
+      </Modal>
+    );
+  if (d === 'cloud')
+    return (
+      <Modal title={t('cloud.title')} onClose={close} width={520}>
+        <CloudBody />
       </Modal>
     );
   if (d === 'collab') return <CollabDialog onClose={close} />;
