@@ -13,3 +13,6 @@ test-media/*.mov
 # Android-Projekt wird in der CI erzeugt
 /android/
 /ios/
+
+# Claude-Helfer wird beim Build erzeugt (scripts/build-claude.mjs)
+/public/claude/

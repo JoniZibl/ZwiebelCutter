@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { canEncodeAudio, canEncodeVideo } from 'mediabunny';
 import { useT } from '../../i18n';
 import { cropShare, defaultTargets, overLimits, TARGETS, type TargetId } from '../../core/platforms';
 import { addJob, runQueue } from '../../export/queue';
+import { pickMp4Codecs } from '../../export/pickCodecs';
 import type { ExportSettings } from '../../export/types';
 import { useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
@@ -30,21 +30,13 @@ export function PlatformExport({ base, durSec, disabled }: { base: ExportSetting
   const go = async () => {
     const project = useProjectStore.getState().project;
     const fps = Math.min(60, project.settings.fps);
-    // AAC fehlt in manchen Browsern (z. B. Chromium unter Linux) → Opus im MP4
-    const aac = await canEncodeAudio('aac', { bitrate: 192_000, numberOfChannels: 2, sampleRate: 48_000 }).catch(() => false);
     for (const tg of TARGETS.filter((x) => sel.includes(x.id))) {
-      let vc: ExportSettings['videoCodec'] = 'avc';
-      for (const c of ['avc', 'vp9', 'av1'] as const) {
-        if (await canEncodeVideo(c, { width: tg.width, height: tg.height, bitrate: tg.bitrate, frameRate: fps }).catch(() => false)) {
-          vc = c;
-          break;
-        }
-      }
+      const { videoCodec: vc, audioCodec } = await pickMp4Codecs(tg.width, tg.height, fps, tg.bitrate);
       const st: ExportSettings = {
         ...base,
         format: 'mp4',
         videoCodec: vc,
-        audioCodec: aac ? 'aac' : 'opus',
+        audioCodec,
         width: tg.width,
         height: tg.height,
         fps,

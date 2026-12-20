@@ -7,6 +7,7 @@ import { useProjectStore } from '../../state/projectStore';
 import { ui, useUiStore } from '../../state/uiStore';
 import { useCollabStore } from '../../state/collabStore';
 import { CollabButton } from '../collab/CollabUi';
+import { ClaudeBadge } from '../magic/ClaudeDialog';
 import { IconButton, Menu } from '../common/controls';
 import { Icon } from '../common/Icon';
 import { BrandMark, Wordmark } from '../common/Brand';
@@ -127,6 +128,7 @@ export function TopBar() {
         items={[
           { label: t('cmd.palette'), shortcut: 'Ctrl+K', onClick: () => runCommand('palette') },
           { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
+          { label: t('claude.menu'), onClick: () => ui().set({ dialog: 'claude' }) },
           { label: t('menu.about'), onClick: () => ui().set({ dialog: 'about' }) },
         ]}
       />
@@ -166,6 +168,7 @@ export function TopBar() {
         <span className="hidden lg:inline">{t('cmd.palette')}</span>
         <kbd className="rounded bg-bg3 px-1 font-mono text-[0.72rem]">Ctrl K</kbd>
       </button>
+      <ClaudeBadge />
       <CollabButton />
       <div className="mx-1 h-5 w-px bg-white/10" />
       <IconButton icon="undo" title={`${t('cmd.undo')} (Ctrl+Z)${undoLabel ? ': ' + undoLabel : ''}`} disabled={!canUndo} onClick={() => runCommand('undo')} />

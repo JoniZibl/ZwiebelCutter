@@ -60,7 +60,7 @@ interface UiState {
   mediaSort: 'name' | 'date' | 'duration' | 'type';
   currentFolder: ID | null;
   sourceMediaId: ID | null;
-  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut';
+  dialog: null | 'project' | 'settings' | 'shortcuts' | 'about' | 'collab' | 'join' | 'multicam' | 'performance' | 'templates' | 'palette' | 'firstCut' | 'claude';
   /** Fokus-Modus: nur Vorschau und Timeline */
   focusMode: boolean;
   /** Überfliegen: Vorschau folgt der Maus über der Timeline */

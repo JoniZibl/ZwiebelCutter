@@ -25,6 +25,19 @@ export function musicClipIn(tl: Timeline, ids: ID[]): Clip | null {
   return null;
 }
 
+/**
+ * Die Musik der Timeline: zuerst eine gewählte, sonst die längste reine Tondatei auf einer Tonspur
+ * (nicht der Ton einer Kamera-Aufnahme).
+ */
+export function findMusicClip(tl: Timeline, selection: ID[]): Clip | null {
+  const media = getProject().media;
+  const isMusic = (c: Clip) => !!c.mediaId && media[c.mediaId]?.kind === 'audio';
+  const sel = musicClipIn(tl, selection.filter((id) => tl.clips[id] && isMusic(tl.clips[id])));
+  if (sel) return sel;
+  const all = Object.values(tl.clips).filter(isMusic).sort((a, b) => b.duration - a.duration);
+  return musicClipIn(tl, all.map((c) => c.id));
+}
+
 /** Schläge des Clips als Timeline-Frames (nur im sichtbaren Bereich des Clips) */
 export function beatFrames(c: Clip, fps: number): number[] {
   const b = c.mediaId ? getProject().media[c.mediaId]?.beats : undefined;

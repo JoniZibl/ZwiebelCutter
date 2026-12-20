@@ -1,4 +1,5 @@
 import './platform/host';
+import { startClaudeBridge } from './mcp/bridge';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
@@ -42,6 +43,7 @@ async function boot() {
   createRoot(document.getElementById('root')!).render(<App caps={caps} />);
   initCollabFromUrl();
   installPwa();
+  startClaudeBridge();
   // Android-App: Zurück-Taste schließt erst Dialoge, Fenster und Auswahl
   void installNativeBack({
     close: () => {

@@ -135,4 +135,10 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Zooms beim Sprechen: an Satzwechseln abwechselnd näher (Sprung oder Gleiten, drei Stärken)
 - ✅ Musik an Videolänge anpassen: im Takt kürzen oder verlängern, Anfang und Ende bleiben
 - ✅ Für alle Plattformen: 16:9, 9:16, 4:5, 1:1 mit einem Klick, mit Hinweisen zu Zuschnitt und Länge
-- ⏭ Als Nächstes möglich: Claude-Steuerung (MCP) als eigene Phase
+
+## ✅ Phase 14 – Claude-Steuerung (fertig, bereit zum Testen)
+
+- ✅ Helfer als MCP-Server ohne Abhängigkeiten (stdio ↔ WebSocket auf 127.0.0.1, nur für die ZwiebelCutter-Seite)
+- ✅ Erweiterung für Claude Desktop (.mcpb, Doppelklick) und Einzeiler für Claude Code
+- ✅ 31 Werkzeuge: Projekt lesen, Abschrift, über Text schneiden, Pausen/Füllwörter/Stille, Bereiche schneiden, Clips ändern, Text, Bauchbinde, Untertitel, Zooms, Musik, Takt, Ducking, erster Schnitt, Bildschirmfoto, Rückgängig, Import und Export auf die Festplatte
+- ✅ Im Editor: Schalter, Status, Anleitung, Anzeige „Claude arbeitet gerade …“ und Verlauf

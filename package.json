@@ -6,10 +6,11 @@
   "description": "ZwiebelCutter – professioneller, lokal arbeitender Videoeditor im Browser",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/build-claude.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "claude": "node scripts/build-claude.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",

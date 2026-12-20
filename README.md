@@ -95,6 +95,27 @@ Werkzeuge, die viel Arbeit auf einmal abnehmen. Alles läuft im Browser, nichts 
 - **Für alle Plattformen exportieren:** Ganz oben auf der Export-Seite wählt man die Formate 16:9 (YouTube, LinkedIn), 9:16 (Reels, TikTok, Shorts, Story), 4:5 (Instagram-Feed) und 1:1 (Quadrat). Ein Klick erstellt je Format eine MP4-Datei, nacheinander in der Warteschlange. Angezeigt wird, wie viel vom Bild abgeschnitten wird und für welche Plattform das Video zu lang ist.
 - **Schichten in 3D:** Das Ebenen-Symbol unter der Vorschau fächert das aktuelle Bild in seine Spuren auf: unten das Video, darüber Bild-im-Bild, Titel und Untertitel. Mit der Maus dreht man die Ansicht, mit dem Mausrad fächert man weiter auf. Ein Klick auf eine Schicht wählt deren Clip. Esc schließt die Ansicht.
 
+## Claude-Steuerung
+
+Claude kann den ZwiebelCutter bedienen. Man schreibt zum Beispiel „Schneid alle Pausen und Ähs raus, mach Untertitel drauf und exportier ein Reel“, und Claude erledigt das im offenen Tab. Claude kann das Projekt lesen, über Text schneiden, Pausen, Füllwörter und Stille entfernen, Clips teilen, verschieben und ändern, Texte, Bauchbinden, Untertitel und Zooms setzen, Musik anpassen und im Takt schneiden, Dateien von der Festplatte importieren, sich das Bild ansehen und Videos als MP4 auf die Festplatte exportieren. Jede Änderung lässt sich mit Rückgängig zurücknehmen.
+
+So funktioniert es: Ein kleiner Helfer läuft auf dem eigenen Computer. Claude startet ihn, und der ZwiebelCutter-Tab verbindet sich mit ihm über `127.0.0.1`. Es gibt keinen Server im Internet, und der Helfer nimmt nur Verbindungen der ZwiebelCutter-Seite an.
+
+Einrichten, einmalig (im ZwiebelCutter unter Hilfe → „Claude-Steuerung …“ steht dieselbe Anleitung):
+
+- **Claude Desktop:** [zwiebelcutter.mcpb](https://jonizibl.github.io/ZwiebelCutter/claude/zwiebelcutter.mcpb) herunterladen und doppelt anklicken. Claude Desktop fragt, ob die Erweiterung installiert werden soll. Danach im ZwiebelCutter die Claude-Steuerung einschalten.
+- **Claude Code** (braucht Node.js 18 oder neuer):
+
+  ```bash
+  curl -fsSL https://jonizibl.github.io/ZwiebelCutter/claude/zwiebelcutter-mcp.mjs -o ~/.zwiebelcutter-mcp.mjs
+  ```
+
+  ```bash
+  claude mcp add zwiebelcutter -- node ~/.zwiebelcutter-mcp.mjs
+  ```
+
+- **Andere MCP-Programme:** `node zwiebelcutter-mcp.mjs` als stdio-Server eintragen. Mehr dazu in [mcp/README.md](mcp/README.md).
+
 ## Wohlgefühl
 
 Damit sich das Arbeiten ruhig und flüssig anfühlt:
@@ -226,6 +247,15 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - **Musik anpassen** braucht einen erkannten Takt; ohne Takt wird nur am Ende gekürzt bzw. das ganze Lied wiederholt. Taktwechsel und Tempoänderungen im Lied werden nicht erkannt. Lautstärke-Keyframes (z. B. vom automatischen Absenken) gehen dabei verloren; danach „Absenken“ erneut ausführen.
 - **Für alle Plattformen** schneidet das Bild mittig zu. Wer etwas am Rand zeigen will, legt besser eine eigene Timeline im Zielformat an (oder nutzt „Automatisch zuschneiden“). Die Längengrenzen der Plattformen ändern sich immer wieder; angezeigt wird der Stand von 2025. Fehlt dem Browser der AAC-Encoder (z. B. Chromium unter Linux), wird der Ton als Opus gespeichert.
 - **Schichten in 3D** zeigt höchstens 8 Videospuren und rendert in kleiner Auflösung (640 px breit). Beim Abspielen hinkt die Ansicht etwas hinterher.
+
+### Claude-Steuerung
+
+- Läuft nur am Computer (Windows, macOS, Linux), nicht auf dem Handy und nicht im Claude-Fenster (dort darf die Seite den Helfer nicht erreichen). Getestet wurde mit Chromium unter Linux und einem eigenen MCP-Testprogramm, noch nicht mit Claude Desktop selbst.
+- Neuere Chrome-Versionen fragen, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf; das muss man einmal erlauben. Safari blockiert die Verbindung zu `127.0.0.1` von einer https-Seite, dort geht es nicht.
+- Die Erweiterung ist nicht signiert; Claude Desktop zeigt deshalb beim Installieren einen Hinweis.
+- Importierte Dateien werden in den Browser kopiert. Nach einem Neuladen der Seite müssen sie wie bei Drag & Drop neu verknüpft werden (der Browser bekommt keinen dauerhaften Dateizugriff).
+- Lange Aufgaben (Abschrift, Untertitel, Export) melden sich nach etwa 50 Sekunden mit „läuft noch“; Claude fragt dann mit `wait` nach, bis sie fertig sind. Während eines Exports kann man den Tab nicht schließen.
+- Claude sieht das Bild nur über Standbilder (`screenshot`), nicht als laufendes Video, und hört den Ton nicht; für Inhalte nutzt es die Abschrift.
 
 ### Handy und App
 
