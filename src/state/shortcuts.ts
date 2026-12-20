@@ -11,7 +11,7 @@ export type CommandId =
   | 'shuttleBack' | 'pause' | 'shuttleForward' | 'split' | 'undo' | 'redo' | 'copy' | 'cut' | 'paste'
   | 'save' | 'delete' | 'rippleDelete' | 'prevFrame' | 'nextFrame' | 'prevFrame10' | 'nextFrame10'
   | 'prevEdit' | 'nextEdit' | 'home' | 'end' | 'duplicate' | 'selectAll' | 'deselect' | 'zoomIn' | 'zoomOut'
-  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection' | 'nest' | 'exitNest' | 'palette' | 'focusMode' | 'skimming' | 'uiSounds' | 'scrubAudio';
+  | 'zoomFit' | 'linkToggle' | 'fullscreen' | 'import' | 'clearInOut' | 'prevMarker' | 'nextMarker' | 'addText' | 'linkedSelection' | 'nest' | 'exitNest' | 'palette' | 'focusMode' | 'skimming' | 'uiSounds' | 'scrubAudio' | 'previewWindow';
 
 export const COMMANDS: { id: CommandId; label: TKey; default: string[] }[] = [
   { id: 'palette', label: 'cmd.palette', default: ['Ctrl+K'] },
@@ -61,6 +61,7 @@ export const COMMANDS: { id: CommandId; label: TKey; default: string[] }[] = [
   { id: 'nest', label: 'nest.create', default: ['Ctrl+Alt+G'] },
   { id: 'exitNest', label: 'nest.back', default: ['Ctrl+Shift+ArrowUp'] },
   { id: 'fullscreen', label: 'cmd.fullscreen', default: ['F'] },
+  { id: 'previewWindow', label: 'pw.open', default: ['Shift+F'] },
   { id: 'import', label: 'cmd.import', default: ['Ctrl+I'] },
   { id: 'addText', label: 'cmd.addText', default: ['Ctrl+T'] },
 ];

@@ -151,6 +151,8 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Bibliothek: 8 Musikstücke und 16 Sounds (im Browser erzeugt, frei nutzbar), 16 Sticker, 10 Schriften (OFL, auch im Export)
 - ✅ Hinweis für Browser ohne WebCodecs (Firefox Android: „In Chrome öffnen“ + APK)
 
-## ⏳ Als Nächstes
+## ✅ Vorschau als eigenes Fenster (fertig, bereit zum Testen)
 
-- Vorschau als eigenes Fenster (zweiter Bildschirm, Vollbild)
+- ✅ Vorschau in ein eigenes, frei verschiebbares Fenster auslagern (Knopf, Ansicht-Menü, Umschalt+F, Befehlssuche)
+- ✅ Vollbild im Fenster (Doppelklick/F), Leiste blendet sich aus; „Auf den anderen Bildschirm“ bei mehreren Bildschirmen
+- ✅ Tasten wirken im Fenster, Wiedergabe läuft weiter, wenn das Hauptfenster hinten liegt; Schließen holt die Vorschau zurück

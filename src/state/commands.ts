@@ -10,6 +10,7 @@ import { multicamClipAt, switchAngle } from './multicam';
 import { sound } from '../ui/sounds';
 import { comboFromEvent, commandForCombo, type CommandId } from './shortcuts';
 import { ui } from './uiStore';
+import { togglePreviewWindow } from '../ui/viewer/PreviewWindow';
 
 /** Von der Timeline registrierte View-Funktionen (Zoom) */
 export const timelineView = {
@@ -127,6 +128,8 @@ export function runCommand(id: CommandId) {
       ui().set({ uiSounds: !ui().uiSounds });
       if (ui().uiSounds) sound.pop();
       return;
+    case 'previewWindow':
+      return void togglePreviewWindow();
     case 'scrubAudio':
       return ui().set({ scrubAudio: !ui().scrubAudio });
   }

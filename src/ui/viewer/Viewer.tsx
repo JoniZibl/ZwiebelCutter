@@ -18,6 +18,7 @@ import { Layers3D } from '../magic/Layers3D';
 import { MulticamOverlay, MulticamToggle } from '../multicam/MulticamUi';
 import { Aurora } from '../common/Brand';
 import * as A from '../../state/actions';
+import { closePreviewWindow, focusPreviewWindow, hasSecondScreen, openPreviewWindow, previewWindowSupported } from './PreviewWindow';
 
 export function Viewer({ compact = false }: { compact?: boolean }) {
   const t = useT();
@@ -35,16 +36,22 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
   const layers3d = useUiStore((s) => s.layers3d);
   const compare = useUiStore((s) => s.compare);
   const easy = useUiStore((s) => s.mode === 'easy');
+  const popped = useUiStore((s) => s.previewWindow);
 
   useEffect(() => {
+    if (popped) {
+      viewerView.fullscreen = () => focusPreviewWindow();
+      return;
+    }
     const c = canvasRef.current!;
     engine.attach(c);
+    engine.requestRender(playback().frame, true);
     viewerView.fullscreen = () => {
       if (document.fullscreenElement) document.exitFullscreen();
       else rootRef.current?.requestFullscreen();
     };
     return () => engine.detach(c);
-  }, []);
+  }, [popped]);
 
   useViewerPinch(boxRef);
 
@@ -75,14 +82,18 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
       <div ref={boxRef} className="relative min-h-0 flex-1 touch-none overflow-hidden" onDoubleClick={() => viewerView.fullscreen()}>
         {/* Ruhige, fließende Farbverläufe – lebendig nur, solange die Bühne leer ist */}
         <Aurora still={!stageEmpty} className={stageEmpty ? '' : 'opacity-50'} />
-        <div className={`absolute ${stageEmpty ? 'opacity-0' : 'shadow-[0_0_0_1px_rgb(var(--zc-skin-hi)/0.07),0_18px_50px_-10px_rgb(0_0_0/0.8)]'} ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
-          <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
-          <Overlay w={dw} h={dh} safe={safe} grid={grid} />
-          {compare > 0 && <CompareSplit x={compare} w={dw} />}
-          <ColorPicker w={dw} h={dh} />
-          <MulticamOverlay />
-        </div>
-        <EmptyStage compact={compact} />
+        {popped ? (
+          <PoppedOut />
+        ) : (
+          <div className={`absolute ${stageEmpty ? 'opacity-0' : 'shadow-[0_0_0_1px_rgb(var(--zc-skin-hi)/0.07),0_18px_50px_-10px_rgb(0_0_0/0.8)]'} ${checker ? 'checker' : 'bg-black'}`} style={{ left: (box.w - dw) / 2, top: (box.h - dh) / 2, width: dw, height: dh }}>
+            <canvas ref={canvasRef} className="h-full w-full" style={{ imageRendering: quality < 0.5 ? 'pixelated' : 'auto' }} />
+            <Overlay w={dw} h={dh} safe={safe} grid={grid} />
+            {compare > 0 && <CompareSplit x={compare} w={dw} />}
+            <ColorPicker w={dw} h={dh} />
+            <MulticamOverlay />
+          </div>
+        )}
+        {!popped && <EmptyStage compact={compact} />}
         <FpsBadge />
         <Layers3D />
       </div>
@@ -113,9 +124,39 @@ export function Viewer({ compact = false }: { compact?: boolean }) {
           <IconButton icon="safe" title={t('viewer.safeAreas')} active={safe} onClick={() => ui().set({ showSafeAreas: !safe })} />
           <IconButton icon="grid" title={t('viewer.grid')} active={grid} onClick={() => ui().set({ showGrid: !grid })} />
           <IconButton icon="image" title={t('viewer.transparency')} active={checker} onClick={() => ui().set({ showTransparency: !checker })} />
+          {previewWindowSupported() && (
+            <IconButton icon={popped ? 'popin' : 'popout'} title={popped ? t('pw.back') : t('pw.openTip')} active={popped} onClick={() => (popped ? closePreviewWindow() : openPreviewWindow())} />
+          )}
           <IconButton icon="fullscreen" title={`${t('cmd.fullscreen')} (F)`} onClick={() => viewerView.fullscreen()} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** Platzhalter im Hauptfenster, solange die Vorschau im eigenen Fenster läuft */
+function PoppedOut() {
+  const t = useT();
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center" data-testid="pw-placeholder">
+      <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-[rgb(var(--zc-skin-hi)/0.12)] bg-[rgb(var(--zc-skin-hi)/0.05)] text-accenthi backdrop-blur-md">
+        <Icon name="screen2" size={28} />
+      </div>
+      <div className="zc-display mt-3 text-[1.35rem] font-bold tracking-[-0.02em]">{t('pw.here')}</div>
+      <div className="mt-1.5 max-w-[30rem] text-[0.95rem] leading-relaxed text-fg2">{t('pw.hereHint')}</div>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <button className="zc-raised zc-display h-9 rounded-full px-4 font-semibold" onClick={() => focusPreviewWindow()}>
+          {t('pw.show')}
+        </button>
+        {hasSecondScreen() && (
+          <button className="zc-raised zc-display h-9 rounded-full px-4 font-semibold" onClick={() => openPreviewWindow({ screen2: true })}>
+            {t('pw.otherScreen')}
+          </button>
+        )}
+        <button className="zc-primary zc-display h-9 rounded-full px-4 font-bold" data-testid="pw-placeholder-back" onClick={() => closePreviewWindow()}>
+          {t('pw.back')}
+        </button>
+      </div>
     </div>
   );
 }

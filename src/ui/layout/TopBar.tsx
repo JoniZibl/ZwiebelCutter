@@ -16,6 +16,7 @@ import { BrandMark, Wordmark } from '../common/Brand';
 import { openHome } from '../home/Home';
 import { useExportStore } from '../../export/exporter';
 import { promptInstall, usePwa } from '../../platform/pwa';
+import { previewWindowSupported } from '../viewer/PreviewWindow';
 
 export function TopBar() {
   const t = useT();
@@ -39,6 +40,7 @@ export function TopBar() {
   const skimming = useUiStore((s) => s.skimming);
   const uiSounds = useUiStore((s) => s.uiSounds);
   const scrubAudio = useUiStore((s) => s.scrubAudio);
+  const previewWindow = useUiStore((s) => s.previewWindow);
   const [editing, setEditing] = useState(false);
   const canInstall = usePwa((s) => s.canInstall);
 
@@ -122,6 +124,7 @@ export function TopBar() {
           { label: t('cmd.scrubAudio'), checked: scrubAudio, onClick: () => runCommand('scrubAudio') },
           { label: t('cmd.uiSounds'), checked: uiSounds, onClick: () => runCommand('uiSounds') },
           { label: t('cmd.fullscreen'), shortcut: 'F', onClick: () => runCommand('fullscreen') },
+          ...(previewWindowSupported() ? [{ label: t('pw.open'), shortcut: 'Shift+F', checked: previewWindow, onClick: () => runCommand('previewWindow') }] : []),
           { label: t('m.mobileView'), onClick: () => ui().set({ layoutPref: 'mobile' }) },
           { label: t('menu.resetLayout'), onClick: () => ui().set({ panels: { left: true, right: true, timeline: true }, sizes: { left: 300, right: 320, timeline: 300 } }) },
         ]}

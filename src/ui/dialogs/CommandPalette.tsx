@@ -53,6 +53,7 @@ const SYN: Partial<Record<string, string>> = {
   addText: 'titel schrift text überschrift title',
   zoomFit: 'alles zeigen einpassen zoom fit',
   fullscreen: 'vollbild groß fullscreen',
+  previewWindow: 'fenster eigenes fenster zweiter bildschirm monitor auslagern abdocken extern beamer kunde popout window second screen',
   import: 'importieren laden öffnen hinzufügen datei video foto import',
   snapping: 'magnet einrasten snap',
   nest: 'verschachteln zusammenfassen compound nest',

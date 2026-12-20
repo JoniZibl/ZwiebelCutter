@@ -149,6 +149,15 @@ Kleine Dinge, damit sich Schneiden leicht anfühlt:
 
 Ehrlich: Einen Ordner im Dateisystem öffnen kann eine Webseite nicht – deshalb steht im Export-Moment, wo die Datei liegt. „Teilen“ erscheint nur, wenn der Browser Dateien teilen kann (meist Android und Safari, selten am Desktop).
 
+## Vorschau als eigenes Fenster (Desktop)
+
+Knopf **⧉** unten rechts in der Vorschau, Ansicht → „Vorschau in eigenem Fenster“ oder **Umschalt+F**: Die Vorschau wandert in ein eigenes Browserfenster.
+
+- Das Fenster lässt sich frei verschieben und groß ziehen – auch **auf einen zweiten Bildschirm**. Doppelklick oder **F** macht es dort zum Vollbild; die Leiste blendet sich im Vollbild aus und erscheint bei Mausbewegung.
+- Hat der Rechner mehrere Bildschirme, schiebt „Auf den anderen Bildschirm“ das Fenster mit einem Klick hinüber und macht es bildschirmfüllend (Chrome/Edge fragen dafür einmal nach der Erlaubnis „Fenster verwalten“).
+- Schnitt, Abspielkopf und Wiedergabe bleiben synchron. Tasten wie Leertaste, J/K/L, Pfeile und Rückgängig wirken auch im Vorschaufenster.
+- „Zurück ins Hauptfenster“ (oder das Fenster einfach schließen) holt die Vorschau zurück.
+
 ## Bibliothek: Musik, Sounds, Sticker, Schriften
 
 Linke Leiste → **Bibliothek** (Handy: Werkzeug „Bibliothek“). Alles ist frei nutzbar, auch kommerziell, ohne Namensnennung, und braucht keine Internetverbindung:
@@ -292,6 +301,12 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - iPhone/iPad: Es gibt keine iOS-App. Die Web-Version läuft in Safari, wurde aber nicht auf echten Geräten getestet; manche Exportformate fehlen dort je nach iOS-Version.
 - Getestet wurde mit einem emulierten Pixel 7 (Hoch- und Querformat, Touch-Gesten) – nicht auf echten Handys. Rückmeldungen zu echten Geräten sind willkommen.
 - Offline funktionieren Schnitt, Effekte und Export. KI-Modelle (Whisper, MediaPipe) müssen einmal online geladen worden sein.
+
+### Vorschaufenster
+
+- Der Browser muss Pop-ups für die Seite erlauben (sonst erscheint ein Hinweis). Auf Handy und Tablet gibt es die Funktion nicht.
+- Solange die Vorschau ausgelagert ist, gibt es im Bild keine Anfasser zum Verschieben/Skalieren, keine Pipette, keinen Vorher/Nachher-Vergleich und keine Hilfslinien – dafür kurz zurückholen oder Werte im Inspector ändern.
+- Der Ton kommt weiterhin aus dem Hauptfenster. Ohne die Erlaubnis „Fenster verwalten“ (oder in Firefox) zieht man das Fenster von Hand auf den anderen Bildschirm.
 
 ### Bibliothek und Sicherung
 

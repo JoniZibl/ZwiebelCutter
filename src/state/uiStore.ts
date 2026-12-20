@@ -33,6 +33,8 @@ interface UiState {
   showGrid: boolean;
   /** Schichten-Ansicht in 3D (nicht gespeichert) */
   layers3d: boolean;
+  /** Vorschau läuft in einem eigenen Fenster (nicht gespeichert) */
+  previewWindow: boolean;
   showTransparency: boolean;
   showSourceMonitor: boolean;
   panels: { left: boolean; right: boolean; timeline: boolean };
@@ -120,6 +122,7 @@ export const useUiStore = create<UiState>((set) => ({
   showSafeAreas: false,
   showGrid: false,
   layers3d: false,
+  previewWindow: false,
   showTransparency: false,
   showSourceMonitor: false,
   panels: { left: true, right: true, timeline: true },

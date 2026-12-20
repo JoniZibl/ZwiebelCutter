@@ -26,6 +26,9 @@ class PlaybackEngine {
   compositor: Compositor | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private raf = 0;
+  /** Fenster, dessen Bildtakt die Wiedergabe antreibt (eigenes Vorschaufenster) */
+  private clockWin: Window = window;
+  private rafWin: Window = window;
   private rendering = false;
   private pendingFrame: number | null = null;
   private lastRenderedFrame = -1;
@@ -116,7 +119,32 @@ class PlaybackEngine {
     return this.audio;
   }
 
+  private scheduleTick() {
+    this.rafWin = this.clockWin.closed ? window : this.clockWin;
+    this.raf = this.rafWin.requestAnimationFrame(this.tick);
+  }
+
+  private cancelTick() {
+    try {
+      this.rafWin.cancelAnimationFrame(this.raf);
+    } catch {
+      /* Fenster schon zu */
+    }
+  }
+
+  /**
+   * Hängt die Vorschau an ein Canvas – auch in einem anderen Fenster. Der
+   * Bildtakt kommt dann von diesem Fenster, damit die Wiedergabe weiterläuft,
+   * wenn das Hauptfenster verdeckt oder minimiert ist.
+   */
   attach(canvas: HTMLCanvasElement) {
+    const win = canvas.ownerDocument.defaultView ?? window;
+    if (win !== this.clockWin) {
+      const running = playback().playing;
+      this.cancelTick();
+      this.clockWin = win;
+      if (running) this.scheduleTick();
+    }
     if (this.canvas === canvas) return;
     this.compositor?.dispose();
     this.canvas = canvas;
@@ -130,9 +158,18 @@ class PlaybackEngine {
 
   detach(canvas: HTMLCanvasElement) {
     if (this.canvas !== canvas) return;
-    this.compositor?.dispose();
+    try {
+      this.compositor?.dispose();
+    } catch {
+      /* Fenster samt GL-Kontext schon weg */
+    }
     this.compositor = null;
     this.canvas = null;
+    if (this.clockWin !== window) {
+      this.cancelTick();
+      this.clockWin = window;
+      if (playback().playing) this.scheduleTick();
+    }
   }
 
   applySize() {
@@ -207,8 +244,8 @@ class PlaybackEngine {
       const p = getProject();
       await audio.start(p, p.timelines[p.activeTimelineId], frame / fps);
     }
-    cancelAnimationFrame(this.raf);
-    this.raf = requestAnimationFrame(this.tick);
+    this.cancelTick();
+    this.scheduleTick();
   }
 
   private restartAudio() {
@@ -244,7 +281,7 @@ class PlaybackEngine {
     if (!this.rendering) this.requestRender(frame);
     else pb.set({ droppedFrames: pb.droppedFrames + 1 });
     this.measure(fps);
-    this.raf = requestAnimationFrame(this.tick);
+    this.scheduleTick();
   };
 
   private measure(fps: number) {
@@ -273,7 +310,7 @@ class PlaybackEngine {
   }
 
   private stopInternal() {
-    cancelAnimationFrame(this.raf);
+    this.cancelTick();
     this.audio?.stop();
   }
 
