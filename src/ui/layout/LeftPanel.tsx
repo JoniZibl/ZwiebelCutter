@@ -8,10 +8,12 @@ import { addLowerThird, addShape, LOWER_THIRDS, type LowerThirdId } from '../../
 import { SubtitlePanel } from './SubtitlePanel';
 import { Icon, type IconName } from '../common/Icon';
 import { MediaPool } from '../mediaPool/MediaPool';
+import { LibraryPanel } from '../library/LibraryPanel';
 import { TextCutPanel } from '../magic/TextCutPanel';
 
-const TABS: { id: LeftTab; icon: IconName; label: 'tab.media' | 'tab.effects' | 'tab.transitions' | 'tab.titles' | 'tab.audio' | 'tab.favorites' | 'tab.script' }[] = [
+const TABS: { id: LeftTab; icon: IconName; label: 'tab.media' | 'tab.library' | 'tab.effects' | 'tab.transitions' | 'tab.titles' | 'tab.audio' | 'tab.favorites' | 'tab.script' }[] = [
   { id: 'media', icon: 'media', label: 'tab.media' },
+  { id: 'library', icon: 'star', label: 'tab.library' },
   { id: 'effects', icon: 'fx', label: 'tab.effects' },
   { id: 'transitions', icon: 'transition', label: 'tab.transitions' },
   { id: 'titles', icon: 'text', label: 'tab.titles' },
@@ -43,6 +45,7 @@ export function LeftPanel({ only }: { only?: LeftTab }) {
       )}
       <div className="min-h-0 flex-1">
         {active === 'media' && <MediaPool />}
+        {active === 'library' && <LibraryPanel />}
         {active === 'audio' && <MediaPool filter="audio" />}
         {active === 'favorites' && <MediaPool filter="favorites" />}
         {active === 'effects' && <FxList />}

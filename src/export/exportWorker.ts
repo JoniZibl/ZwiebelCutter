@@ -27,6 +27,7 @@ import {
 import { timelineDuration, mainTimelineId } from '../core/timelineOps';
 import type { Project } from '../core/types';
 import { createCompositor } from '../engine/compositor';
+import { loadFontsFor, projectFonts } from '../library/fonts';
 import { renderFrame, StreamPool } from '../engine/frameRenderer';
 import { MediaSources } from '../media/mediaSources';
 import { OfflineMixer, wavHeader } from './audioMix';
@@ -131,6 +132,8 @@ async function run(msg: Extract<WorkerIn, { type: 'start' }>) {
     rw = Math.round(projW * k);
     rh = Math.round(projH * k);
   }
+  // Bibliotheksschriften im Worker laden (er sieht die Schriften der Seite nicht)
+  await loadFontsFor(projectFonts(project));
   const renderCanvas = new OffscreenCanvas(rw, rh);
   const compositor = createCompositor(renderCanvas, { preserve: true });
   let outCanvas = renderCanvas;

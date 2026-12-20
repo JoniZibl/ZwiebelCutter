@@ -1,4 +1,7 @@
 import './platform/host';
+import { startFontWatch } from './library/fontWatch';
+import { startBackupGuard } from './project/backup';
+import { backupProject } from './project/package';
 import { startClaudeBridge } from './mcp/bridge';
 import { createRoot } from 'react-dom/client';
 import './index.css';
@@ -45,6 +48,8 @@ async function boot() {
   initCollabFromUrl();
   installPwa();
   installTouchScrub();
+  startFontWatch();
+  startBackupGuard((id) => void backupProject(id));
   startClaudeBridge();
   // Android-App: Zurück-Taste schließt erst Dialoge, Fenster und Auswahl
   void installNativeBack({

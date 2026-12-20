@@ -3,6 +3,8 @@
  * Werkzeuge öffnen Fenster (unten im Hochformat, rechts im Querformat), die
  * dieselben Bausteine wie die Desktop-Ansicht verwenden – alle Funktionen bleiben erreichbar.
  */
+import { getProject } from '../../state/projectStore';
+import { backupProject } from '../../project/package';
 import { BrandMark } from '../common/Brand';
 import { openHome } from '../home/Home';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -146,6 +148,7 @@ function useTools(): { tools: Tool[]; clipMode: boolean } {
       clipMode: false,
       tools: [
         { id: 'media', icon: 'media', label: t('tab.media'), run: () => open('media') },
+        { id: 'library', icon: 'star', label: t('tab.library'), run: () => open('library') },
         { id: 'text', icon: 'text', label: t('titles.text'), run: () => A.addTextClip() },
         { id: 'titles', icon: 'shape', label: t('tab.titles'), run: () => open('titles') },
         { id: 'audio', icon: 'audio', label: t('tab.audio'), run: () => open('audio') },
@@ -253,6 +256,7 @@ const SHEET_TITLES: Record<MobileSheet, TKey> = {
   export: 'menu.export',
   subtitles: 'tab.titles',
       script: 'tc.title',
+      library: 'tab.library',
 };
 
 /** Hochformat: Fenster von unten, Griff zum Vergrößern/Schließen */
@@ -325,6 +329,8 @@ function SheetContent({ sheet }: { sheet: MobileSheet }) {
       return <LeftPanel only="effects" />;
     case 'transitions':
       return <LeftPanel only="transitions" />;
+    case 'library':
+      return <LeftPanel only="library" />;
     case 'script':
       return <LeftPanel only="script" />;
     case 'inspector':
@@ -409,6 +415,7 @@ function MainMenu() {
       {item('import', t('cmd.import'), () => A.pickAndImport())}
       {item('save', t('cmd.save'), () => saveProject())}
       {item('upload', t('menu.saveAs'), () => saveProjectFile(true))}
+      {item('deliver', t('backup.menu'), () => void backupProject(getProject().id), 'm-backup')}
       {item('folder', t('menu.openFile'), () => openProjectFile())}
       <div className="mx-3 my-1 h-px bg-line" />
       {item('users', t('collab.share'), () => ui().set({ dialog: 'collab' }))}
@@ -448,6 +455,7 @@ function MainMenu() {
       {androidBrowser && item('deliver', t('native.download'), () => window.open(APK_URL, '_blank'))}
       {item('grid', t('m.desktopView'), () => ui().set({ layoutPref: 'desktop' }), 'm-desktop')}
       {item('help', t('menu.about'), () => ui().set({ dialog: 'about' }))}
+      {item('safe', t('legal.short'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' }), 'm-legal')}
     </div>
   );
 }

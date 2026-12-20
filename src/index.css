@@ -748,3 +748,13 @@ button:active:not(:disabled):not([data-nopress]) {
     caret-color: transparent;
   }
 }
+
+/* kleiner Lade-Kreisel */
+.zc-spin {
+  animation: zc-spin 0.8s linear infinite;
+}
+@keyframes zc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

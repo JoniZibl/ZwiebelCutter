@@ -1,3 +1,4 @@
+import { LegalBody, openLegal } from './LegalDialog';
 import { rem } from '../scale';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useT, type TKey } from '../../i18n';
@@ -46,12 +47,19 @@ function Modal({ title, children, onClose, width = 520 }: { title: string; child
 }
 
 export function Dialogs() {
+  const t = useT();
   const d = useUiStore((s) => s.dialog);
   const close = () => ui().set({ dialog: null });
   if (d === 'project') return <ProjectManager onClose={close} />;
   if (d === 'settings') return <SettingsDialog onClose={close} />;
   if (d === 'shortcuts') return <ShortcutsDialog onClose={close} />;
   if (d === 'about') return <AboutDialog onClose={close} />;
+  if (d === 'legal')
+    return (
+      <Modal title={t('legal.title')} onClose={close} width={640}>
+        <LegalBody />
+      </Modal>
+    );
   if (d === 'collab') return <CollabDialog onClose={close} />;
   if (d === 'join') return <JoinDialog onClose={close} />;
   if (d === 'multicam') return <MulticamDialog onClose={close} />;
@@ -298,7 +306,12 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t('menu.about')} onClose={onClose}>
       <p className="mb-1">{t('about.text')}</p>
-      <p className="mb-3 text-gold">{t('about.by')}</p>
+      <p className="mb-2 text-gold">{t('about.by')}</p>
+      <p className="mb-3 flex flex-wrap gap-x-3 text-[0.92rem]">
+        <button className="text-accenthi hover:underline" onClick={() => openLegal('privacy')}>{t('legal.privacy')}</button>
+        <button className="text-accenthi hover:underline" onClick={() => openLegal('licenses')}>{t('legal.licenses')}</button>
+        <button className="text-accenthi hover:underline" onClick={() => openLegal('imprint')}>{t('legal.imprint')}</button>
+      </p>
       <div className="mb-1 text-[0.96rem] font-semibold text-fg2">{t('about.caps')}</div>
       {caps.map(([k, v]) => (
         <div key={k} className="flex justify-between">

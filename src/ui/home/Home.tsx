@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../../i18n';
 import { listProjects, newProject, openProjectById, openProjectFile, openProjectFromFile, renameStoredProject, saveToIdb, deleteProject, type ProjectSummary } from '../../project/persistence';
-import { isPackage, openPackage, shareProject } from '../../project/package';
+import { backupProject, isPackage, openPackage, shareProject } from '../../project/package';
+import { backupDue, backupState, type BackupState } from '../../project/backup';
 import * as A from '../../state/actions';
 import { getProject, useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
@@ -213,6 +214,7 @@ function HomeScreen() {
           </section>
 
           {resume && (
+            <div className="relative">
             <button
               data-testid="home-continue"
               className="zc-card group relative flex min-h-[12rem] flex-col justify-end overflow-hidden !rounded-[24px] p-5 text-left"
@@ -235,6 +237,12 @@ function HomeScreen() {
                 <Icon name="play" size={15} />
               </span>
             </button>
+            {resume.mediaCount > 0 && (
+              <div className="absolute left-4 top-4 rounded-full bg-bg0/75 px-2.5 py-1 backdrop-blur-md">
+                <BackupStatus id={resume.id} />
+              </div>
+            )}
+            </div>
           )}
         </div>
 
@@ -281,6 +289,11 @@ function HomeScreen() {
             {t('home.showOnStart')}
           </label>
         </footer>
+        <nav className="mt-3 flex flex-wrap gap-x-4 px-2 text-[0.82rem] text-fg3" data-testid="home-legal">
+          <button className="hover:text-fg2" onClick={() => ui().set({ dialog: 'legal', legalTab: 'privacy' })}>{t('legal.privacy')}</button>
+          <button className="hover:text-fg2" onClick={() => ui().set({ dialog: 'legal', legalTab: 'licenses' })}>{t('legal.licenses')}</button>
+          <button className="hover:text-fg2" onClick={() => ui().set({ dialog: 'legal', legalTab: 'imprint' })}>{t('legal.imprint')}</button>
+        </nav>
       </div>
 
       {drag && (
@@ -300,8 +313,34 @@ function FootLink({ icon, children, onClick, title }: { icon: 'star' | 'folderOp
   );
 }
 
+/** Zeigt, wann das Projekt zuletzt gesichert wurde; Klick sichert sofort */
+function BackupStatus({ id, bk: given, onDone }: { id: string; bk?: BackupState; onDone?: (s: BackupState) => void }) {
+  const t = useT();
+  const agoFn = useAgo();
+  const [own, setOwn] = useState(() => backupState(id));
+  const bk = given ?? own;
+  return (
+    <button
+      data-testid="home-backup"
+      title={t('backup.cardTip')}
+      className={`flex items-center gap-1 text-[0.8rem] ${backupDue(bk) || !bk.at ? 'text-warn hover:text-fg' : 'text-fg3 hover:text-fg2'}`}
+      onClick={async (e) => {
+        e.stopPropagation();
+        await backupProject(id);
+        const s = backupState(id);
+        setOwn(s);
+        onDone?.(s);
+      }}
+    >
+      <Icon name={bk.at && !backupDue(bk) ? 'check' : 'warning'} size={12} />
+      {bk.at ? t('backup.cardAt', { ago: agoFn(bk.at) }) : t('backup.cardNever')}
+    </button>
+  );
+}
+
 function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: ProjectSummary; current: boolean; ago: string; onOpen: () => void; onDelete: () => void; onRenamed: () => void }) {
   const t = useT();
+  const [bk, setBk] = useState(() => backupState(p.id));
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -352,6 +391,7 @@ function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: Proj
             <div className="zc-display truncate text-[1.02rem] font-semibold">{p.name}</div>
           )}
           <div className="text-[0.84rem] text-fg3">{ago}</div>
+          {p.mediaCount > 0 && <BackupStatus id={p.id} bk={bk} onDone={setBk} />}
         </div>
         <button
           data-testid="home-card-menu"
@@ -365,6 +405,9 @@ function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: Proj
         <div className="zc-card zc-pop absolute right-0 top-[calc(100%-0.25rem)] z-20 flex w-48 flex-col !rounded-[16px] p-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.85)]">
           <MenuItem icon="upload" testid="home-share" onClick={() => (setMenu(false), void shareProject(p.id))}>
             {t('home.share')}
+          </MenuItem>
+          <MenuItem icon="deliver" testid="home-backup-menu" onClick={async () => (setMenu(false), await backupProject(p.id), setBk(backupState(p.id)))}>
+            {t('backup.menu')}
           </MenuItem>
           <MenuItem icon="edit" onClick={() => (setMenu(false), setEditing(true))}>
             {t('home.rename')}
@@ -380,7 +423,7 @@ function ProjectCard({ p, current, ago, onOpen, onDelete, onRenamed }: { p: Proj
   );
 }
 
-function MenuItem({ icon, children, onClick, danger, testid }: { icon: 'upload' | 'edit' | 'trash'; children: string; onClick: () => void; danger?: boolean; testid?: string }) {
+function MenuItem({ icon, children, onClick, danger, testid }: { icon: 'upload' | 'edit' | 'trash' | 'deliver'; children: string; onClick: () => void; danger?: boolean; testid?: string }) {
   return (
     <button data-nopress data-testid={testid} className={`flex h-9 items-center gap-2.5 rounded-[11px] px-2.5 text-left ${danger ? 'text-danger hover:bg-danger/15' : 'hover:bg-bg3'}`} onClick={onClick}>
       <Icon name={icon} size={14} /> {children}

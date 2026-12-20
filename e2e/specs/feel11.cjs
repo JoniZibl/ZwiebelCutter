@@ -23,7 +23,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await new Promise((r) => setTimeout(r, 100));
     window.__hint = !!document.querySelector('[data-testid=drop-hint]');
     el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-  }, ROOT + 'node_modules/.zcshots/camA.mp4');
+  }, MEDIA + 'mc/camA.mp4');
   ok(await page.evaluate(() => window.__hint), 'drop hint appears while dragging files');
   await waitEval(page, async () => { const { getTimeline } = await import('/src/state/projectStore.ts'); return Object.keys(getTimeline().clips).length > 0; }, null, 30000).then(() => ok(true, 'drop anywhere imports and appends to empty timeline'), () => ok(false, 'drop anywhere imports'));
   ok((await page.locator('[data-testid=drop-hint]').count()) === 0, 'drop hint gone after drop');

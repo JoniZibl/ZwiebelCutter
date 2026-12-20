@@ -3,6 +3,7 @@
  * („teilen“, „langsamer“, „Farbe“) – Pfeile wählen, Enter führt aus.
  * Zuletzt benutzte Einträge stehen oben (lokal gespeichert).
  */
+import { backupProject } from '../../project/package';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, useT, type TKey } from '../../i18n';
 import { safeStorage } from '../../platform/host';
@@ -29,6 +30,10 @@ interface Entry {
 
 /** Zusätzliche Suchwörter, damit man findet, was man meint – nicht nur, wie es heißt. */
 const SYN: Partial<Record<string, string>> = {
+  backup: 'sicherung sichern backup paket zwiebel datei speichern',
+  privacy: 'datenschutz dsgvo privacy daten',
+  licenses: 'lizenz lizenzen gpl open source licenses',
+  imprint: 'impressum kontakt anbieter imprint',
   'tab:script': 'text transkript abschrift füllwörter äh pausen schneiden über text script transcript filler words descript',
   punch: 'zoom sprung punch in reinzoomen heranzoomen sprechen dynamisch talking head jump zoom',
   musicFit: 'musik länge anpassen kürzen verlängern loop schleife takt song passend music fit length',
@@ -165,12 +170,16 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ['home', t('home.startscreen'), () => void openHome()],
       ['newProject', t('menu.newProject'), () => void newProject()],
       ['saveAs', t('menu.saveAs'), () => void saveProjectFile(true)],
+      ['backup', t('backup.menu'), () => void backupProject(getProject().id)],
       ['collab', t('collab.title'), () => ui().set({ dialog: 'collab' })],
       ['shortcuts', t('menu.shortcuts'), () => ui().set({ dialog: 'shortcuts' })],
       ['performance', t('menu.performance'), () => ui().set({ dialog: 'performance' })],
       ['mode', t('palette.toggleMode'), () => ui().set({ mode: ui().mode === 'easy' ? 'pro' : 'easy' })],
       ['lang', t('palette.toggleLang'), () => ui().set({ lang: ui().lang === 'de' ? 'en' : 'de' })],
       ['about', t('menu.about'), () => ui().set({ dialog: 'about' })],
+      ['privacy', t('legal.privacy'), () => ui().set({ dialog: 'legal', legalTab: 'privacy' })],
+      ['licenses', t('legal.licenses'), () => ui().set({ dialog: 'legal', legalTab: 'licenses' })],
+      ['imprint', t('legal.imprint'), () => ui().set({ dialog: 'legal', legalTab: 'imprint' })],
     ];
     for (const [id, label, run] of more) out.push({ id, label, group: 'more', words: SYN[id] ?? '', run });
     return out;

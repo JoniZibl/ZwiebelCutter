@@ -149,6 +149,31 @@ Kleine Dinge, damit sich Schneiden leicht anfühlt:
 
 Ehrlich: Einen Ordner im Dateisystem öffnen kann eine Webseite nicht – deshalb steht im Export-Moment, wo die Datei liegt. „Teilen“ erscheint nur, wenn der Browser Dateien teilen kann (meist Android und Safari, selten am Desktop).
 
+## Bibliothek: Musik, Sounds, Sticker, Schriften
+
+Linke Leiste → **Bibliothek** (Handy: Werkzeug „Bibliothek“). Alles ist frei nutzbar, auch kommerziell, ohne Namensnennung, und braucht keine Internetverbindung:
+
+- **8 Musikstücke** (Pop, Lo-Fi, Dance, Werbung, Hip-Hop, Film, Akustik, Ambient), **16 Soundeffekte** (Wusch, Pop, Klick, Glocke, Treffer, Riser, Glitch, Auslöser, Tippen, Erfolg, Münze …). Sie werden **im Browser erzeugt** (Klangsynthese mit Web Audio), nicht heruntergeladen – deshalb gibt es keine fremden Rechte daran. ▶ spielt eine Vorschau, ＋ setzt ein: Musik an den Anfang auf eine freie Tonspur, Sounds an den Abspielkopf.
+- **16 Sticker** (Pfeile, Kreis, „NEU!“, „WOW!“, Abonnieren, Herz, Feuer, Sprechblase, Haken, Kreuz …), Texte in der eingestellten Sprache. Kommen als Bild in eigener Größe an den Abspielkopf.
+- **10 Schriften** (Anton, Bebas Neue, Bangers, Caveat, Lobster, Montserrat, Oswald, Pacifico, Permanent Marker, Playfair Display – SIL Open Font License). Antippen setzt einen Text in dieser Schrift ein oder ändert die Schrift ausgewählter Texte. Die Schriften stehen auch in der Schriftauswahl des Inspectors und funktionieren im Export.
+
+## Sicherung und Datenschutz
+
+- **Sichern** (Datei → „Projekt sichern …“, Startseite → „Noch nicht gesichert“ / „Gesichert vor …“): speichert das Projekt **samt allen Medien** als `.zwiebel`-Datei. Damit lässt es sich auf jedem Gerät wieder öffnen. Auf dem Handy öffnet sich das Teilen-Menü (z. B. Google Drive).
+- ZwiebelCutter erinnert höchstens einmal am Tag an eine Sicherung, wenn seit mindestens 2 Tagen und 45 Minuten Arbeit keine gemacht wurde.
+- Nach dem ersten importierten Medium bittet die App den Browser um **dauerhaften Speicher**, damit er Projekte bei Platzmangel nicht von selbst löscht. Ist der Speicher fast voll, kommt eine Warnung.
+- **Rechtliches** (Hilfe-Menü, Startseite unten): Datenschutzerklärung, Lizenzen aller verwendeten Bibliotheken und Modelle, Impressum.
+
+> **Impressum ausfüllen:** Name, Anschrift und E-Mail stehen in [`src/legal.ts`](src/legal.ts) (`IMPRINT`). Solange sie leer sind, zeigt der Impressum-Reiter einen Hinweis statt der Angaben.
+
+## Tests
+
+- `npm test` – Unit-Tests (Vitest)
+- `npm run e2e:media` – erzeugt einmal die Testmedien (braucht `ffmpeg` und `espeak-ng`)
+- `npm run e2e` – alle Browser-Tests (Playwright/Chromium; startet den Entwicklungsserver selbst). Einzelne Tests: `node e2e/run.mjs library legal`
+
+Bei jedem Push laufen beide automatisch auf GitHub (Actions → „Tests“). Schlägt ein Browser-Test fehl, hängen Screenshots und Protokolle als Download am Lauf. Details: [e2e/README.md](e2e/README.md).
+
 ## Browser-Unterstützung
 
 | Browser | Status |
@@ -157,6 +182,7 @@ Ehrlich: Einen Ordner im Dateisystem öffnen kann eine Webseite nicht – deshal
 | Firefox (130+) | ⚠️ grundsätzlich lauffähig (WebCodecs vorhanden), aber ohne File System Access API: nach dem Neuladen müssen Medien per „Neu verknüpfen“ wieder ausgewählt werden; Export landet im Download-Ordner |
 | Safari | ⚠️ nicht getestet |
 | Android (Chrome) | ✅ eigene Handy-Oberfläche, als App installierbar (PWA) oder als APK |
+| Firefox auf Android | ❌ hat (Stand Ende 2026) kein WebCodecs – die Seite zeigt einen Hinweis mit Knopf „In Chrome öffnen“ und dem APK-Download |
 | iPhone/iPad (Safari) | ⚠️ Handy-Oberfläche läuft, aber nicht auf echten Geräten getestet; Export hängt von Safaris WebCodecs ab |
 
 Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssystem. Die Export-Seite prüft das live und bietet bei Bedarf automatisch eine funktionierende Alternative an (z. B. Opus statt AAC unter Linux).
@@ -267,6 +293,12 @@ Welche Codecs beim Export verfügbar sind, entscheidet dein Browser/Betriebssyst
 - Getestet wurde mit einem emulierten Pixel 7 (Hoch- und Querformat, Touch-Gesten) – nicht auf echten Handys. Rückmeldungen zu echten Geräten sind willkommen.
 - Offline funktionieren Schnitt, Effekte und Export. KI-Modelle (Whisper, MediaPipe) müssen einmal online geladen worden sein.
 
+### Bibliothek und Sicherung
+
+- Musik und Sounds sind **synthetisch** (Synthesizer, Drumcomputer, Glocken, E-Piano): gut als Hintergrund, aber kein Ersatz für eingespielte Musik. Gesang gibt es nicht. Ein Stück wird beim ersten Anhören in wenigen Sekunden erzeugt und danach im Browser-Cache behalten.
+- Sticker sind Bilder (PNG 1024 px) und nicht animiert; Bewegung über Animationen/Keyframes.
+- Die Sicherung erinnert nur, sie sichert nicht von selbst: Ein Browser darf ohne Klick keine Datei speichern. Ob der Browser dauerhaften Speicher gewährt, entscheidet er selbst (Chrome meist bei installierter App oder häufiger Nutzung, Firefox fragt nach).
+
 ### Kreativ-Werkzeuge
 
 - **Beat-Erkennung** funktioniert am besten bei Musik mit klarem Rhythmus (Pop, Elektro, Hip-Hop). Bei freiem Tempo, Klassik oder sehr leisen Anfängen sind Schläge ungenau; Tempowechsel innerhalb eines Stücks werden nur grob verfolgt. Die Schläge liegen typisch auf ±20 ms.
@@ -280,4 +312,4 @@ React 19 + TypeScript + Vite, Tailwind CSS v4, Zustand. Dekodieren/Enkodieren/Mu
 
 ## Lizenz
 
-Code © ZwiebelCutter-Autor:innen. Verwendete Bibliotheken unterliegen ihren jeweiligen Lizenzen (u. a. MIT, MPL-2.0).
+ZwiebelCutter © Jonathan Zibler, freie Software unter der **GNU General Public License v3.0 oder neuer** ([LICENSE](LICENSE)). Verwendete Bibliotheken, Schriften und KI-Modelle stehen unter ihren eigenen Lizenzen (u. a. MIT, MPL-2.0, Apache-2.0, OFL); die vollständige Liste erzeugt `npm run build` als `licenses.txt` und zeigt die App unter Hilfe → Lizenzen.

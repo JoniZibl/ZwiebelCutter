@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { getProject } from '../../state/projectStore';
+import { backupProject } from '../../project/package';
 import { useT } from '../../i18n';
 import { newProject, openProjectFile, saveProject, saveProjectFile } from '../../project/persistence';
 import * as A from '../../state/actions';
@@ -61,6 +63,7 @@ export function TopBar() {
           { separator: true },
           { label: t('cmd.save'), shortcut: 'Ctrl+S', onClick: () => saveProject() },
           { label: t('menu.saveAs'), onClick: () => saveProjectFile(true) },
+          { label: t('backup.menu'), onClick: () => void backupProject(getProject().id) },
           { separator: true },
           { label: t('cmd.import'), shortcut: 'Ctrl+I', onClick: () => A.pickAndImport() },
           { label: t('menu.projectSettings'), onClick: () => ui().set({ dialog: 'settings' }) },
@@ -129,6 +132,9 @@ export function TopBar() {
           { label: t('cmd.palette'), shortcut: 'Ctrl+K', onClick: () => runCommand('palette') },
           { label: t('menu.shortcuts'), onClick: () => ui().set({ dialog: 'shortcuts' }) },
           { label: t('claude.menu'), onClick: () => ui().set({ dialog: 'claude' }) },
+          { label: t('legal.privacy'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'privacy' }) },
+          { label: t('legal.licenses'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'licenses' }) },
+          { label: t('legal.imprint'), onClick: () => ui().set({ dialog: 'legal', legalTab: 'imprint' }) },
           { label: t('menu.about'), onClick: () => ui().set({ dialog: 'about' }) },
         ]}
       />

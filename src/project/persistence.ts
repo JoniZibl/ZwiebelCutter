@@ -3,6 +3,7 @@
  * geöffnete Projekte, Speichern/Öffnen als .zcproj (JSON). Mediendateien werden
  * nur referenziert (Dateihandles), nie kopiert.
  */
+import { forgetBackup } from './backup';
 import { deliverFile } from '../platform/save';
 import { hostSave, inHostFrame } from '../platform/host';
 import { makeProject } from '../core/defaults';
@@ -186,6 +187,7 @@ export async function renameStoredProject(id: ID, name: string) {
 export async function deleteProject(id: ID) {
   await idbDel('projects', id);
   await idbDel('handles', id);
+  forgetBackup(id);
   if (getProject().id === id) await newProject();
 }
 

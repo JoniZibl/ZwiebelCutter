@@ -142,3 +142,15 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Erweiterung für Claude Desktop (.mcpb, Doppelklick) und Einzeiler für Claude Code
 - ✅ 31 Werkzeuge: Projekt lesen, Abschrift, über Text schneiden, Pausen/Füllwörter/Stille, Bereiche schneiden, Clips ändern, Text, Bauchbinde, Untertitel, Zooms, Musik, Takt, Ducking, erster Schnitt, Bildschirmfoto, Rückgängig, Import und Export auf die Festplatte
 - ✅ Im Editor: Schalter, Status, Anleitung, Anzeige „Claude arbeitet gerade …“ und Verlauf
+
+## ✅ Fundament – Tests, Rechtliches, Sicherung, Bibliothek (fertig, bereit zum Testen)
+
+- ✅ Browser-Tests im Repository (30 Abläufe) samt Testmedien-Generator; Unit- und Browser-Tests laufen bei jedem Push auf GitHub
+- ✅ Lizenz GPL-3.0, Lizenzliste aller Bibliotheken/Modelle, Datenschutzerklärung (DE/EN), Impressum (Angaben in `src/legal.ts` eintragen)
+- ✅ Sicherung als `.zwiebel` mit Medien, Sicherungsstatus auf der Startseite, tägliche Erinnerung, dauerhafter Browser-Speicher, Warnung bei vollem Speicher
+- ✅ Bibliothek: 8 Musikstücke und 16 Sounds (im Browser erzeugt, frei nutzbar), 16 Sticker, 10 Schriften (OFL, auch im Export)
+- ✅ Hinweis für Browser ohne WebCodecs (Firefox Android: „In Chrome öffnen“ + APK)
+
+## ⏳ Als Nächstes
+
+- Vorschau als eigenes Fenster (zweiter Bildschirm, Vollbild)

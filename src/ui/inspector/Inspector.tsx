@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fontValue, LIB_FONTS } from '../../library/fonts';
 import { DEFAULT_PROPS } from '../../core/defaults';
 import { propAt } from '../../core/keyframes';
 import { formatTimecode, gainToDb, dbToGain } from '../../core/time';
@@ -572,6 +573,7 @@ function TextSection({ clip }: { clip: Clip }) {
               value: '"Comic Sans MS", "Comic Neue", cursive',
               label: 'Handschrift',
             },
+            ...LIB_FONTS.map((f) => ({ value: fontValue(f), label: f.label })),
           ]}
         />
       </Row>

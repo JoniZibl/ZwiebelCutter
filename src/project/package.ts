@@ -19,6 +19,7 @@ import { idbGet, idbPut } from './idb';
 import { inHostFrame } from '../platform/host';
 import { inNativeShell } from '../platform/pwa';
 import { deliverFile } from '../platform/save';
+import { markBackedUp } from './backup';
 
 const MAGIC = 'ZWIEBEL1';
 export const PACKAGE_EXT = 'zwiebel';
@@ -140,11 +141,31 @@ export async function shareProject(projectId: ID) {
   if (!inNativeShell && nav.canShare?.({ files: [res.file] })) {
     try {
       await navigator.share({ files: [res.file], title: res.file.name });
+      markBackedUp(projectId);
       return;
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
     }
   }
   await deliverFile(res.file.name, res.file);
+  markBackedUp(projectId);
   if (!inNativeShell) toast(t('pkg.saved'), 'info');
+}
+
+/**
+ * Sicherung: das komplette Projekt samt Medien als .zwiebel-Datei. Am Rechner
+ * direkt speichern, auf dem Handy über das Teilen-Menü (z. B. in Dateien/Drive).
+ */
+export async function backupProject(projectId: ID) {
+  if (inHostFrame) return void toast(t('pkg.noHost'), 'warn');
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (coarse) return shareProject(projectId);
+  if (projectId === getProject().id) await saveToIdb();
+  toast(t('pkg.building'), 'info');
+  const res = await buildPackage(projectId);
+  if (!res) return;
+  if (res.missing) toast(t('pkg.missing', { n: res.missing }), 'warn');
+  await deliverFile(res.file.name, res.file);
+  markBackedUp(projectId);
+  toast(t('backup.done'), 'info');
 }

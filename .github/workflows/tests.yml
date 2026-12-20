@@ -57,3 +57,4 @@ jobs:
           name: e2e-out
           path: e2e/.out
           retention-days: 7
+          include-hidden-files: true

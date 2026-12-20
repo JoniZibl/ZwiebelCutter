@@ -74,6 +74,7 @@ for (const name of specs) {
     r = await run(name);
   }
   results.push(r);
+  writeFileSync(join(here, '.out', `${name}.log`), r.out);
   console.log(`${r.ok ? '✓' : '✗'} ${name} (${r.secs} s)`);
   if (!r.ok) {
     console.log(r.problems.length ? r.problems.join('\n') : r.out.split('\n').slice(-25).join('\n'));
