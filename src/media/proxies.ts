@@ -37,7 +37,7 @@ export function onProxyReady(fn: (id: ID) => void) {
   return () => void listeners.delete(fn);
 }
 
-async function dir(): Promise<FileSystemDirectoryHandle | null> {
+export async function proxyDir(): Promise<FileSystemDirectoryHandle | null> {
   try {
     if (!navigator.storage?.getDirectory) return null;
     const root = await navigator.storage.getDirectory();
@@ -50,7 +50,7 @@ async function dir(): Promise<FileSystemDirectoryHandle | null> {
 const fileName = (id: ID) => `${id}.mp4`;
 
 async function storeProxy(id: ID, buf: ArrayBuffer) {
-  const d = await dir();
+  const d = await proxyDir();
   if (!d) return false;
   try {
     const fh = await d.getFileHandle(fileName(id), { create: true });
@@ -66,7 +66,7 @@ async function storeProxy(id: ID, buf: ArrayBuffer) {
 /** Lädt einen gespeicherten Proxy aus dem OPFS (falls vorhanden) */
 async function loadProxy(id: ID) {
   if (mediaSources.hasProxy(id) || useProxyStore.getState().items[id]?.state === 'running') return;
-  const d = await dir();
+  const d = await proxyDir();
   if (!d) return;
   try {
     const fh = await d.getFileHandle(fileName(id));
@@ -104,7 +104,7 @@ function ensureWorker() {
       let src: Blob = blob;
       if (stored) {
         try {
-          src = await (await (await dir())!.getFileHandle(fileName(m.id))).getFile();
+          src = await (await (await proxyDir())!.getFileHandle(fileName(m.id))).getFile();
         } catch {
           /* Blob im Speicher verwenden */
         }
@@ -157,6 +157,6 @@ export async function deleteProxy(id: ID) {
   mediaSources.setProxy(id, null);
   useProxyStore.getState().set(id, null);
   listeners.forEach((l) => l(id));
-  const d = await dir();
+  const d = await proxyDir();
   await d?.removeEntry(fileName(id)).catch(() => {});
 }

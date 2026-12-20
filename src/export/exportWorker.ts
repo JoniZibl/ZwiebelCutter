@@ -27,6 +27,7 @@ import {
 import { timelineDuration, mainTimelineId } from '../core/timelineOps';
 import type { Project } from '../core/types';
 import { createCompositor } from '../engine/compositor';
+import { cropAt, cropEdge } from '../core/faceFocus';
 import { loadFontsFor, projectFonts } from '../library/fonts';
 import { renderFrame, StreamPool } from '../engine/frameRenderer';
 import { MediaSources } from '../media/mediaSources';
@@ -150,7 +151,7 @@ async function run(msg: Extract<WorkerIn, { type: 'start' }>) {
     for (let i = 0; i < totalFrames && !canceled; i++) {
       const f = startF + (i * pfps) / s.fps;
       await renderFrame(compositor, project, tl, f, pool, sources);
-      if (outCtx) blit(outCtx, renderCanvas, s);
+      if (outCtx) blit(outCtx, renderCanvas, s, f);
       const blob = await outCanvas.convertToBlob({ type: 'image/png' });
       const fh = await msg.dir.getFileHandle(`${s.fileName}_${String(i).padStart(6, '0')}.png`, { create: true });
       const w = await fh.createWritable();
@@ -193,7 +194,7 @@ async function run(msg: Extract<WorkerIn, { type: 'start' }>) {
     if (canceled) break;
     const f = startF + (i * pfps) / s.fps;
     await renderFrame(compositor, project, tl, f, pool, sources);
-    if (outCtx) blit(outCtx, renderCanvas, s);
+    if (outCtx) blit(outCtx, renderCanvas, s, f);
     await videoSource.add(i / s.fps, 1 / s.fps);
     // Audio blockweise mitlaufen lassen (Interleaving für den Muxer)
     if (mixer && audioSource) {
@@ -235,10 +236,18 @@ async function run(msg: Extract<WorkerIn, { type: 'start' }>) {
   post({ type: 'done', opfsName: tgt.opfs, buffer: buf, bytes, mime: format.mimeType }, buf ? [buf] : []);
 }
 
-function blit(ctx: OffscreenCanvasRenderingContext2D, src: OffscreenCanvas, s: ExportSettings) {
+function blit(ctx: OffscreenCanvasRenderingContext2D, src: OffscreenCanvas, s: ExportSettings, frame: number) {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, s.width, s.height);
-  ctx.drawImage(src, Math.round((s.width - src.width) / 2), Math.round((s.height - src.height) / 2));
+  let dx = Math.round((s.width - src.width) / 2);
+  let dy = Math.round((s.height - src.height) / 2);
+  // Ausschnitt folgt dem Gesicht (nur wenn beschnitten wird)
+  if (s.cropPath?.length) {
+    const { u, v } = cropAt(s.cropPath, frame);
+    if (src.width > s.width) dx = cropEdge(u, src.width, s.width);
+    if (src.height > s.height) dy = cropEdge(v, src.height, s.height);
+  }
+  ctx.drawImage(src, dx, dy);
 }
 
 /** Einfacher Positions-Writer für WAV (Datei oder OPFS oder Speicher) */

@@ -52,6 +52,7 @@ async function boot() {
   installPwa();
   installTouchScrub();
   startFontWatch();
+  void import('./media/proxySweep').then((m) => m.startProxySweep());
   startBackupGuard((id) => void backupProject(id));
   // Beim ersten unerwarteten Fehler einmal anbieten, ihn zu melden
   installErrorLog(() => toast(t('fb.crashed'), 'error', { label: t('fb.report'), run: () => ui().set({ dialog: 'feedback', feedbackKind: 'bug' }) }));

@@ -7,7 +7,7 @@ import { deleteWords, removeFillers, shortenPauses, timelineWords, transcribeTim
 import { useAutoStore } from '../../state/autoEdit';
 import { WHISPER_SIZES } from '../../state/transcribe';
 import { Icon } from '../common/Icon';
-import { clearPunchZooms, punchZooms } from '../../state/magic13';
+import { clearPunchZooms, punchBusy, punchZooms } from '../../state/magic13';
 import { toast } from '../../state/toastStore';
 
 /** Pausen ab dieser Länge (Sekunden) werden im Text als Marke gezeigt */
@@ -183,6 +183,8 @@ function ZoomRow() {
   const t = useT();
   const [strength, setStrength] = useState(0.12);
   const [smooth, setSmooth] = useState(false);
+  const [faces, setFaces] = useState(true);
+  const busy = punchBusy((st) => st.progress);
   const sel = 'h-8 rounded-full bg-bg3 px-2 text-[0.88rem] outline-none';
   return (
     <div className="mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl bg-bg2/70 p-2" data-testid="punch-row">
@@ -196,8 +198,17 @@ function ZoomRow() {
         <option value="cut">{t('pz.cut')}</option>
         <option value="smooth">{t('pz.smooth')}</option>
       </select>
-      <button data-testid="punch-go" className="zc-primary h-8 rounded-full px-3 text-[0.9rem] font-bold" onClick={() => punchZooms({ strength, smooth })}>
-        {t('pz.go')}
+      <label className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-bg3 px-2.5 text-[0.88rem]" title={t('pz.facesTip')}>
+        <input data-testid="punch-faces" type="checkbox" className="accent-[rgb(var(--zc-accent))]" checked={faces} onChange={(e) => setFaces(e.target.checked)} />
+        {t('pz.faces')}
+      </label>
+      <button
+        data-testid="punch-go"
+        disabled={busy !== null}
+        className="zc-primary h-8 rounded-full px-3 text-[0.9rem] font-bold disabled:opacity-60"
+        onClick={() => void punchZooms({ strength, smooth, faces })}
+      >
+        {busy !== null ? t('pz.searching', { p: Math.round(busy * 100) }) : t('pz.go')}
       </button>
       <button data-testid="punch-clear" className="h-8 rounded-full px-2 text-[0.86rem] text-fg3 hover:text-fg" title={t('pz.clearTip')} onClick={() => clearPunchZooms() && toast(t('pz.cleared'))}>
         {t('pz.clear')}

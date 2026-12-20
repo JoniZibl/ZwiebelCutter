@@ -516,8 +516,8 @@ export const TOOLS: Record<string, ToolDef> = {
   },
 
   punch_zooms: {
-    run: (a) => {
-      const n = punchZooms({ strength: Number(a.strength) || 0.12, smooth: !!a.smooth });
+    run: async (a) => {
+      const n = await punchZooms({ strength: Number(a.strength) || 0.12, smooth: !!a.smooth, faces: a.faces !== false });
       if (!n) fail('No zooms set. The speech needs a transcript (call transcribe) and a picture.');
       return `Set ${n} zooms.`;
     },

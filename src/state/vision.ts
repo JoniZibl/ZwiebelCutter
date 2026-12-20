@@ -1,6 +1,6 @@
 /** KI-Bildwerkzeuge: Hintergrund entfernen (Personen-Maske) und automatisches Zuschneiden auf Gesichter */
 import type { Clip, ID, Matte } from '../core/types';
-import { reframeKeys } from '../core/reframe';
+import { reframeKeys, type FacePoint } from '../core/reframe';
 import { t } from '../i18n';
 import { mediaSources } from '../media/registry';
 import { saveOpfsFile } from '../media/storage';
@@ -102,6 +102,43 @@ export function removeMatte(clipId: ID) {
     const { matte: _m, ...rest } = c;
     return { ...tl, clips: { ...tl.clips, [clipId]: rest as Clip } };
   });
+}
+
+// ---------------------------------------------------------------- Gesichter (gemeinsam für Zooms und Plattform-Export)
+
+export type FaceProvider = (mediaId: ID, blob: Blob, t0: number, t1: number, onProgress: (p: number) => void) => Promise<FacePoint[] | null>;
+
+const defaultFaces: FaceProvider = async (mediaId, blob, t0, t1, onProgress) => {
+  const res = await run({ id: `${mediaId}-faces-${Date.now()}`, kind: 'faces', blob, t0, t1 }, onProgress);
+  return res.type === 'faces' ? res.points : null;
+};
+let faceProvider: FaceProvider = defaultFaces;
+/** Für Tests: eigene Gesichtsquelle (null = wieder MediaPipe) */
+export function setFaceProvider(f: FaceProvider | null) {
+  faceProvider = f ?? defaultFaces;
+  faceCache.clear();
+}
+const faceCache = new Map<string, Promise<FacePoint[] | null>>();
+
+/**
+ * Gesichter eines Bildclips (Quellzeiten in Sekunden, Positionen 0..1 der Quelle).
+ * null = Analyse nicht möglich (kein Video, Modell nicht ladbar). Ergebnisse werden je Medium und Bereich behalten.
+ */
+export function clipFaces(c: Clip, onProgress: (p: number) => void = () => {}): Promise<FacePoint[] | null> {
+  const m = c.mediaId ? getProject().media[c.mediaId] : undefined;
+  const blob = m ? mediaSources.getBlob(m.id) : undefined;
+  if (!m || !blob || !usable(c) || !m.hasVideo || m.kind === 'image') return Promise.resolve(null);
+  const fps = getProject().settings.fps;
+  const t0 = Math.round(c.sourceIn * 10) / 10;
+  const t1 = Math.round(srcEnd(c, fps) * 10) / 10;
+  const key = `${m.id}:${t0}:${t1}`;
+  let p = faceCache.get(key);
+  if (!p) {
+    p = faceProvider(m.id, blob, t0, Math.max(t1, t0 + 0.1), onProgress).catch(() => null);
+    p.then((r) => r === null && faceCache.delete(key));
+    faceCache.set(key, p);
+  }
+  return p;
 }
 
 // ---------------------------------------------------------------- Auto-Reframe

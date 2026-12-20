@@ -183,3 +183,9 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Schnitte (Regular/Bold/Italic, variable Schriften) werden zu Familien zusammengefasst; Fett/Kursiv nehmen den echten Schnitt
 - ✅ Live teilen: fehlende Schriften kommen automatisch von Mitarbeitenden
 - ✅ Live teilen: Wer zuerst im Raum ist, ist für Neue sofort sichtbar (vorher erst nach einer Mausbewegung)
+
+## ✅ Gesichter statt Bildmitte (fertig, bereit zum Testen)
+
+- ✅ Zooms beim Sprechen halten das Gesicht an seiner Stelle (abschaltbar)
+- ✅ Für alle Plattformen: Der Ausschnitt folgt beim Beschneiden geglättet dem Gesicht, harte Schnitte springen mit
+- ✅ Proxies ungenutzter Medien werden automatisch gelöscht

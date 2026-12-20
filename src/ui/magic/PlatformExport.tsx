@@ -4,6 +4,8 @@ import { cropShare, defaultTargets, overLimits, TARGETS, type TargetId } from '.
 import { addJob, runQueue } from '../../export/queue';
 import { pickMp4Codecs } from '../../export/pickCodecs';
 import type { ExportSettings } from '../../export/types';
+import type { CropKey } from '../../core/faceFocus';
+import { faceCropPath } from '../../state/platformCrop';
 import { useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
 import { Icon } from '../common/Icon';
@@ -26,10 +28,24 @@ export function PlatformExport({ base, durSec, disabled }: { base: ExportSetting
   const initial = useMemo(() => defaultTargets(settings.width, settings.height), [settings.width, settings.height]);
   const [sel, setSel] = useState<TargetId[]>(initial);
   const toggle = (id: TargetId) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const [follow, setFollow] = useState(true);
+  const [busy, setBusy] = useState<number | null>(null);
+  const needsCrop = TARGETS.some((x) => sel.includes(x.id) && cropShare(settings.width, settings.height, x) > 0.01);
 
   const go = async () => {
     const project = useProjectStore.getState().project;
     const fps = Math.min(60, project.settings.fps);
+    // Ausschnitt folgt Gesichtern (einmal für alle Formate)
+    let path: CropKey[] | null = null;
+    if (follow && needsCrop) {
+      setBusy(0);
+      try {
+        path = await faceCropPath((p) => setBusy(p));
+      } finally {
+        setBusy(null);
+      }
+      if (!path) toast(t('px.noFaces'), 'warn');
+    }
     for (const tg of TARGETS.filter((x) => sel.includes(x.id))) {
       const { videoCodec: vc, audioCodec } = await pickMp4Codecs(tg.width, tg.height, fps, tg.bitrate);
       const st: ExportSettings = {
@@ -45,6 +61,7 @@ export function PlatformExport({ base, durSec, disabled }: { base: ExportSetting
         includeAudio: true,
         range: 'all',
         fit: 'cover',
+        ...(path && cropShare(project.settings.width, project.settings.height, tg) > 0.01 ? { cropPath: path } : {}),
         fileName: `${name} ${tg.ratio.replace(':', 'x')}`,
       };
       addJob(project, st, `${tg.ratio} · ${tg.names.slice(0, 3).join(', ')}`);
@@ -89,8 +106,14 @@ export function PlatformExport({ base, durSec, disabled }: { base: ExportSetting
           );
         })}
       </div>
-      <button data-testid="px-go" disabled={disabled || !sel.length} onClick={() => void go()} className="zc-primary zc-display mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-full font-bold disabled:opacity-40">
-        <Icon name="export" size={14} /> {t('px.go', { n: sel.length })}
+      {needsCrop && (
+        <label className="mt-2 flex cursor-pointer items-start gap-2 px-1 text-[0.88rem] leading-snug" title={t('px.followTip')}>
+          <input data-testid="px-follow" type="checkbox" className="mt-0.5 accent-[rgb(var(--zc-accent))]" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+          <span>{t('px.follow')}</span>
+        </label>
+      )}
+      <button data-testid="px-go" disabled={disabled || !sel.length || busy !== null} onClick={() => void go()} className="zc-primary zc-display mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-full font-bold disabled:opacity-40">
+        <Icon name="export" size={14} /> {busy !== null ? t('pz.searching', { p: Math.round(busy * 100) }) : t('px.go', { n: sel.length })}
       </button>
     </div>
   );

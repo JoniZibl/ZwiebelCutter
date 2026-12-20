@@ -1,3 +1,4 @@
+import type { CropKey } from '../core/faceFocus';
 import type { Project } from '../core/types';
 
 export type ExportFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'wav' | 'png';
@@ -21,6 +22,8 @@ export interface ExportSettings {
   hardware: 'no-preference' | 'prefer-hardware' | 'prefer-software';
   /** Anpassung bei abweichendem Seitenverhältnis */
   fit: 'contain' | 'cover';
+  /** Bei „cover“: Ausschnittsmitte über die Zeit (folgt Gesichtern); fehlt = mittig */
+  cropPath?: CropKey[];
   fileName: string;
 }
 
