@@ -24,6 +24,11 @@ const specs = readdirSync(join(here, 'specs'))
   .filter((n) => !only.length || only.includes(n))
   .sort();
 
+// Lizenzliste wird sonst nur beim Bauen erzeugt (Test „legal“ braucht sie)
+if (!existsSync(join(root, 'public', 'licenses.txt'))) {
+  await new Promise((r) => spawn(process.execPath, [join(root, 'scripts', 'build-licenses.mjs')], { cwd: root, stdio: 'inherit' }).on('close', r));
+}
+
 if (!existsSync(join(here, '.media', 'mc', 'person.mp4'))) {
   console.error('Testmedien fehlen – zuerst: node e2e/make-media.mjs');
   process.exit(2);
@@ -77,6 +82,8 @@ for (const name of specs) {
   writeFileSync(join(here, '.out', `${name}.log`), r.out);
   console.log(`${r.ok ? '✓' : '✗'} ${name} (${r.secs} s)`);
   if (!r.ok) {
+    // Auf GitHub das ganze Protokoll zeigen – die Artefakte sind nicht immer erreichbar
+    if (process.env.CI) console.log(`::group::Protokoll ${name}\n${r.out}\n::endgroup::`);
     console.log(r.problems.length ? r.problems.join('\n') : r.out.split('\n').slice(-25).join('\n'));
   }
 }

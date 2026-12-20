@@ -1,6 +1,7 @@
 const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { SLOW } = require('../env.cjs');
 const { chromium } = require('playwright');
-const waitEval = async (page, fn, arg, timeout = 90000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(200); } };
+const waitEval = async (page, fn, arg, timeout = 90000 * SLOW) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(200); } };
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 (async () => {
   const browser = await chromium.launch();
@@ -34,7 +35,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await page.waitForTimeout(300);
   ok(await page.getByTestId('export-float').isVisible().catch(() => false), 'floating onion progress on other page');
   await page.screenshot({ path: S + 'fl_export_float.png' });
-  await page.getByTestId('export-moment').waitFor({ timeout: 90000 });
+  await page.getByTestId('export-moment').waitFor({ timeout: 90000 * SLOW });
   await page.waitForTimeout(1500);
   ok(await page.getByTestId('moment-video').isVisible(), 'celebration shows video');
   await page.screenshot({ path: S + 'fl_moment.png' });

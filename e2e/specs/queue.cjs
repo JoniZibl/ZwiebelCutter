@@ -1,6 +1,7 @@
 const { OUT: S, MEDIA, ROOT, BASE } = require('../env.cjs');
+const { SLOW } = require('../env.cjs');
 const { chromium } = require('playwright');
-const waitEval = async (page, fn, arg, timeout = 60000) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(300); } };
+const waitEval = async (page, fn, arg, timeout = 60000 * SLOW) => { const t = Date.now(); for (;;) { if (await page.evaluate(fn, arg)) return; if (Date.now() - t > timeout) throw new Error('timeout'); await page.waitForTimeout(300); } };
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
@@ -33,7 +34,7 @@ const waitEval = async (page, fn, arg, timeout = 60000) => { const t = Date.now(
   await page.waitForTimeout(700);
   console.log('topbar', await page.getByTestId('export-progress').textContent());
   await page.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ page: 'edit' }));
-  await waitEval(page, async () => { const { useQueueStore } = await import('/src/export/queue.ts'); const j = useQueueStore.getState().jobs; return j.every((x) => x.status !== 'waiting' && x.status !== 'running'); }, null, 120000);
+  await waitEval(page, async () => { const { useQueueStore } = await import('/src/export/queue.ts'); const j = useQueueStore.getState().jobs; return j.every((x) => x.status !== 'waiting' && x.status !== 'running'); }, null, 120000 * SLOW);
   const res = await page.evaluate(async () => { const { useQueueStore } = await import('/src/export/queue.ts'); return useQueueStore.getState().jobs.map((j) => [j.status, j.label, j.result?.name, j.result?.bytes, j.error]); });
   console.log(JSON.stringify(res), 'in', Date.now() - t0, 'ms');
   await page.waitForTimeout(500);
