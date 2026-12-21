@@ -3,7 +3,7 @@
  * während eines Drag-Vorgangs als auch für den endgültigen Commit (mit Undo)
  * verwendet. Keine Seiteneffekte, keine Abhängigkeit von React oder Engine.
  */
-import { uid } from './defaults';
+import { makeTrack, uid } from './defaults';
 import type { Clip, ID, MediaItem, Project, Timeline, Track } from './types';
 
 export type MediaLookup = (id: ID | null) => MediaItem | undefined;
@@ -653,4 +653,58 @@ export function collectMediaIds(p: Project, tlId: ID, out = new Set<ID>(), seen 
     if (c.kind === 'compound' && c.timelineId) collectMediaIds(p, c.timelineId, out, seen);
   }
   return out;
+}
+
+// ------------------------------------------------------------------ Neue Spuren und freie Plätze
+
+/** Neue Spur anhängen: Video oben (über allen Videospuren), Audio unten */
+export function appendTrack(tl: Timeline, kind: Track['kind']): [Timeline, ID] {
+  const nt = makeTrack(kind, tracksOfKind(tl, kind).length + 1);
+  const tracks = kind === 'video' ? [...tl.tracks.filter((x) => x.kind === 'video'), nt, ...tl.tracks.filter((x) => x.kind === 'audio')] : [...tl.tracks, nt];
+  return [{ ...tl, tracks }, nt.id];
+}
+
+/** Liegt auf der Spur etwas im Bereich [start, end)? */
+function occupied(tl: Timeline, trackId: ID, start: number, end: number) {
+  for (const id in tl.clips) {
+    const c = tl.clips[id];
+    if (c.trackId === trackId && c.start < end && clipEnd(c) > start) return true;
+  }
+  return false;
+}
+
+/**
+ * Neue Clips so verteilen, dass nichts überschrieben wird: Jede Spurart wird als Block
+ * verschoben (Video nach oben, Audio nach unten), bis alle Clips freie Spuren finden;
+ * fehlen Spuren, werden neue angelegt. Untertitelspuren nehmen nur Untertitel auf.
+ */
+export function placeWithoutOverwrite(tl: Timeline, clips: Clip[]): { tl: Timeline; clips: Clip[] } {
+  const out = clips.map((c) => ({ ...c }));
+  let res = tl;
+  for (const kind of ['video', 'audio'] as const) {
+    const isSub = (id: ID) => !!res.tracks.find((t) => t.id === id)?.subtitle;
+    const usable = () => tracksOfKind(res, kind).filter((t) => !t.subtitle);
+    const mine = out.filter((c) => res.tracks.find((t) => t.id === c.trackId)?.kind === kind && !isSub(c.trackId));
+    if (!mine.length) continue;
+    const list0 = usable();
+    const srcIdx = mine.map((c) => Math.max(0, list0.findIndex((t) => t.id === c.trackId)));
+    const fits = (off: number) => {
+      const list = usable();
+      return mine.every((c, i) => {
+        const tr = list[srcIdx[i] + off];
+        if (!tr) return true; // wird neu angelegt
+        if (tr.locked) return false;
+        if (occupied(res, tr.id, c.start, clipEnd(c))) return false;
+        // auch nicht mit anderen neuen Clips auf derselben Spur kollidieren
+        return !mine.some((o, j) => j !== i && srcIdx[j] + off === srcIdx[i] + off && o.start < clipEnd(c) && clipEnd(o) > c.start && j < i);
+      });
+    };
+    let off = 0;
+    while (!fits(off)) off++;
+    const need = Math.max(...srcIdx) + off + 1;
+    while (usable().length < need) [res] = appendTrack(res, kind);
+    const list = usable();
+    mine.forEach((c, i) => (c.trackId = list[srcIdx[i] + off].id));
+  }
+  return { tl: res, clips: out };
 }

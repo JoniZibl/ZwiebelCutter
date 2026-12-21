@@ -831,6 +831,8 @@ export const de = {
   'tr.wipe': 'Wischen',
   'tr.zoom': 'Zoom',
   'track.addAudio': 'Audiospur hinzufügen',
+  'track.newVideoHere': '＋ Neue Videospur',
+  'track.newAudioHere': '＋ Neue Audiospur',
   'track.addVideo': 'Videospur hinzufügen',
   'track.height': 'Ziehen, um die Spurhöhe zu ändern',
   'track.hide': 'Spur ausblenden',

@@ -832,6 +832,8 @@ export const en: Record<keyof typeof de, string> = {
   'tr.wipe': 'Wipe',
   'tr.zoom': 'Zoom',
   'track.addAudio': 'Add Audio Track',
+  'track.newVideoHere': '＋ New video track',
+  'track.newAudioHere': '＋ New audio track',
   'track.addVideo': 'Add Video Track',
   'track.height': 'Drag to change track height',
   'track.hide': 'Hide Track',

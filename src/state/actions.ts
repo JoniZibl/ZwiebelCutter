@@ -16,6 +16,7 @@ import {
   linkClips,
   moveClips,
   nextEditPoint,
+  placeWithoutOverwrite,
   setClipSpeed,
   timelineDuration,
   tracksOfKind,
@@ -558,8 +559,10 @@ export function paste() {
         const linkId = c.linkId ? linkMap.get(c.linkId) ?? (linkMap.set(c.linkId, uid('l')), linkMap.get(c.linkId)!) : null;
         return { ...c, id: uid('c'), start: frame + (c.start - cb.base), linkId, groupId: null };
       });
-    ui().select(clips.map((c) => c.id));
-    return placeClips(tl, clips, false);
+    // nie überschreiben: freie Spuren suchen, notfalls neue anlegen
+    const r = placeWithoutOverwrite(tl, clips);
+    ui().select(r.clips.map((c) => c.id));
+    return placeClips(r.tl, r.clips, false);
   });
 }
 

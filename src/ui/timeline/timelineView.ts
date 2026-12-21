@@ -6,7 +6,7 @@
  */
 import { openCompound } from '../../state/compound';
 import { feelCut, haptic, onCut } from '../feel';
-import { clipEnd, expandSelection, findSnap, magneticMoveClips, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
+import { appendTrack, clipEnd, expandSelection, findSnap, magneticMoveClips, moveClips, rollEdit, slideClip, slipClip, snapPoints, sourceTimeAt, trimClips, bladeAt } from '../../core/timelineOps';
 import type { Clip, ID, Project, Timeline, Track } from '../../core/types';
 import { engine } from '../../engine/playbackEngine';
 import { clipsByTrack, findClipAt } from '../../engine/renderGraph';
@@ -83,7 +83,7 @@ let C = readColors();
 
 type DragState =
   | { kind: 'scrub' }
-  | { kind: 'move'; tl0: Timeline; id: ID; ids: ID[]; x0: number; y0: number; trackIdx0: number; trackKind: Track['kind']; copy: boolean; started: boolean }
+  | { kind: 'move'; tl0: Timeline; id: ID; ids: ID[]; x0: number; y0: number; trackIdx0: number; trackKind: Track['kind']; copy: boolean; started: boolean; tlx?: Timeline | null; newId?: ID | null }
   | { kind: 'trim'; tl0: Timeline; ids: ID[]; edge: 'left' | 'right'; x0: number; ripple: boolean; edgeFrame: number }
   | { kind: 'roll'; tl0: Timeline; left: ID; right: ID; x0: number; edgeFrame: number }
   | { kind: 'slip'; tl0: Timeline; id: ID; x0: number }
@@ -130,7 +130,7 @@ export class TimelineView {
   }
   private snapLine: number | null = null;
   private hover: { x: number; y: number } | null = null;
-  private dropGhost: { frame: number; trackId: ID; len: number } | null = null;
+  private dropGhost: { frame: number; trackId: ID; len: number; newKind?: Track['kind'] } | null = null;
   private unsubs: (() => void)[] = [];
   /** Touch-Bedienung erkannt (größere Griffe) */
   touchUi = false;
@@ -310,10 +310,23 @@ export class TimelineView {
   }
 
   rowAt(y: number): RowLayout | null {
+    return this.rowAtIn(y, this.tl);
+  }
+
+  rowAtIn(y: number, tl: Timeline): RowLayout | null {
     const cy = y + this.scrollY;
     if (y < RULER_H) return null;
-    for (const r of this.layout()) if (cy >= r.y && cy < r.y + r.h) return r;
+    for (const r of this.layout(tl)) if (cy >= r.y && cy < r.y + r.h) return r;
     return null;
+  }
+
+  /** Bereich für eine neue Spur: über der obersten Videospur (Lineal) bzw. unter der untersten Audiospur */
+  newTrackZone(y: number, tl: Timeline = this.tl): Track['kind'] | null {
+    // oben erst, wenn ganz nach oben gescrollt ist (vorher scrollt das Ziehen dorthin)
+    if (y < RULER_H) return this.scrollY <= 0 ? 'video' : null;
+    const rows = this.layout(tl);
+    const last = rows[rows.length - 1];
+    return last && y + this.scrollY >= last.y + last.h ? 'audio' : null;
   }
 
   clipAtPoint(x: number, y: number): { clip: Clip; row: RowLayout } | null {
@@ -607,7 +620,25 @@ export class TimelineView {
     this.glide = nextGlide;
     this.drawRemoteSelections(rows);
     // Drop-Vorschau
-    if (this.dropGhost) {
+    if (this.dropGhost?.newKind) {
+      // neue Spur: gestrichelter Rahmen über der obersten Video- bzw. unter der untersten Audiospur
+      const g = this.dropGhost;
+      const last = rows[rows.length - 1];
+      const top = g.newKind === 'video' ? 2 : last.y + last.h - this.scrollY + 2;
+      const h = g.newKind === 'video' ? RULER_H - 4 : 36;
+      const x = this.frameToX(g.frame);
+      ctx.save();
+      ctx.fillStyle = C.accentA(0.3);
+      ctx.strokeStyle = C.accent;
+      ctx.setLineDash([5, 4]);
+      ctx.fillRect(x, top, g.len * zoom, h);
+      ctx.strokeRect(x + 0.5, top + 0.5, g.len * zoom - 1, h - 1);
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.accent;
+      ctx.font = '650 11.5px "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif';
+      ctx.fillText(t(g.newKind === 'video' ? 'track.newVideoHere' : 'track.newAudioHere'), Math.max(6, x + 6), top + h / 2 + 4);
+      ctx.restore();
+    } else if (this.dropGhost) {
       const r = rows.find((x) => x.track.id === this.dropGhost!.trackId);
       if (r) {
         const x = this.frameToX(this.dropGhost.frame);
@@ -1544,10 +1575,18 @@ export class TimelineView {
         const moving = ids.map((i) => d.tl0.clips[i]).filter(Boolean);
         const cands = moving.flatMap((c) => [c.start + df, clipEnd(c) + df]);
         df += this.snap(d.tl0, new Set(ids), cands, !e.shiftKey);
-        // Spurwechsel
-        const row = this.rowAt(y);
+        // am oberen/unteren Rand senkrecht mitscrollen (sonst sind tiefe Spuren nicht erreichbar)
+        this.autoScrollY(y);
+        // Spurwechsel – über die oberste Videospur bzw. unter die unterste Audiospur gezogen: neue Spur
+        const shown = d.tlx ?? d.tl0;
+        const wantNew = this.newTrackZone(y, shown) === d.trackKind || (!!d.tlx && this.rowAtIn(y, shown)?.track.id === d.newId);
+        if (wantNew && !d.tlx) [d.tlx, d.newId] = appendTrack(d.tl0, d.trackKind);
+        else if (!wantNew) d.tlx = d.newId = null;
+        const base = d.tlx ?? d.tl0;
+        const row = wantNew ? null : this.rowAtIn(y, d.tl0);
         let dTrack = 0;
-        if (row && row.track.kind === d.trackKind) {
+        if (wantNew) dTrack = base.tracks.filter((t) => t.kind === d.trackKind).findIndex((t) => t.id === d.newId) - d.trackIdx0;
+        else if (row && row.track.kind === d.trackKind) {
           const list = d.tl0.tracks.filter((t) => t.kind === d.trackKind);
           dTrack = list.findIndex((t) => t.id === row.track.id) - d.trackIdx0;
         }
@@ -1559,7 +1598,7 @@ export class TimelineView {
         if (ui().mode === 'easy' && !ctrl && main && anchor?.trackId === main.id && dTrack === 0) {
           this.preview = magneticMoveClips(d.tl0, { ...mp, anchorTrack: main.id }, fps);
           this.snapLine = null;
-        } else this.preview = moveClips(d.tl0, { ...mp, insert: ctrl }, fps);
+        } else this.preview = moveClips(base, { ...mp, insert: ctrl }, fps);
         this.autoScroll(x);
         break;
       }
@@ -1606,6 +1645,15 @@ export class TimelineView {
     }
     this.invalidate();
   };
+
+  private autoScrollY(y: number) {
+    const sy = this.scrollY;
+    if (y > this.h - 18) this.scrollY += 10;
+    else if (y < RULER_H + 10 && sy > 0) this.scrollY -= 10;
+    else return;
+    this.clampScroll();
+    if (this.scrollY !== sy) this.onLayout();
+  }
 
   private autoScroll(x: number) {
     if (x > this.w - 30) this.scrollX += 12;
@@ -1686,6 +1734,11 @@ export class TimelineView {
     return { frame, row: this.rowAt(y) };
   }
 
+  private dropZone(e: DragEvent): Track['kind'] | null {
+    const rect = this.canvas.getBoundingClientRect();
+    return this.newTrackZone((e.clientY - rect.top) / this.k);
+  }
+
   private onDragOver = (e: DragEvent) => {
     const types = e.dataTransfer?.types ?? [];
     if (types.includes('application/x-zc-fx')) {
@@ -1707,8 +1760,9 @@ export class TimelineView {
       return s + (m ? (m.kind === 'image' ? 5 * fps : Math.round(m.duration * fps)) : 0);
     }, 0) || 5 * fps;
     const tracks = this.tl.tracks;
+    const newKind = this.dropZone(e);
     const target = row?.track ?? tracks.find((t) => t.kind === 'video')!;
-    this.dropGhost = { frame, trackId: target.id, len };
+    this.dropGhost = { frame, trackId: target.id, len, newKind: newKind ?? undefined };
     this.invalidate();
   };
 
@@ -1718,8 +1772,10 @@ export class TimelineView {
     this.dropGhost = null;
     this.invalidate();
     const tl = this.tl;
-    const kind = row?.track.kind ?? 'video';
-    const idx = row ? tl.tracks.filter((t) => t.kind === kind).findIndex((t) => t.id === row.track.id) : 0;
+    const newKind = this.dropZone(e);
+    const kind = newKind ?? row?.track.kind ?? 'video';
+    // in den Bereich für eine neue Spur gezogen → Index hinter der letzten Spur legt sie an
+    const idx = newKind ? tl.tracks.filter((t) => t.kind === kind).length : row ? tl.tracks.filter((t) => t.kind === kind).findIndex((t) => t.id === row.track.id) : 0;
     const opts = kind === 'video' ? { videoIndex: idx, audioIndex: 0 } : { videoIndex: 0, audioIndex: idx };
     const fx = e.dataTransfer?.getData('application/x-zc-fx');
     if (fx) {
