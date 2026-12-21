@@ -130,6 +130,7 @@ export class TimelineView {
   }
   private snapLine: number | null = null;
   private hover: { x: number; y: number } | null = null;
+  private altDown = false;
   private dropGhost: { frame: number; trackId: ID; len: number; newKind?: Track['kind'] } | null = null;
   private unsubs: (() => void)[] = [];
   /** Touch-Bedienung erkannt (größere Griffe) */
@@ -657,6 +658,19 @@ export class TimelineView {
         yy = Math.min(d.y0, d.y1);
       ctx.fillRect(x, yy, Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
       ctx.strokeRect(x + 0.5, yy + 0.5, Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
+    }
+    // Kante, die man gleich greift, hervorheben (an Fugen sieht man so, welcher Clip gemeint ist)
+    if (!this.drag && this.hover && this.hover.y > RULER_H && ui().tool !== 'blade' && !this.touchUi) {
+      const eh = this.edgeHit(this.hover.x, this.hover.y);
+      const r = eh && rows.find((row) => row.track.id === eh.clip.trackId);
+      if (eh && r) {
+        const ex = this.frameToX(eh.edge === 'left' ? eh.clip.start : clipEnd(eh.clip));
+        const roll = !!eh.neighbor && this.altDown;
+        ctx.fillStyle = C.accent;
+        const top = r.y - this.scrollY + 2;
+        if (roll) ctx.fillRect(Math.round(ex) - 2, top, 4, r.h - 5);
+        else ctx.fillRect(eh.edge === 'left' ? Math.round(ex) : Math.round(ex) - 4, top, 4, r.h - 5);
+      }
     }
     // Blade-Hover
     if (ui().tool === 'blade' && this.hover && this.hover.y > RULER_H && !this.drag) {
@@ -1221,26 +1235,39 @@ export class TimelineView {
     return s ? s.delta : 0;
   }
 
+  /**
+   * Kante unter dem Zeiger. Stoßen zwei Clips aneinander, entscheidet die Seite der Fuge:
+   * links davon das Ende des linken Clips, rechts davon der Anfang des rechten.
+   * Ist nur ein Clip „greifbar“ (zu schmal, nicht in `only`), bekommt er die Kante ganz.
+   */
   private edgeHit(x: number, y: number, tol = EDGE_PX, only?: Set<ID>): { clip: Clip; edge: 'left' | 'right'; neighbor: Clip | null } | null {
     const row = this.rowAt(y);
     if (!row) return null;
     const list = clipsByTrack(this.tl).get(row.track.id) ?? [];
+    const ok = (c: Clip) => (!only || only.has(c.id)) && this.frameToX(clipEnd(c)) - this.frameToX(c.start) >= 14;
+    let best: { clip: Clip; edge: 'left' | 'right'; neighbor: Clip | null; score: number } | null = null;
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
-      if (only && !only.has(c.id)) continue;
+      if (!ok(c)) continue;
       const xa = this.frameToX(c.start),
         xb = this.frameToX(clipEnd(c));
-      if (xb - xa < 14) continue;
-      if (Math.abs(x - xa) <= tol) {
-        const prev = i > 0 && clipEnd(list[i - 1]) === c.start ? list[i - 1] : null;
-        return { clip: c, edge: 'left', neighbor: prev };
-      }
-      if (Math.abs(x - xb) <= tol) {
-        const next = i < list.length - 1 && list[i + 1].start === clipEnd(c) ? list[i + 1] : null;
-        return { clip: c, edge: 'right', neighbor: next };
+      const prev = i > 0 && clipEnd(list[i - 1]) === c.start ? list[i - 1] : null;
+      const next = i < list.length - 1 && list[i + 1].start === clipEnd(c) ? list[i + 1] : null;
+      const cand: [number, 'left' | 'right', Clip | null, boolean][] = [
+        // [Abstand, Kante, Nachbar, Zeiger liegt auf der Seite dieses Clips]
+        [Math.abs(x - xa), 'left', prev, x >= xa],
+        [Math.abs(x - xb), 'right', next, x < xb],
+      ];
+      for (const [dist, edge, neighbor, inside] of cand) {
+        if (dist > tol) continue;
+        // an einer Fuge gewinnt der Clip, auf dessen Seite der Zeiger steht
+        const contested = neighbor && ok(neighbor);
+        if (contested && !inside) continue;
+        const score = dist - (inside ? 0.5 : 0);
+        if (!best || score < best.score) best = { clip: c, edge, neighbor, score };
       }
     }
-    return null;
+    return best && { clip: best.clip, edge: best.edge, neighbor: best.neighbor };
   }
 
   private cursorFor(x: number, y: number, alt: boolean): string {
@@ -1249,7 +1276,8 @@ export class TimelineView {
     if (tool === 'blade') return 'crosshair';
     const edge = this.edgeHit(x, y);
     if (edge) {
-      const isRoll = edge.neighbor && (Math.abs(x - this.frameToX(edge.edge === 'left' ? edge.clip.start : clipEnd(edge.clip))) <= 3) && tool === 'select';
+      // Roll (beide Seiten der Fuge zugleich) nur mit Alt – sonst trimmt man den Clip auf der Zeigerseite
+      const isRoll = !!edge.neighbor && alt && tool === 'select';
       return isRoll ? 'col-resize' : 'ew-resize';
     }
     const hit = this.clipAtPoint(x, y);
@@ -1486,7 +1514,7 @@ export class TimelineView {
     const edge = this.edgeHit(x, y);
     if (edge && !row?.track.locked) {
       const edgeFrame = edge.edge === 'left' ? edge.clip.start : clipEnd(edge.clip);
-      if (tool === 'select' && edge.neighbor && Math.abs(x - this.frameToX(edgeFrame)) <= 3) {
+      if (tool === 'select' && edge.neighbor && e.altKey) {
         const [left, right] = edge.edge === 'left' ? [edge.neighbor, edge.clip] : [edge.clip, edge.neighbor];
         this.drag = { kind: 'roll', tl0: tl, left: left.id, right: right.id, x0: x, edgeFrame };
       } else {
@@ -1552,6 +1580,8 @@ export class TimelineView {
     const fps = this.project.settings.fps;
     if (!d) {
       this.onCursor(this.cursorFor(x, y, e.altKey));
+      this.altDown = e.altKey;
+      this.invalidate();
       if (ui().tool === 'blade') this.invalidate();
       this.skim(e.pointerType === 'mouse' ? x : null);
       return;
