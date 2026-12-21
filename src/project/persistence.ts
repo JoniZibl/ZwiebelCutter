@@ -3,6 +3,7 @@
  * geöffnete Projekte, Speichern/Öffnen als .zcproj (JSON). Mediendateien werden
  * nur referenziert (Dateihandles), nie kopiert.
  */
+import { safeFileName } from '../export/fileName';
 import { forgetBackup } from './backup';
 import { deliverFile } from '../platform/save';
 import { hostSave, inHostFrame } from '../platform/host';
@@ -229,7 +230,7 @@ export async function saveProjectFile(saveAs = false) {
   if (w.showSaveFilePicker) {
     try {
       if (!fileHandle || saveAs) {
-        fileHandle = await w.showSaveFilePicker({ suggestedName: `${p.name}.zcproj`, types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj'] } }] });
+        fileHandle = await w.showSaveFilePicker({ suggestedName: safeFileName(p.name, 'zcproj', 'Projekt'), types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj'] } }] });
       }
       const wr = await fileHandle.createWritable();
       await wr.write(serialize(p));
@@ -242,11 +243,11 @@ export async function saveProjectFile(saveAs = false) {
   }
   if (inHostFrame) {
     // claude.ai-Rahmen erlaubt nur bekannte Endungen → als .json anbieten (lässt sich wieder öffnen)
-    const err = await hostSave(`${p.name}.json`, new Blob([serialize(p)], { type: 'application/json' }));
+    const err = await hostSave(safeFileName(p.name, 'json', 'Projekt'), new Blob([serialize(p)], { type: 'application/json' }));
     if (err) toast(err, 'error');
     return;
   }
-  await deliverFile(`${p.name}.zcproj`, new Blob([serialize(p)], { type: 'application/json' }));
+  await deliverFile(safeFileName(p.name, 'zcproj', 'Projekt'), new Blob([serialize(p)], { type: 'application/json' }));
 }
 
 /** Speichern: IndexedDB (immer) + ggf. bekannte Projektdatei */

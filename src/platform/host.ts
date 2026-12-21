@@ -3,6 +3,8 @@
  * abgesicherten Rahmen, sind Downloads, Dateidialoge und evtl. Speicher eingeschränkt.
  * Dateien werden dann über die Download-Funktion des Rahmens angeboten.
  */
+import { extOf, typedBlob } from '../export/fileName';
+
 interface DownloadsNs {
   save(r: { filename: string; data: Blob | ArrayBuffer | string }): Promise<{ status: string }>;
 }
@@ -40,7 +42,8 @@ export async function hostSave(filename: string, data: Blob): Promise<string | n
   const d = await hostDownloads();
   if (!d) return 'Herunterladen ist in dieser Ansicht nicht verfügbar.';
   try {
-    await d.save({ filename, data });
+    const ext = extOf(filename);
+    await d.save({ filename, data: ext ? typedBlob(data, ext) : data });
     return null;
   } catch (e) {
     const code = (e as { code?: string }).code;

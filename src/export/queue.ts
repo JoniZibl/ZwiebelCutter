@@ -3,6 +3,7 @@ import { deliverFile } from '../platform/save';
 import { create } from 'zustand';
 import type { Project } from '../core/types';
 import { hostSave, inHostFrame } from '../platform/host';
+import { safeFileName } from './fileName';
 import { releaseExportBlob, startExport, useExportStore } from './exporter';
 import type { ExportSettings } from './types';
 
@@ -85,7 +86,7 @@ export async function runQueue() {
       const blob = await startExport(job.project, job.settings, false, false);
       const ex = useExportStore.getState();
       if (blob) {
-        const name = `${job.settings.fileName}.${job.settings.format}`;
+        const name = safeFileName(job.settings.fileName, job.settings.format);
         patch(job.id, { status: 'done', progress: 1, result: { url: URL.createObjectURL(blob), name, bytes: blob.size, blob } });
         if (!inHostFrame) void saveJob(job.id);
       } else if (ex.phase === 'canceled') patch(job.id, { status: 'canceled' });

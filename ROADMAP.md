@@ -192,3 +192,4 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Google Drive: Anmeldung bleibt über Tabs und Neustarts erhalten und erneuert sich beim nächsten Klick selbst; neue Dateien werden sofort hochgeladen; Link zum Drive-Ordner
 - ✅ Timeline: neue Spur durch Ziehen über/unter die Spuren; Einfügen sucht freie Spuren statt zu überschreiben
 - ✅ Timeline: an Fugen entscheidet die Zeigerseite, welcher Clip getrimmt wird; Roll nur mit Alt; gegriffene Kante leuchtet auf
+- ✅ Export: Dateiname wird bereinigt und bekommt immer die richtige Endung und den richtigen Dateityp (nie mehr „Textdatei“ statt MP4)

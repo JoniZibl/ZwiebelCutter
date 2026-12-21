@@ -5,15 +5,26 @@
 import { inNativeShell } from './pwa';
 import { t } from '../i18n';
 import { toast } from '../state/toastStore';
+import { extOf, typedBlob } from '../export/fileName';
 
 export async function deliverFile(name: string, blob: Blob, url?: string) {
-  if (inNativeShell) return nativeSave(name, blob);
-  const u = url ?? URL.createObjectURL(blob);
+  // Passenden Dateityp erzwingen: Ein Blob ohne Typ landet sonst je nach System als Text
+  const ext = extOf(name);
+  const typed = ext ? typedBlob(blob, ext) : blob;
+  if (inNativeShell) return nativeSave(name, typed);
+  const own = typed !== blob || !url;
+  const u = own ? URL.createObjectURL(typed) : url!;
   const a = document.createElement('a');
   a.href = u;
   a.download = name;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  // Firefox lädt nur Links herunter, die im Dokument hängen
+  document.body.appendChild(a);
   a.click();
-  if (!url) setTimeout(() => URL.revokeObjectURL(u), 1500);
+  a.remove();
+  // Großzügig warten: Wird die Adresse zu früh freigegeben, bricht der Download großer Dateien ab
+  if (own) setTimeout(() => URL.revokeObjectURL(u), 120_000);
 }
 
 const CHUNK = 3 * 1024 * 1024; // durch 3 teilbar → Base64-Stücke lassen sich aneinanderhängen

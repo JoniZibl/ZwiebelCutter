@@ -4,6 +4,7 @@ import { formatBytes, formatTimecode } from '../../core/time';
 import { timelineDuration } from '../../core/timelineOps';
 import { cancelExport, codecSupport, saveLastExportAgain, startExport, useExportStore } from '../../export/exporter';
 import { HOST_DOWNLOAD_EXT, inHostFrame } from '../../platform/host';
+import { safeFileName } from '../../export/fileName';
 import { CODECS_FOR_FORMAT, PRESETS, type ExportFormat, type ExportSettings, type QualityLevel, type VCodec } from '../../export/types';
 import { useT } from '../../i18n';
 import { addJob, clearFinished, pauseQueue, removeJob, runQueue, saveJob, useQueueStore } from '../../export/queue';
@@ -111,7 +112,10 @@ export function ExportPage() {
             ))}
           </div>
           <Row label={t('export.fileName')}>
-            <input className="zc-input flex-1" value={s.fileName} onChange={(e) => setS({ ...s, fileName: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+            <input className="zc-input flex-1" data-testid="export-name" value={s.fileName} onChange={(e) => setS({ ...s, fileName: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+            <span className="shrink-0 text-fg3" data-testid="export-ext" title={safeFileName(s.fileName, s.format)}>
+              .{s.format}
+            </span>
           </Row>
           <Row label={t('export.format')}>
             <Select<ExportFormat>
@@ -292,7 +296,7 @@ export function ExportPage() {
               </Button>
             </div>
           ) : (
-            <Button primary disabled={!canStart} onClick={() => startExport(useProjectStore.getState().project, s, useSave)} className="h-9 w-full justify-center text-[1.04rem]">
+            <Button primary disabled={!canStart} onClick={() => startExport(useProjectStore.getState().project, s, useSave)} data-testid="export-start" className="h-9 w-full justify-center text-[1.04rem]">
               {t('export.start')}
             </Button>
           )}
