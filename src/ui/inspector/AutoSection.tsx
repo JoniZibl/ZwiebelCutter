@@ -7,6 +7,7 @@ const useUiLang = () => useUiStore((s) => s.lang);
 import { denoiseClip, findSilence, groupOf, removeSilence, splitAtScenes, useAutoStore } from '../../state/autoEdit';
 import { getTimeline, useProjectStore } from '../../state/projectStore';
 import { toast } from '../../state/toastStore';
+import { Icon } from '../common/Icon';
 import { Button, Row, ScrubNumber, Section, Select, Toggle } from '../common/controls';
 import { autoSubtitles, WHISPER_SIZES } from '../../state/transcribe';
 import { fitMusicToVideo } from '../../state/magic13';
@@ -43,7 +44,7 @@ export function AutoSection({ clip, ids }: { clip: Clip; ids: string[] }) {
   const set = (p: Partial<typeof opts>) => useAutoStore.getState().set({ silence: { ...opts, ...p } });
   const total = Array.isArray(found) ? found.reduce((s, [a, b]) => s + b - a, 0) : 0;
   return (
-    <Section title={t('auto.section')} defaultOpen={false}>
+    <Section title={t('auto.section')} icon="magic" defaultOpen={false}>
       {music && <MusicPart music={music} ids={ids} />}
       {usable && hasAudio && (
         <>
@@ -197,6 +198,7 @@ function SubsPart({ clipId, busy }: { clipId: string; busy?: { kind: string; pro
         <Progress label={t(`subs.${stage ?? 'decode'}`, { p: Math.round(busy.progress * 100) })} p={busy.progress} />
       ) : (
         <Button className="mx-1 my-1.5 w-[calc(100%-0.5rem)] justify-center" disabled={!!busy} onClick={() => void autoSubtitles(clipId)} data-testid="subs-run">
+          <Icon name="magic" size={14} className="text-accenthi" />
           {t('subs.run')}
         </Button>
       )}
@@ -242,6 +244,7 @@ function VisionPart({ clip, busy, aspectDiffers }: { clip: Clip; busy?: { kind: 
         </>
       ) : (
         <Button className={wide} disabled={!!busy} onClick={() => void removeBackground(clip.id)} data-testid="matte-run">
+          <Icon name="magic" size={14} className="text-accenthi" />
           {t('vision.bgRun')}
         </Button>
       )}
@@ -253,7 +256,8 @@ function VisionPart({ clip, busy, aspectDiffers }: { clip: Clip; busy?: { kind: 
             <Progress label={t('vision.reframing', { p: Math.round(busy.progress * 100) })} p={busy.progress} />
           ) : (
             <Button className={wide} disabled={!!busy} onClick={() => void autoReframe(clip.id)} data-testid="reframe-run">
-              {t('vision.reframeRun')}
+              <Icon name="magic" size={14} className="text-accenthi" />
+          {t('vision.reframeRun')}
             </Button>
           )}
           <p className="px-1 text-[0.88rem] text-fg3">{t('vision.reframeHint')}</p>

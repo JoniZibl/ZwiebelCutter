@@ -14,7 +14,7 @@ const waitEval = async (page, fn, arg, timeout = 400000) => { const t = Date.now
   await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).some((m) => m.status === 'ok'); });
   await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const A = await import('/src/state/actions.ts'); A.insertMedia([Object.keys(useProjectStore.getState().project.media)[0]], 0); const { ui } = await import('/src/state/uiStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; const v = Object.values(tl.clips).find((c) => tl.tracks.find((t) => t.id === c.trackId).kind === 'video'); ui().set({ dialog: null, selection: [v.id] }); });
   await page.waitForTimeout(800);
-  await page.getByText('Automatisch ✨').click();
+  await page.getByText('Automatisch', { exact: true }).click();
   const t0 = Date.now();
   await page.getByTestId('subs-run').click();
   for (let i = 0; i < 6; i++) { await page.waitForTimeout(500); console.log(await page.evaluate(async () => { const { useAutoStore } = await import('/src/state/autoEdit.ts'); return JSON.stringify([useAutoStore.getState().busy, useAutoStore.getState().subStage]); })); }

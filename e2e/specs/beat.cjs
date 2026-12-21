@@ -33,7 +33,7 @@ const waitEval = async (page, fn, arg, timeout = 120000) => { const t = Date.now
     window.__music = music.id; window.__imgs = imgs.map((c) => c.id);
   });
   await page.waitForTimeout(800);
-  await page.getByText('Automatisch ✨').click();
+  await page.getByText('Automatisch', { exact: true }).click();
   await page.getByTestId('beat-detect').click();
   await page.waitForSelector('[data-testid="beat-bpm"]', { timeout: 60000 });
   console.log('bpm:', await page.getByTestId('beat-bpm').textContent());

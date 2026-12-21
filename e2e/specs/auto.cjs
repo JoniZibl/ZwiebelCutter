@@ -14,7 +14,7 @@ const clips = (page) => page.evaluate(async () => { const { useProjectStore } = 
   await waitEval(page, async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); return Object.values(useProjectStore.getState().project.media).some((m) => m.status === 'ok'); });
   await page.evaluate(async () => { const { useProjectStore } = await import('/src/state/projectStore.ts'); const A = await import('/src/state/actions.ts'); A.insertMedia([Object.keys(useProjectStore.getState().project.media)[0]], 0); const { ui } = await import('/src/state/uiStore.ts'); const p = useProjectStore.getState().project; const tl = p.timelines[p.activeTimelineId]; const v = Object.values(tl.clips).find((c) => tl.tracks.find((t) => t.id === c.trackId).kind === 'video'); ui().set({ dialog: null, selection: [v.id] }); });
   await page.waitForTimeout(800);
-  await page.getByText('Automatisch ✨').click();
+  await page.getByText('Automatisch', { exact: true }).click();
   await page.waitForFunction(() => { const e = document.querySelector('[data-testid="silence-preview"]'); return e && !/analysiert/.test(e.textContent); }, null, { timeout: 30000 });
   console.log('vorschau:', await page.getByTestId('silence-preview').textContent());
   await page.screenshot({ path: S + 'auto-1.png' });

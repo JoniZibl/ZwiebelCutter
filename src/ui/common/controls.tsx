@@ -259,7 +259,7 @@ export function Select<T extends string | number>({ value, options, onChange, cl
   );
 }
 
-export function Section({ title, children, defaultOpen = true, right }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode }) {
+export function Section({ title, children, defaultOpen = true, right, icon }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode; icon?: IconName }) {
   const focus = useUiStore((s) => s.focusSection);
   const [open, setOpen] = useState(defaultOpen || focus === title);
   const ref = useRef<HTMLDivElement>(null);
@@ -277,7 +277,10 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
     >
       <div className="zc-display flex h-9 cursor-pointer items-center gap-1.5 px-2.5 text-[1.02rem] font-semibold text-fg hover:text-white" onClick={() => setOpen(!open)}>
         <Icon name="chevronRight" size={12} className={`text-fg3 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
-        <span className="flex-1">{title}</span>
+        <span className="flex flex-1 items-center gap-1.5">
+          {title}
+          {icon && <Icon name={icon} size={14} className="text-accenthi" />}
+        </span>
         <span onClick={(e) => e.stopPropagation()}>{right}</span>
       </div>
       {open && <div className="px-2.5 pb-2.5">{children}</div>}
