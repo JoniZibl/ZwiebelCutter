@@ -172,6 +172,18 @@ export function CloudBody() {
       {st.transfer && <TransferBar tr={st.transfer} />}
       {st.waiting > 0 && !st.transfer && <p className="text-[0.88rem] text-warn">{t('cloud.waiting', { n: st.waiting })}</p>}
 
+      {st.folder && (
+        <a
+          data-testid="cloud-folder"
+          className="flex items-center gap-2 text-[0.9rem] text-accenthi hover:underline"
+          href={`https://drive.google.com/drive/folders/${encodeURIComponent(st.folder)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="folderOpen" size={15} /> {t('cloud.openFolder')}
+        </a>
+      )}
+
       <div title={t('cloud.mediaTip')}>
         <Toggle checked={st.media} onChange={(v) => (st.set({ media: v }), v && void syncNow())} label={t('cloud.media')} />
       </div>
@@ -218,6 +230,7 @@ export function CloudChip({ always = false, className = '' }: { always?: boolean
   return (
     <button
       data-testid="cloud-chip"
+      data-cloud-login
       data-state={st.enabled ? st.status : 'off'}
       title={t('cloud.title')}
       className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.9rem] font-medium hover:bg-bg3 hover:text-fg ${tone} ${className}`}

@@ -107,11 +107,15 @@ async function drive(route) {
 
 let tokN = 0;
 let revokedUpTo = 0;
+let failQuiet = false;
+let quietTries = 0;
 async function setup(ctx) {
   await ctx.route('https://accounts.google.com/**', (route) => {
     const u = new URL(route.request().url());
     const back = u.searchParams.get('redirect_uri');
     const st = u.searchParams.get('state');
+    quietTries += u.searchParams.get('prompt') === 'none' ? 1 : 0;
+    if (failQuiet && u.searchParams.get('prompt') === 'none') return route.fulfill({ status: 302, headers: { location: `${back}#error=interaction_required&state=${st}` } });
     route.fulfill({ status: 302, headers: { location: `${back}#access_token=tok-${++tokN}&expires_in=3600&token_type=Bearer&state=${st}` } });
   });
   await ctx.route('https://www.googleapis.com/**', drive);
@@ -189,6 +193,29 @@ const projectName = (page) => page.evaluate(async () => (await import('/src/stat
   ok(pj.format === 'zwiebelcutter-cloud' && pj.project.name === 'Urlaub 2026' && pf.appProperties.h, 'project file has content and fingerprint');
   await A.screenshot({ path: S + 'cloud_editor.png' });
 
+  // ---------- Neu laden: Anmeldung bleibt erhalten, kein neues Anmeldefenster
+  const tokBefore = tokN;
+  await A.reload();
+  await A.waitForTimeout(1500);
+  ok(await until(async () => (await A.getByTestId('cloud-chip').first().getAttribute('data-state')) === 'idle', 8000, 'after reload'), 'sign-in survives a reload');
+  ok(tokN === tokBefore, 'no new Google window after reload');
+  if (await A.getByTestId('home').count()) await A.getByTestId('home-continue').click().catch(() => {});
+  await A.getByTestId('home').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+
+  // ---------- frisch importierte Datei landet gleich in Drive (ohne Speichern abzuwarten)
+  const mediaBefore = kind('media').length;
+  await A.evaluate(async (f) => {
+    const Ac = await import('/src/state/actions.ts');
+    const b = await (await fetch('/@fs' + f)).blob();
+    await Ac.importFiles([{ file: new File([b], 'neu.png', { type: b.type }) }]);
+  }, M('img_red.png'));
+  ok(await until(() => kind('media').length === mediaBefore + 1 && kind('media').some((f) => /neu\.png$/.test(f.name)), 8000, 'instant upload'), 'imported file uploaded right away');
+  // das Projekt mit der neuen Datei kommt beim nächsten Abgleich hinterher (vor Gerät B abwarten)
+  ok(await until(() => kind('project').some((f) => f.data.toString('utf8').includes('neu.png')), 20000, 'project with new file'), 'project with the new file reaches Drive');
+  await A.evaluate(async () => (await import('/src/state/uiStore.ts')).ui().set({ dialog: 'cloud' }));
+  ok(await until(async () => (await A.getByTestId('cloud-folder').getAttribute('href').catch(() => '')).includes('drive.google.com/drive/folders/'), 5000, 'folder link'), 'dialog links to the Drive folder');
+  await A.keyboard.press('Escape');
+
   // ---------- Gerät B: anmelden → Projekt erscheint, Medien kommen beim Öffnen
   await B.goto(BASE);
   await B.getByTestId('home').waitFor({ timeout: 15000 });
@@ -209,7 +236,7 @@ const projectName = (page) => page.evaluate(async () => (await import('/src/stat
     const R = await import('/src/media/registry.ts');
     const S = await import('/src/state/projectStore.ts');
     const ids = Object.keys(S.getProject().media);
-    return ids.length === 2 && ids.every((id) => R.mediaSources.has(id));
+    return ids.length === 3 && ids.every((id) => R.mediaSources.has(id));
   }), 20000, 'media download'), 'media downloaded from Drive and available');
   const size = await B.evaluate(async () => {
     const R = await import('/src/media/registry.ts');
@@ -279,8 +306,28 @@ const projectName = (page) => page.evaluate(async () => (await import('/src/stat
   ok((await chip.getAttribute('data-state')) === 'login', 'expired sign-in shows reconnect state');
   ok(/neu verbinden/.test(await chip.innerText()), 'chip says reconnect');
   await A.screenshot({ path: S + 'cloud_relogin.png' });
+  // irgendein Klick in der App erneuert still (Googles Fenster mit prompt=none)
+  const q0 = quietTries;
+  await A.mouse.click(700, 300);
+  ok(await until(async () => (await chip.getAttribute('data-state')) === 'idle', 10000, 'auto renew'), 'next click renews the sign-in silently');
+  ok(quietTries === q0 + 1, 'renewal asked Google without a prompt');
+
+  // stille Erneuerung scheitert (z. B. Zugriff entzogen) → Knopf bleibt, keine Endlosschleife
+  failQuiet = true;
+  revokedUpTo = tokN;
+  await syncNow(A);
+  await until(async () => (await chip.getAttribute('data-state')) === 'login', 5000, 'login state 2');
+  await A.evaluate(async () => (await import('/src/cloud/sync.ts')).__cloud.resetRenew());
+  const q1 = quietTries;
+  await A.mouse.click(700, 300);
+  await A.waitForTimeout(1500);
+  ok((await chip.getAttribute('data-state')) === 'login' && quietTries === q1 + 1, 'failed silent renewal leaves the reconnect button');
+  await A.mouse.click(700, 300);
+  await A.waitForTimeout(800);
+  ok(quietTries === q1 + 1, 'no repeated silent attempts after a failure');
+  failQuiet = false;
   await chip.click();
-  ok(await until(async () => (await chip.getAttribute('data-state')) === 'idle', 10000, 'relogin'), 'one click reconnects and syncs again');
+  ok(await until(async () => (await chip.getAttribute('data-state')) === 'idle', 10000, 'relogin'), 'one click on the chip reconnects and syncs again');
 
   // ---------- Abmelden
   await A.getByTestId('onion-rain').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});

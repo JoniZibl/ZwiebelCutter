@@ -60,12 +60,29 @@ interface Tok {
   exp: number;
 }
 
+// Der Zugang wird im localStorage gemerkt, damit er Tabs und Neustarts übersteht
+// (Google begrenzt ihn ohnehin auf etwa eine Stunde).
 let token: Tok | null = null;
 try {
-  const s = sessionStorage.getItem(TOKEN_KEY);
+  const s = localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
   if (s) token = JSON.parse(s);
+  sessionStorage.removeItem(TOKEN_KEY);
 } catch {
   /* ignorieren */
+}
+
+function storeToken() {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* ignorieren */
+  }
+}
+
+/** Millisekunden, bis der Zugang abläuft (0 = keiner) */
+export function tokenLeft() {
+  return token ? Math.max(0, token.exp - Date.now()) : 0;
 }
 
 export function hasToken() {
@@ -74,11 +91,7 @@ export function hasToken() {
 
 export function dropToken() {
   token = null;
-  try {
-    sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* ignorieren */
-  }
+  storeToken();
 }
 
 /**
@@ -101,8 +114,8 @@ export function signIn(opts: { hint?: string; quiet?: boolean } = {}): Promise<v
   if (opts.hint) q.set('login_hint', opts.hint);
   if (opts.quiet) q.set('prompt', 'none');
   else q.set('prompt', 'select_account');
-  const w = 500,
-    h = 640;
+  const w = opts.quiet ? 360 : 500,
+    h = opts.quiet ? 220 : 640;
   const left = Math.max(0, (screen.width - w) / 2),
     top = Math.max(0, (screen.height - h) / 2);
   const popup = window.open(`${AUTH_URL}?${q}`, 'zc-google', `popup,width=${w},height=${h},left=${left},top=${top}`);
@@ -123,11 +136,7 @@ export function signIn(opts: { hint?: string; quiet?: boolean } = {}): Promise<v
       if (d?.type !== 'zc-oauth' || d.state !== state) return;
       if (d.error || !d.token) return finish(new Error(d.error || 'denied'));
       token = { t: d.token, exp: Date.now() + Number(d.expires || 3600) * 1000 };
-      try {
-        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
-      } catch {
-        /* ignorieren */
-      }
+      storeToken();
       finish();
     };
     const onMsg = (e: MessageEvent) => e.origin === location.origin && handle(e.data);

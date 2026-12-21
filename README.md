@@ -185,9 +185,9 @@ Wer sich mit Google anmeldet (Startbildschirm oben rechts → Wolke, Datei-Menü
 
 - Projekte und – wenn eingeschaltet – Medien landen im Ordner **ZwiebelCutter** im eigenen Google Drive. Kein eigener Server: Der Browser spricht direkt mit Google.
 - ZwiebelCutter darf nur Dateien sehen, die es selbst angelegt hat (Berechtigung `drive.file`).
-- Abgleich automatisch nach dem Speichern, beim Öffnen und wenn das Netz zurück ist. Medien werden im Hintergrund hochgeladen (fortsetzbar, in Stücken) und auf einem anderen Gerät erst geladen, wenn man das Projekt öffnet.
+- Abgleich automatisch nach dem Speichern, beim Öffnen und wenn das Netz zurück ist. Neu importierte Dateien werden sofort hochgeladen (fortsetzbar, in Stücken) und auf einem anderen Gerät erst geladen, wenn man das Projekt öffnet. Im Google-Drive-Dialog öffnet ein Link den Ordner direkt in Drive.
 - Beide Geräte geändert? Nichts geht verloren: Die andere Fassung bleibt als „… (Drive-Fassung)“ erhalten. Gelöschte Projekte liegen 30 Tage im Drive-Papierkorb.
-- Die Anmeldung hält etwa eine Stunde. Danach zeigt die Wolke „neu verbinden“, ein Klick genügt.
+- Die Anmeldung bleibt über Tabs und Neustarts des Browsers erhalten. Google gibt einer Web-App ohne eigenen Server den Zugang nur für etwa eine Stunde; ZwiebelCutter erneuert ihn deshalb beim nächsten Klick von selbst (Googles Fenster öffnet sich kurz und schließt sich sofort, ohne Rückfrage). Klappt das nicht – etwa weil der Zugriff in Google entzogen wurde –, zeigt die Wolke „neu verbinden“.
 - Ohne Anmeldung ändert sich nichts. Einrichtung für Betreiber (Google-Client-ID): [docs/google-drive.md](docs/google-drive.md).
 
 ## Sicherung und Datenschutz

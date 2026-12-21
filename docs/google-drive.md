@@ -53,7 +53,7 @@ VITE_GOOGLE_CLIENT_ID=123456789-abc.apps.googleusercontent.com
 
 ## Wie es technisch funktioniert
 
-- Anmeldung über Googles eigene Anmeldeseite im Popup (OAuth 2.0 für Browser-Apps). ZwiebelCutter bekommt nur einen etwa eine Stunde gültigen Zugangsschlüssel. Danach reicht ein Klick auf „Erneut verbinden“. Es gibt keinen Server und kein Client-Secret.
+- Anmeldung über Googles eigene Anmeldeseite im Popup (OAuth 2.0 für Browser-Apps). ZwiebelCutter bekommt nur einen etwa eine Stunde gültigen Zugangsschlüssel. Er wird im Browser gespeichert (localStorage), damit er Tabs und Neustarts übersteht, und kurz vor dem Ablauf beim nächsten Klick still erneuert (`prompt=none`: Googles Fenster schließt sich sofort, solange die Zustimmung besteht). Scheitert das, reicht ein Klick auf „Erneut verbinden“. Es gibt keinen Server und kein Client-Secret – deshalb gibt es auch keinen dauerhaften Zugang (Refresh-Token).
 - Berechtigung nur `drive.file`: Die App sieht ausschließlich Dateien, die sie selbst angelegt hat.
 - In Drive entsteht ein Ordner **ZwiebelCutter** mit je Projekt einer Datei `Name.zcproj` und je Medium einer Datei.
 - Ob ein Projekt hoch- oder heruntergeladen wird, entscheidet ein Fingerabdruck des Projektinhalts, nicht die Uhrzeit. Ändern zwei Geräte dasselbe Projekt gleichzeitig, bleiben beide Fassungen erhalten („… (Drive-Fassung)“).

@@ -189,3 +189,4 @@ Alles läuft auf dem eigenen Rechner – kein Konto, keine Bezahl-API, Ton und B
 - ✅ Zooms beim Sprechen halten das Gesicht an seiner Stelle (abschaltbar)
 - ✅ Für alle Plattformen: Der Ausschnitt folgt beim Beschneiden geglättet dem Gesicht, harte Schnitte springen mit
 - ✅ Proxies ungenutzter Medien werden automatisch gelöscht
+- ✅ Google Drive: Anmeldung bleibt über Tabs und Neustarts erhalten und erneuert sich beim nächsten Klick selbst; neue Dateien werden sofort hochgeladen; Link zum Drive-Ordner

@@ -21,7 +21,7 @@ import { requestWaveform } from '../media/waveform';
 import { idbDel, idbGet, idbKeys, idbPut } from '../project/idb';
 import { activateProject, projectEvents, type StoredProject } from '../project/persistence';
 import { inHostFrame } from '../platform/host';
-import { getProject } from '../state/projectStore';
+import { getProject, useProjectStore } from '../state/projectStore';
 import { toast } from '../state/toastStore';
 import { projectFonts } from '../library/fonts';
 import { addUserFont, allUserFonts, matchesRef, userFontRef } from '../library/userFonts';
@@ -73,6 +73,8 @@ interface CloudState extends Settings {
   waiting: number;
   /** Projekte, deren Stand in Drive mit diesem Gerät übereinstimmt */
   synced: Record<ID, boolean>;
+  /** Drive-Ordner „ZwiebelCutter“ (zum Öffnen in Drive) */
+  folder: string | null;
   set: (p: Partial<CloudState>) => void;
 }
 
@@ -96,6 +98,7 @@ export const useCloud = create<CloudState>((set) => {
     transfer: null,
     waiting: 0,
     synced: {},
+    folder: null,
     set: (p) => set(p),
   };
 });
@@ -134,14 +137,29 @@ let folderId: string | null = null;
 
 // ------------------------------------------------------------ Anmeldung
 
-/** Verbinden (Nutzergeste nötig: öffnet Googles Anmeldefenster) */
-export async function connect(quiet = false) {
+/**
+ * Verbinden (Nutzergeste nötig: öffnet Googles Anmeldefenster).
+ * `auto`: stille Erneuerung beim Klicken – scheitert sie, bleibt es ohne Rückfrage beim Knopf „Erneut verbinden“.
+ */
+let connecting: Promise<boolean> | null = null;
+export function connect(quiet = false, auto = false): Promise<boolean> {
+  // läuft schon eine Anmeldung (z. B. stille Erneuerung beim selben Klick), auf sie warten
+  connecting ??= doConnect(quiet, auto).finally(() => (connecting = null));
+  return connecting;
+}
+
+async function doConnect(quiet: boolean, auto: boolean): Promise<boolean> {
   const st = cloud();
   try {
     await D.signIn({ hint: st.account?.email, quiet: quiet && !!st.account });
   } catch (e) {
     const m = (e as Error).message;
-    if (quiet && m !== 'popup-blocked') return connect(false);
+    if (auto) {
+      autoFailed = true;
+      if (!D.hasToken()) cloud().set({ status: 'login' });
+      return false;
+    }
+    if (quiet && m !== 'popup-blocked') return doConnect(false, false);
     if (m === 'closed' || m === 'access_denied' || m === 'denied') return false;
     toast(m === 'popup-blocked' ? t('cloud.popupBlocked') : m === 'no-client' ? t('cloud.noClient') : t('cloud.loginFailed', { msg: m }), 'error');
     return false;
@@ -158,8 +176,38 @@ export async function connect(quiet = false) {
     cloud().set({ status: 'error', error: (e as Error).message });
     return false;
   }
-  void syncNow();
+  autoFailed = false;
+  void syncNow().then(() => fetchMissingMedia());
   return true;
+}
+
+// ------------------------------------------------------------ Stille Erneuerung
+
+/** So lange vor dem Ablauf wird schon erneuert */
+const RENEW_BEFORE = 5 * 60_000;
+let autoFailed = false;
+let renewing = false;
+let lastTry = 0;
+
+/** Muss die Anmeldung erneuert werden? (nur mit bekanntem Konto, höchstens einmal pro Minute) */
+export function needsRenew(now = Date.now()) {
+  const st = cloud();
+  return st.enabled && !!st.account && !autoFailed && !renewing && cloudAvailable() && D.tokenLeft() < RENEW_BEFORE && now - lastTry > 60_000;
+}
+
+/**
+ * Beim nächsten Klick still erneuern: Googles Fenster öffnet sich kurz und schließt sich
+ * sofort (die Zustimmung besteht ja schon). Browser erlauben das Fenster nur bei einem Klick.
+ */
+export async function renewOnGesture(): Promise<boolean> {
+  if (!needsRenew()) return false;
+  renewing = true;
+  lastTry = Date.now();
+  try {
+    return await connect(true, true);
+  } finally {
+    renewing = false;
+  }
 }
 
 export async function disconnect() {
@@ -167,7 +215,7 @@ export async function disconnect() {
   await forgetBases();
   folderId = null;
   abortTransfers();
-  cloud().set({ enabled: false, account: null, status: 'off', error: null, remote: {}, remoteMedia: {}, synced: {}, transfer: null, waiting: 0, lastSync: null });
+  cloud().set({ enabled: false, account: null, status: 'off', error: null, remote: {}, remoteMedia: {}, synced: {}, folder: null, transfer: null, waiting: 0, lastSync: null });
 }
 
 async function forgetBases() {
@@ -294,7 +342,7 @@ async function syncOnce() {
     // 4. Medien, die kein Projekt mehr braucht, aufräumen (nur nach Löschungen)
     if (deleted) await sweepMedia(remoteMedia);
 
-    cloud().set({ remote, remoteMedia, synced, status: 'idle', lastSync: Date.now() });
+    cloud().set({ remote, remoteMedia, synced, folder: folderId, status: 'idle', lastSync: Date.now() });
     projectEvents.changed.forEach((f) => f());
     void pumpUploads();
   } catch (e) {
@@ -443,17 +491,24 @@ async function mediaBlob(pid: ID, mid: ID): Promise<Blob | null> {
 }
 
 /** Fehlende Medien hochladen, das geöffnete Projekt zuerst */
-async function pumpUploads() {
-  if (pumping || !cloud().media || !folderId) return;
+let pumpAgain = false;
+async function pumpUploads(): Promise<void> {
+  if (!cloud().media || !folderId) return;
+  if (pumping) {
+    pumpAgain = true;
+    return;
+  }
   pumping = true;
+  pumpAgain = false;
   try {
     const cur = getProject().id;
-    const ids = (await idbKeys('projects')).sort((a, b) => (a === cur ? -1 : b === cur ? 1 : 0));
+    const ids = [cur, ...(await idbKeys('projects')).filter((x) => x !== cur)];
     const todo: { pid: ID; mid: ID; name: string; mime: string }[] = [];
     const seen = new Set<ID>();
     for (const pid of ids) {
-      const s = await idbGet<StoredProject>('projects', pid);
-      for (const m of Object.values(s?.project.media ?? {})) {
+      // das geöffnete Projekt so, wie es gerade ist (frisch importierte Dateien sofort)
+      const media = pid === cur ? getProject().media : (await idbGet<StoredProject>('projects', pid))?.project.media;
+      for (const m of Object.values(media ?? {})) {
         if (seen.has(m.id) || cloud().remoteMedia[m.id] || m.status === 'unsupported') continue;
         seen.add(m.id);
         todo.push({ pid, mid: m.id, name: m.name, mime: m.mime });
@@ -490,6 +545,7 @@ async function pumpUploads() {
     ctl = null;
     cloud().set({ transfer: null });
   }
+  if (pumpAgain && cloud().status !== 'login' && cloud().status !== 'error') return pumpUploads();
 }
 
 /** Medien des geöffneten Projekts, die hier fehlen, aus Drive laden */
@@ -576,6 +632,28 @@ export function startCloud() {
     })();
   });
   projectEvents.deleted.add((pid) => forgetRemote(pid));
+  // abgelaufene Anmeldung beim nächsten Klick still erneuern
+  window.addEventListener(
+    'click',
+    (e) => {
+      // eigene Anmeldeknöpfe erledigen das selbst
+      if ((e.target as Element | null)?.closest?.('[data-cloud-login],[data-testid="cloud-connect"],[data-testid="cloud-reconnect"]')) return;
+      void renewOnGesture();
+    },
+    true,
+  );
+  // frisch importierte Dateien gleich hochladen (nicht erst beim nächsten Abgleich)
+  let upTimer = 0;
+  useProjectStore.subscribe((s, prev) => {
+    if (s.project.media === prev.project.media || s.project.id !== prev.project.id || !cloud().enabled || !cloud().media) return;
+    if (!Object.keys(s.project.media).some((id) => !prev.project.media[id])) return;
+    clearTimeout(upTimer);
+    upTimer = window.setTimeout(() => {
+      if (!D.hasToken()) return void cloud().set({ status: 'login' });
+      if (folderId) void pumpUploads();
+      else void syncNow();
+    }, 1500);
+  });
   window.addEventListener('online', () => void syncNow());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && cloud().enabled && Date.now() - (cloud().lastSync ?? 0) > 60_000) void syncNow();
@@ -584,4 +662,4 @@ export function startCloud() {
 }
 
 // Hilfen für die Tests
-export const __cloud = { syncNow, fetchMissingMedia, pumpUploads: () => pumpUploads() };
+export const __cloud = { syncNow, fetchMissingMedia, pumpUploads: () => pumpUploads(), resetRenew: () => ((autoFailed = false), (lastTry = 0)) };
