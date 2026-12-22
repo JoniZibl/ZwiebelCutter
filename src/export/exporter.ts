@@ -57,7 +57,7 @@ export async function codecSupport(width: number, height: number, fps: number) {
 }
 
 import { hostSave, inHostFrame } from '../platform/host';
-import { safeFileName, typedBlob } from './fileName';
+import { ensureHandleExt, safeFileName, savePickerOptions, typedBlob } from './fileName';
 
 let lastBlob: Blob | null = null;
 /** Letzten Export im claude.ai-Rahmen erneut anbieten */
@@ -94,7 +94,7 @@ export async function startExport(project: Project, settings: ExportSettings, us
   let fileHandle: FileSystemFileHandle | null = null;
   let dir: FileSystemDirectoryHandle | null = null;
   const ext = settings.format;
-  const fileName = safeFileName(settings.fileName, ext);
+  let fileName = safeFileName(settings.fileName, ext);
   const w = window as unknown as {
     showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle>;
     showDirectoryPicker?: (o?: object) => Promise<FileSystemDirectoryHandle>;
@@ -104,7 +104,8 @@ export async function startExport(project: Project, settings: ExportSettings, us
       if (!w.showDirectoryPicker || inHostFrame) throw new Error('PNG-Sequenzen benötigen die File System Access API (Chrome/Edge).');
       dir = await w.showDirectoryPicker({ mode: 'readwrite' });
     } else if (useSavePicker && w.showSaveFilePicker && !inHostFrame) {
-      fileHandle = await w.showSaveFilePicker({ suggestedName: fileName });
+      fileHandle = await w.showSaveFilePicker(savePickerOptions(fileName, ext));
+      fileName = await ensureHandleExt(fileHandle, ext);
     }
   } catch (e) {
     if ((e as DOMException).name === 'AbortError') return null;

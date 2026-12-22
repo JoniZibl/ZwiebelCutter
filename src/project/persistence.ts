@@ -3,7 +3,7 @@
  * geöffnete Projekte, Speichern/Öffnen als .zcproj (JSON). Mediendateien werden
  * nur referenziert (Dateihandles), nie kopiert.
  */
-import { safeFileName } from '../export/fileName';
+import { ensureHandleExt, safeFileName, savePickerOptions } from '../export/fileName';
 import { forgetBackup } from './backup';
 import { deliverFile } from '../platform/save';
 import { hostSave, inHostFrame } from '../platform/host';
@@ -230,7 +230,8 @@ export async function saveProjectFile(saveAs = false) {
   if (w.showSaveFilePicker) {
     try {
       if (!fileHandle || saveAs) {
-        fileHandle = await w.showSaveFilePicker({ suggestedName: safeFileName(p.name, 'zcproj', 'Projekt'), types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj'] } }] });
+        fileHandle = await w.showSaveFilePicker({ ...savePickerOptions(safeFileName(p.name, 'zcproj', 'Projekt'), 'zcproj'), types: [{ description: 'ZwiebelCutter-Projekt', accept: { 'application/json': ['.zcproj'] } }] });
+        await ensureHandleExt(fileHandle, 'zcproj');
       }
       const wr = await fileHandle.createWritable();
       await wr.write(serialize(p));

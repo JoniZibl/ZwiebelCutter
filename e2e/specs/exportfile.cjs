@@ -72,5 +72,28 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   const d = await run('', 'empty');
   ok(d.fn === 'ZwiebelCutter-Export.mp4', 'Leerer Name bekommt einen Ersatznamen');
 
+  // „Speichern unter“ (Chrome/Edge auf der Website): Nutzer tippt im Dialog einen Namen ohne Endung
+  const pick = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    try { await root.removeEntry('Unbenanntes Projekt2'); } catch {}
+    try { await root.removeEntry('Unbenanntes Projekt2.mp4'); } catch {}
+    let opts = null;
+    window.showSaveFilePicker = async (o) => { opts = o; return root.getFileHandle('Unbenanntes Projekt2', { create: true }); };
+    const { getProject } = await import('/src/state/projectStore.ts');
+    const { startExport, useExportStore } = await import('/src/export/exporter.ts');
+    await startExport(getProject(), { format: 'mp4', videoCodec: 'avc', audioCodec: 'opus', width: 640, height: 360, fps: 30, bitrate: null, quality: 'low', audioBitrate: 128000, includeAudio: true, range: 'all', hardware: 'no-preference', fit: 'contain', fileName: 'Unbenanntes Projekt' }, true);
+    delete window.showSaveFilePicker;
+    const names = [];
+    for await (const k of root.keys()) names.push(k);
+    let head = '';
+    try { const f = await (await root.getFileHandle('Unbenanntes Projekt2.mp4')).getFile(); head = new TextDecoder('latin1').decode(new Uint8Array(await f.slice(4, 8).arrayBuffer())); } catch {}
+    return { opts, names: names.filter((n) => n.startsWith('Unbenannt')), head, result: useExportStore.getState().result?.name, error: useExportStore.getState().error };
+  });
+  console.log('picker', JSON.stringify(pick));
+  ok(pick.opts?.suggestedName === 'Unbenanntes Projekt.mp4' && pick.opts.excludeAcceptAllOption === true && JSON.stringify(pick.opts.types).includes('.mp4'), 'Speichern-Dialog mit festem Dateityp MP4');
+  ok(pick.names.includes('Unbenanntes Projekt2.mp4') && !pick.names.includes('Unbenanntes Projekt2'), 'Name ohne Endung wird zu .mp4 umbenannt');
+  ok(pick.head === 'ftyp', 'umbenannte Datei ist ein MP4');
+  ok(pick.result === 'Unbenanntes Projekt2.mp4', 'Ergebnis zeigt den echten Namen');
+
   await browser.close();
 })();

@@ -60,3 +60,45 @@ export function typedBlob(blob: Blob, ext: string): Blob {
   if (blob.type === mime) return blob;
   return new Blob([blob], { type: mime });
 }
+
+const LABEL: Record<string, string> = {
+  mp4: 'MP4-Video',
+  mov: 'QuickTime-Video',
+  webm: 'WebM-Video',
+  mkv: 'Matroska-Video',
+  wav: 'WAV-Audio',
+  srt: 'SubRip-Untertitel',
+  zcproj: 'ZwiebelCutter-Projekt',
+  json: 'JSON',
+};
+
+/**
+ * Optionen für „Speichern unter“: Mit festem Dateityp hängt das System die Endung
+ * selbst an, auch wenn man den Namen im Dialog ändert (Windows blendet Endungen
+ * oft aus – ohne Filter entstand dann eine Datei ganz ohne Endung).
+ */
+export function savePickerOptions(fileName: string, ext: string) {
+  const e = ext.toLowerCase();
+  return {
+    suggestedName: fileName,
+    types: [{ description: LABEL[e] ?? e.toUpperCase(), accept: { [mimeFor(e)]: [`.${e}`] } }],
+    excludeAcceptAllOption: true,
+  };
+}
+
+/** Hat der Nutzer im Dialog die Endung entfernt, die Datei nachträglich umbenennen (wo der Browser das kann) */
+export async function ensureHandleExt(handle: FileSystemFileHandle, ext: string): Promise<string> {
+  const e = ext.toLowerCase();
+  if (extOf(handle.name) === e) return handle.name;
+  const target = safeFileName(handle.name, e);
+  const h = handle as FileSystemFileHandle & { move?: (name: string) => Promise<void> };
+  try {
+    if (h.move) {
+      await h.move(target);
+      return handle.name;
+    }
+  } catch {
+    /* Umbenennen nicht erlaubt – Datei bleibt, wie gewählt */
+  }
+  return handle.name;
+}

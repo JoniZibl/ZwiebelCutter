@@ -3,7 +3,7 @@
  * exportieren, neue Untertitel anlegen und einen Stil auf alle übertragen.
  * Untertitel sind normale Textclips auf einer als "Untertitel" markierten Spur.
  */
-import { safeFileName } from '../export/fileName';
+import { ensureHandleExt, safeFileName, savePickerOptions } from '../export/fileName';
 import { deliverFile } from '../platform/save';
 import { DEFAULT_TEXT, makeClip, makeTrack } from '../core/defaults';
 import { clipEnd } from '../core/timelineOps';
@@ -134,7 +134,8 @@ export async function exportSrt() {
   const w = window as unknown as { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle> };
   if (w.showSaveFilePicker) {
     try {
-      const h = await w.showSaveFilePicker({ suggestedName: name, types: [{ description: 'SubRip', accept: { 'application/x-subrip': ['.srt'] } }] });
+      const h = await w.showSaveFilePicker(savePickerOptions(name, 'srt'));
+      await ensureHandleExt(h, 'srt');
       const wr = await h.createWritable();
       await wr.write(blob);
       await wr.close();
